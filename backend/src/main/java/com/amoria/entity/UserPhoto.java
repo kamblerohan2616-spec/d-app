@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "user_photos")
+@Table(name = "user_photos", indexes = {
+        @Index(name = "idx_photos_user_primary", columnList = "user_id, is_primary")
+})
 public class UserPhoto {
 
     @Id
@@ -30,7 +32,7 @@ public class UserPhoto {
     @Column(name = "moderation_status", length = 30)
     private String moderationStatus = "APPROVED";
 
-    @Transient
+    @Column(name = "is_private", nullable = false)
     private Boolean isPrivate = false;
 
     @Column(name = "created_at", updatable = false)
@@ -42,6 +44,7 @@ public class UserPhoto {
         this.user = user;
         this.photoUrl = photoUrl;
         this.isPrimary = isPrimary;
+        this.isPrivate = false;
     }
 
     public UserPhoto(UserProfile profile, String photoUrl, boolean isPrimary, boolean isPrivate, int displayOrder) {
@@ -51,6 +54,7 @@ public class UserPhoto {
         this.isPrivate = isPrivate;
         this.displayOrder = displayOrder;
         this.moderationStatus = "APPROVED";
+        this.createdAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }

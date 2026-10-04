@@ -10,6 +10,9 @@ import com.amoria.service.UserProfileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -40,7 +44,7 @@ public class ProfileController {
     public ResponseEntity<ApiResponse<UserProfileResponse>> getMyProfile(
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        UserProfileResponse profile = profileService.getProfile(userDetails.getId());
+        UserProfileResponse profile = profileService.getProfile(userDetails.getId(), userDetails.getId());
         return ResponseEntity.ok(ApiResponse.success(profile));
     }
 
@@ -55,11 +59,13 @@ public class ProfileController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "View public dossier of a member by user ID")
+    @Operation(summary = "View public dossier of a member with photo shield enforcement")
     public ResponseEntity<ApiResponse<UserProfileResponse>> getProfileById(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long id
     ) {
-        UserProfileResponse profile = profileService.getProfile(id);
+        Long viewerId = userDetails != null ? userDetails.getId() : null;
+        UserProfileResponse profile = profileService.getProfile(viewerId, id);
         return ResponseEntity.ok(ApiResponse.success(profile));
     }
 
@@ -73,8 +79,20 @@ public class ProfileController {
         return ResponseEntity.ok(ApiResponse.success("Partner preferences updated", updated));
     }
 
+    @PostMapping(value = "/photos/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Upload photo via multipart form-data to member profile")
+    public ResponseEntity<ApiResponse<UserPhoto>> uploadPhoto(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(defaultValue = "false") boolean isPrimary,
+            @RequestParam(defaultValue = "false") boolean isPrivate
+    ) {
+        UserPhoto photo = profileService.uploadPhoto(userDetails.getId(), file, isPrimary, isPrivate);
+        return ResponseEntity.ok(ApiResponse.success("Photo uploaded to gallery", photo));
+    }
+
     @PostMapping("/photos")
-    @Operation(summary = "Add photo to member profile gallery")
+    @Operation(summary = "Add photo to member profile gallery (supports URL or multipart)")
     public ResponseEntity<ApiResponse<UserPhoto>> addPhoto(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestBody Map<String, Object> photoData
@@ -83,12 +101,34 @@ public class ProfileController {
         boolean isPrimary = Boolean.TRUE.equals(photoData.get("isPrimary"));
         boolean isPrivate = Boolean.TRUE.equals(photoData.get("isPrivate"));
 
-        UserPhoto photo = profileService.addPhoto(userDetails.getId(), photoUrl, isPrimary, isPrivate);
+        UserPhoto photo = profileService.addPhotoUrl(userDetails.getId(), photoUrl, isPrimary, isPrivate);
         return ResponseEntity.ok(ApiResponse.success("Photo added to gallery", photo));
     }
 
+    @GetMapping("/photos/view/{fileName:.+}")
+    @Operation(summary = "Serve photo resource with Photo Shield authorization check")
+    public ResponseEntity<Resource> viewPhoto(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String fileName
+    ) {
+        Long viewerId = userDetails != null ? userDetails.getId() : null;
+        Resource resource = profileService.getPhotoResourceForViewing(viewerId, fileName);
+
+        MediaType mediaType = MediaType.IMAGE_JPEG;
+        if (fileName.toLowerCase().endsWith(".png")) {
+            mediaType = MediaType.IMAGE_PNG;
+        } else if (fileName.toLowerCase().endsWith(".webp")) {
+            mediaType = MediaType.parseMediaType("image/webp");
+        }
+
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=86400")
+                .body(resource);
+    }
+
     @DeleteMapping("/photos/{photoId}")
-    @Operation(summary = "Delete photo from member gallery")
+    @Operation(summary = "Delete photo from member gallery with strict IDOR ownership check")
     public ResponseEntity<ApiResponse<Void>> deletePhoto(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long photoId
@@ -98,7 +138,7 @@ public class ProfileController {
     }
 
     @PutMapping("/photos/{photoId}/primary")
-    @Operation(summary = "Set photo as primary profile avatar")
+    @Operation(summary = "Set photo as primary profile avatar with ownership check")
     public ResponseEntity<ApiResponse<Void>> setPrimaryPhoto(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long photoId

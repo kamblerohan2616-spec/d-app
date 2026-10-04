@@ -17,6 +17,23 @@ export const profileApi = {
     return api.put('/profile/preferences', preferencesData);
   },
 
+  uploadPhoto: async (file, isPrimary = false, isPrivate = false) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('isPrimary', isPrimary);
+    formData.append('isPrivate', isPrivate);
+
+    const token = api.getToken();
+    const res = await fetch(`${api.baseUrl}/profile/photos/upload`, {
+      method: 'POST',
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: formData,
+    });
+    return res.json();
+  },
+
   addPhoto: async (photoData) => {
     return api.post('/profile/photos', photoData);
   },

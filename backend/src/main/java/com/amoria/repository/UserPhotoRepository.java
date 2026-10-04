@@ -2,6 +2,9 @@ package com.amoria.repository;
 
 import com.amoria.entity.UserPhoto;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -14,10 +17,13 @@ public interface UserPhotoRepository extends JpaRepository<UserPhoto, Long> {
     Optional<UserPhoto> findByUserIdAndIsPrimaryTrue(Long userId);
     void deleteByUserIdAndId(Long userId, Long id);
 
-    @org.springframework.data.jpa.repository.Modifying
-    @org.springframework.data.jpa.repository.Query("UPDATE UserPhoto p SET p.isPrimary = false WHERE p.user.id = (SELECT prof.user.id FROM UserProfile prof WHERE prof.id = :profileId)")
-    void unsetPrimaryForProfile(@org.springframework.data.repository.query.Param("profileId") Long profileId);
+    @Query("SELECT p FROM UserPhoto p WHERE p.photoUrl LIKE %:fileName%")
+    Optional<UserPhoto> findByFileName(@Param("fileName") String fileName);
 
-    @org.springframework.data.jpa.repository.Query("SELECT COUNT(p) FROM UserPhoto p WHERE p.user.id = (SELECT prof.user.id FROM UserProfile prof WHERE prof.id = :profileId)")
-    int countByProfileId(@org.springframework.data.repository.query.Param("profileId") Long profileId);
+    @Modifying
+    @Query("UPDATE UserPhoto p SET p.isPrimary = false WHERE p.user.id = (SELECT prof.user.id FROM UserProfile prof WHERE prof.id = :profileId)")
+    void unsetPrimaryForProfile(@Param("profileId") Long profileId);
+
+    @Query("SELECT COUNT(p) FROM UserPhoto p WHERE p.user.id = (SELECT prof.user.id FROM UserProfile prof WHERE prof.id = :profileId)")
+    int countByProfileId(@Param("profileId") Long profileId);
 }

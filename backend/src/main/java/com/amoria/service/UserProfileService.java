@@ -11,14 +11,18 @@ import com.amoria.entity.enums.Gender;
 import com.amoria.entity.enums.RelationshipIntention;
 import com.amoria.exception.ForbiddenException;
 import com.amoria.exception.ResourceNotFoundException;
+import com.amoria.repository.MatchRepository;
 import com.amoria.repository.UserPhotoRepository;
 import com.amoria.repository.UserPreferenceRepository;
 import com.amoria.repository.UserProfileRepository;
 import com.amoria.repository.UserRepository;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class UserProfileService {
@@ -27,27 +31,44 @@ public class UserProfileService {
     private final UserProfileRepository profileRepository;
     private final UserPreferenceRepository preferenceRepository;
     private final UserPhotoRepository photoRepository;
+    private final MatchRepository matchRepository;
+    private final FileStorageService fileStorageService;
     private final AuthService authService;
 
     public UserProfileService(UserRepository userRepository,
                               UserProfileRepository profileRepository,
                               UserPreferenceRepository preferenceRepository,
                               UserPhotoRepository photoRepository,
+                              MatchRepository matchRepository,
+                              FileStorageService fileStorageService,
                               AuthService authService) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.preferenceRepository = preferenceRepository;
         this.photoRepository = photoRepository;
+        this.matchRepository = matchRepository;
+        this.fileStorageService = fileStorageService;
         this.authService = authService;
     }
 
     @Transactional(readOnly = true)
-    public UserProfileResponse getProfile(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-        UserProfile profile = profileRepository.findByUserId(userId).orElse(null);
-        UserPreference preference = preferenceRepository.findByUserId(userId).orElse(null);
-        return authService.mapToUserProfileResponse(user, profile, preference);
+    public UserProfileResponse getProfile(Long viewerId, Long targetUserId) {
+        User user = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + targetUserId));
+        UserProfile profile = profileRepository.findByUserId(targetUserId).orElse(null);
+        UserPreference preference = preferenceRepository.findByUserId(targetUserId).orElse(null);
+
+        UserProfileResponse res = authService.mapToUserProfileResponse(user, profile, preference);
+
+        // Photo Shield filtering: if viewer is NOT the owner and NOT an active mutual match, remove private photos
+        boolean isOwner = viewerId != null && viewerId.equals(targetUserId);
+        boolean isMatched = viewerId != null && matchRepository.findActiveMatchBetweenUsers(viewerId, targetUserId).isPresent();
+
+        if (!isOwner && !isMatched && res.getPhotos() != null) {
+            res.setPhotos(res.getPhotos().stream().filter(p -> !p.isPrivate()).toList());
+        }
+
+        return res;
     }
 
     @Transactional
@@ -82,7 +103,6 @@ public class UserProfileService {
             profile.setRelationshipIntention(request.getRelationshipIntention());
         }
 
-        // Re-calculate completion percentage
         profile.setProfileCompletionPercentage(calculateCompletion(profile, user));
         UserProfile savedProfile = profileRepository.save(profile);
 
@@ -124,12 +144,34 @@ public class UserProfileService {
     }
 
     @Transactional
-    public UserPhoto addPhoto(Long userId, String photoUrl, boolean isPrimary, boolean isPrivate) {
+    public UserPhoto uploadPhoto(Long userId, MultipartFile file, boolean isPrimary, boolean isPrivate) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        UserProfile profile = profileRepository.findByUserId(userId)
+                .orElseGet(() -> profileRepository.save(new UserProfile(user)));
+
+        String storedFileName = fileStorageService.storePhoto(file);
+        String photoUrl = "/api/profile/photos/view/" + storedFileName;
+
+        if (isPrimary) {
+            photoRepository.unsetPrimaryForProfile(profile.getId());
+            profile.setPrimaryPhotoUrl(photoUrl);
+            profileRepository.save(profile);
+        }
+
+        int currentCount = photoRepository.countByProfileId(profile.getId());
+        UserPhoto photo = new UserPhoto(profile, photoUrl, isPrimary, isPrivate, currentCount + 1);
+        photo.setApproved(true);
+        return photoRepository.save(photo);
+    }
+
+    @Transactional
+    public UserPhoto addPhotoUrl(Long userId, String photoUrl, boolean isPrimary, boolean isPrivate) {
         UserProfile profile = profileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
 
         if (isPrimary) {
-            // Unset current primary
             photoRepository.unsetPrimaryForProfile(profile.getId());
             profile.setPrimaryPhotoUrl(photoUrl);
             profileRepository.save(profile);
@@ -144,10 +186,16 @@ public class UserProfileService {
     @Transactional
     public void deletePhoto(Long userId, Long photoId) {
         UserPhoto photo = photoRepository.findById(photoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Photo not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Photo not found with id: " + photoId));
 
         if (photo.getUser() == null || !photo.getUser().getId().equals(userId)) {
-            throw new ForbiddenException("Unauthorized to delete this photo");
+            throw new ForbiddenException("Unauthorized IDOR attempt: You do not own this photo.");
+        }
+
+        // Delete from filesystem if stored locally
+        if (photo.getPhotoUrl() != null && photo.getPhotoUrl().contains("/photos/view/")) {
+            String fileName = photo.getPhotoUrl().substring(photo.getPhotoUrl().lastIndexOf("/") + 1);
+            fileStorageService.deletePhoto(fileName);
         }
 
         photoRepository.delete(photo);
@@ -156,13 +204,12 @@ public class UserProfileService {
     @Transactional
     public void setPrimaryPhoto(Long userId, Long photoId) {
         UserPhoto photo = photoRepository.findById(photoId)
-                .orElseThrow(() -> new ResourceNotFoundException("Photo not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Photo not found with id: " + photoId));
 
         if (photo.getUser() == null || !photo.getUser().getId().equals(userId)) {
-            throw new ForbiddenException("Unauthorized to modify this photo");
+            throw new ForbiddenException("Unauthorized IDOR attempt: You do not own this photo.");
         }
 
-        // Unset primary for all photos of this user
         List<UserPhoto> allUserPhotos = photoRepository.findByUserId(userId);
         for (UserPhoto p : allUserPhotos) {
             p.setIsPrimary(p.getId().equals(photoId));
@@ -174,6 +221,28 @@ public class UserProfileService {
             profile.setPrimaryPhotoUrl(photo.getPhotoUrl());
             profileRepository.save(profile);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Resource getPhotoResourceForViewing(Long callerUserId, String fileName) {
+        Optional<UserPhoto> photoOpt = photoRepository.findByFileName(fileName);
+
+        if (photoOpt.isPresent()) {
+            UserPhoto photo = photoOpt.get();
+            if (photo.isPrivate()) {
+                if (callerUserId == null) {
+                    throw new ForbiddenException("Authentication required to view this private photo");
+                }
+                boolean isOwner = photo.getUser() != null && photo.getUser().getId().equals(callerUserId);
+                boolean isMatched = photo.getUser() != null && matchRepository.findActiveMatchBetweenUsers(callerUserId, photo.getUser().getId()).isPresent();
+
+                if (!isOwner && !isMatched) {
+                    throw new ForbiddenException("Private Photo Shield Active: Only approved mutual matches may view this photo.");
+                }
+            }
+        }
+
+        return fileStorageService.loadPhotoAsResource(fileName);
     }
 
     private int calculateCompletion(UserProfile profile, User user) {
