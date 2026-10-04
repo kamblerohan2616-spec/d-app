@@ -1,0 +1,22 @@
+{
+  "name": "amoria-dating-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Amoria — Intentional Dating & Committed Relationships Web Application",
+  "scripts": {
+    "dev": "npm --prefix amoria-frontend run dev",
+    "build": "npm --prefix amoria-frontend run build",
+    "preview": "npm --prefix amoria-frontend run preview"
+  },
+  "keywords": [
+    "dating-app",
+    "intentional-dating",
+    "relationships",
+    "design-system",
+    "stitch",
+    "react",
+    "vite"
+  ],
+  "author": "Amoria Team",
+  "license": "MIT"
+}
