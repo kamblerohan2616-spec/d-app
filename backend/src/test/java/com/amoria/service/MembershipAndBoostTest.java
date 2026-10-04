@@ -79,7 +79,6 @@ public class MembershipAndBoostTest {
 
         when(userRepository.findById(10L)).thenReturn(Optional.of(sampleUser));
         when(planRepository.findById(2L)).thenReturn(Optional.of(premiumPlan));
-        when(subscriptionRepository.findActiveSubscription(eq(10L), any())).thenReturn(Optional.empty());
         when(subscriptionRepository.save(any(Subscription.class))).thenAnswer(inv -> {
             Subscription s = inv.getArgument(0);
             s.setId(100L);
