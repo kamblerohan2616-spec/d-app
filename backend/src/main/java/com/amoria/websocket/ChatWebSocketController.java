@@ -9,8 +9,8 @@ import jakarta.validation.Valid;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
-import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Controller;
 
@@ -21,13 +21,14 @@ import java.util.Map;
 public class ChatWebSocketController {
 
     private final ChatService chatService;
+    private final SimpMessagingTemplate messagingTemplate;
 
-    public ChatWebSocketController(ChatService chatService) {
+    public ChatWebSocketController(ChatService chatService, SimpMessagingTemplate messagingTemplate) {
         this.chatService = chatService;
+        this.messagingTemplate = messagingTemplate;
     }
 
     @MessageMapping("/chat.sendMessage/{matchId}")
-    @SendTo("/topic/match.{matchId}")
     public MessageResponse sendMessage(
             @DestinationVariable Long matchId,
             @Valid @Payload SendMessageRequest request,
@@ -35,11 +36,12 @@ public class ChatWebSocketController {
             SimpMessageHeaderAccessor headerAccessor
     ) {
         Long senderId = extractAuthenticatedUserId(principal, headerAccessor);
-        return chatService.sendMessage(senderId, matchId, request);
+        MessageResponse response = chatService.sendMessage(senderId, matchId, request);
+        messagingTemplate.convertAndSend("/topic/match." + matchId, response);
+        return response;
     }
 
     @MessageMapping("/chat.typing/{matchId}")
-    @SendTo("/topic/match.{matchId}.typing")
     public Map<String, Object> handleTyping(
             @DestinationVariable Long matchId,
             @Payload Map<String, Object> typingPayload,
@@ -47,7 +49,9 @@ public class ChatWebSocketController {
             SimpMessageHeaderAccessor headerAccessor
     ) {
         Long senderId = extractAuthenticatedUserId(principal, headerAccessor);
+        chatService.verifyMatchAccess(senderId, matchId);
         typingPayload.put("senderId", senderId);
+        messagingTemplate.convertAndSend("/topic/match." + matchId + ".typing", typingPayload);
         return typingPayload;
     }
 

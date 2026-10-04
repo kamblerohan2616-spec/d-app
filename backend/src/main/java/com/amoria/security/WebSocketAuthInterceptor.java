@@ -1,6 +1,8 @@
 package com.amoria.security;
 
+import com.amoria.entity.Match;
 import com.amoria.entity.enums.UserStatus;
+import com.amoria.repository.MatchRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.messaging.Message;
@@ -15,26 +17,40 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import java.security.Principal;
-import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Component
 public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
     private static final Logger log = LoggerFactory.getLogger(WebSocketAuthInterceptor.class);
 
+    private static final Pattern MATCH_SUBSCRIBE_PATTERN =
+            Pattern.compile("^/topic/match\\.(\\d+)(?:\\..*)?$");
+
+    private static final Pattern MATCH_SEND_PATTERN =
+            Pattern.compile("^/app/chat\\.(?:sendMessage|typing)/(\\d+)(?:/.*)?$");
+
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final MatchRepository matchRepository;
 
-    public WebSocketAuthInterceptor(JwtService jwtService, CustomUserDetailsService userDetailsService) {
+    public WebSocketAuthInterceptor(JwtService jwtService,
+                                    CustomUserDetailsService userDetailsService,
+                                    MatchRepository matchRepository) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
+        this.matchRepository = matchRepository;
     }
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+        if (accessor == null) {
+            return message;
+        }
 
-        if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {
+        if (StompCommand.CONNECT.equals(accessor.getCommand())) {
             String authHeader = accessor.getFirstNativeHeader("Authorization");
             if (authHeader == null || authHeader.isBlank()) {
                 authHeader = accessor.getFirstNativeHeader("token");
@@ -74,18 +90,80 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                     message = org.springframework.messaging.support.MessageBuilder.createMessage(message.getPayload(), mutableAccessor.getMessageHeaders());
                 }
                 log.info("STOMP user authenticated successfully: {}", email);
+            } catch (AccessDeniedException ade) {
+                throw ade;
             } catch (Exception e) {
                 log.error("STOMP CONNECT authentication failed: {}", e.getMessage());
                 throw new AccessDeniedException("Authentication failed: " + e.getMessage());
             }
-        } else if (accessor != null && (StompCommand.SEND.equals(accessor.getCommand()) || StompCommand.SUBSCRIBE.equals(accessor.getCommand()))) {
+        } else if (StompCommand.SEND.equals(accessor.getCommand()) || StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
             Principal user = accessor.getUser();
             if (user == null) {
                 log.warn("STOMP frame rejected: No authenticated principal for command {}", accessor.getCommand());
                 throw new AccessDeniedException("Authentication required for STOMP interaction");
             }
+
+            Long userId = extractUserId(user);
+            if (userId == null) {
+                log.warn("STOMP frame rejected: Unable to resolve user ID for command {}", accessor.getCommand());
+                throw new AccessDeniedException("Unable to resolve authenticated user identity");
+            }
+
+            String destination = accessor.getDestination();
+            if (destination != null) {
+                validateDestinationMembership(accessor.getCommand(), destination, userId);
+            }
         }
 
         return message;
+    }
+
+    private void validateDestinationMembership(StompCommand command, String destination, Long userId) {
+        Long matchId = null;
+
+        if (StompCommand.SUBSCRIBE.equals(command)) {
+            Matcher matcher = MATCH_SUBSCRIBE_PATTERN.matcher(destination);
+            if (matcher.matches()) {
+                matchId = Long.parseLong(matcher.group(1));
+            }
+        } else if (StompCommand.SEND.equals(command)) {
+            Matcher matcher = MATCH_SEND_PATTERN.matcher(destination);
+            if (matcher.matches()) {
+                matchId = Long.parseLong(matcher.group(1));
+            }
+        }
+
+        if (matchId != null) {
+            final Long finalMatchId = matchId;
+            Match match = matchRepository.findById(finalMatchId)
+                    .orElseThrow(() -> new AccessDeniedException("Conversation not found for match " + finalMatchId));
+
+            if (!match.isActive()) {
+                log.warn("STOMP {} rejected for match {}: Match is inactive", command, finalMatchId);
+                throw new AccessDeniedException("Match " + finalMatchId + " is no longer active");
+            }
+
+            if (!match.getUser1().getId().equals(userId) && !match.getUser2().getId().equals(userId)) {
+                log.warn("STOMP {} unauthorized attempt by user ID {} for match {}", command, userId, finalMatchId);
+                throw new AccessDeniedException("Unauthorized: You do not belong to match " + finalMatchId);
+            }
+        }
+    }
+
+    private Long extractUserId(Principal principal) {
+        if (principal instanceof UsernamePasswordAuthenticationToken auth) {
+            if (auth.getPrincipal() instanceof CustomUserDetails userDetails) {
+                return userDetails.getId();
+            }
+        }
+        if (principal != null && principal.getName() != null) {
+            try {
+                UserDetails details = userDetailsService.loadUserByUsername(principal.getName());
+                if (details instanceof CustomUserDetails cud) {
+                    return cud.getId();
+                }
+            } catch (Exception ignored) {}
+        }
+        return null;
     }
 }

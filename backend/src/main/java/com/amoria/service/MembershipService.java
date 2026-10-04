@@ -28,15 +28,18 @@ public class MembershipService {
     private final SubscriptionRepository subscriptionRepository;
     private final UserRepository userRepository;
     private final PaymentRepository paymentRepository;
+    private final PaymentService paymentService;
 
     public MembershipService(SubscriptionPlanRepository planRepository,
                              SubscriptionRepository subscriptionRepository,
                              UserRepository userRepository,
-                             PaymentRepository paymentRepository) {
+                             PaymentRepository paymentRepository,
+                             PaymentService paymentService) {
         this.planRepository = planRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.userRepository = userRepository;
         this.paymentRepository = paymentRepository;
+        this.paymentService = paymentService;
     }
 
     @Transactional(readOnly = true)
@@ -47,9 +50,6 @@ public class MembershipService {
     @Transactional(readOnly = true)
     public SubscriptionResponse getCurrentSubscription(Long userId) {
         Optional<Subscription> activeOpt = subscriptionRepository.findActiveSubscription(userId, LocalDateTime.now());
-        if (activeOpt.isEmpty()) {
-            activeOpt = subscriptionRepository.findFirstByUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE");
-        }
 
         if (activeOpt.isPresent()) {
             return mapToSubscriptionResponse(activeOpt.get());
@@ -85,29 +85,31 @@ public class MembershipService {
         SubscriptionPlan plan = planRepository.findById(request.getPlanId())
                 .orElseThrow(() -> new ResourceNotFoundException("Subscription plan not found"));
 
-        // Cancel previous active subscription if exists
-        subscriptionRepository.findActiveSubscription(userId, LocalDateTime.now()).ifPresent(sub -> {
-            sub.setStatus("CANCELLED");
-            subscriptionRepository.save(sub);
-        });
-
         boolean isAnnual = "ANNUAL".equalsIgnoreCase(request.getBillingCycle());
+        BigDecimal price = isAnnual ? plan.getAnnualPrice() : plan.getMonthlyPrice();
+
         LocalDateTime start = LocalDateTime.now();
         LocalDateTime end = isAnnual ? start.plusYears(1) : start.plusMonths(1);
 
+        // If plan is completely free ($0), activate immediately
+        if (price == null || price.compareTo(BigDecimal.ZERO) == 0) {
+            subscriptionRepository.findActiveSubscription(userId, LocalDateTime.now()).ifPresent(sub -> {
+                sub.setStatus("CANCELLED");
+                subscriptionRepository.save(sub);
+            });
+
+            Subscription subscription = new Subscription(user, plan, start, end.plusYears(10));
+            subscription.setStatus("ACTIVE");
+            return mapToSubscriptionResponse(subscriptionRepository.save(subscription));
+        }
+
+        // For paid tiers: create subscription in PENDING status. Must be verified before activation.
         Subscription subscription = new Subscription(user, plan, start, end);
-        subscription.setStatus("ACTIVE");
+        subscription.setStatus("PENDING");
         Subscription saved = subscriptionRepository.save(subscription);
 
-        // Record real payment ledger transaction
-        BigDecimal price = isAnnual ? plan.getAnnualPrice() : plan.getMonthlyPrice();
-        if (price != null && price.compareTo(BigDecimal.ZERO) > 0) {
-            Payment payment = new Payment(user, saved, price, "USD", PaymentStatus.SUCCESS);
-            payment.setProvider("AMORIA_CONCIERGE");
-            payment.setTransactionId("TXN_" + System.currentTimeMillis() + "_" + user.getId());
-            payment.setCompletedAt(LocalDateTime.now());
-            paymentRepository.save(payment);
-        }
+        // Create PENDING payment record. Never fabricate SUCCESS or fake transaction IDs.
+        paymentService.createPendingPayment(user, saved, price, "USD", "MANUAL_CONCIERGE_VERIFICATION", null);
 
         return mapToSubscriptionResponse(saved);
     }

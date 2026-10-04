@@ -28,6 +28,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,6 +44,8 @@ public class MembershipAndBoostTest {
     private PaymentRepository paymentRepository;
     @Mock
     private ProfileBoostRepository boostRepository;
+    @Mock
+    private PaymentService paymentService;
 
     @InjectMocks
     private MembershipService membershipService;
@@ -71,7 +74,7 @@ public class MembershipAndBoostTest {
     }
 
     @Test
-    void subscribe_Success_CreatesSubscriptionAndLedgerPayment() {
+    void subscribe_PaidPlan_CreatesSubscriptionInPendingStatus() {
         SubscribeRequest req = new SubscribeRequest(2L, "MONTHLY");
 
         when(userRepository.findById(10L)).thenReturn(Optional.of(sampleUser));
@@ -82,14 +85,19 @@ public class MembershipAndBoostTest {
             s.setId(100L);
             return s;
         });
+        when(paymentService.createPendingPayment(any(), any(), any(), any(), any(), any()))
+                .thenReturn(new Payment());
 
         SubscriptionResponse res = membershipService.subscribe(10L, req);
 
         assertNotNull(res);
         assertEquals("PREMIUM", res.getPlanCode());
-        assertEquals("ACTIVE", res.getStatus());
+        // Paid plans must be PENDING until admin verifies payment
+        assertEquals("PENDING", res.getStatus());
         verify(subscriptionRepository, times(1)).save(any(Subscription.class));
-        verify(paymentRepository, times(1)).save(any(Payment.class));
+        // Payment must go through PaymentService, not directly to repository
+        verify(paymentService, times(1)).createPendingPayment(any(), any(), any(), any(), any(), any());
+        verify(paymentRepository, never()).save(any());
     }
 
     @Test

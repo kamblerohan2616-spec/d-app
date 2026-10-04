@@ -37,6 +37,10 @@ public class WebSocketSecurityTest {
     private CustomUserDetailsService userDetailsService;
     @Mock
     private ChatService chatService;
+    @Mock
+    private com.amoria.repository.MatchRepository matchRepository;
+    @Mock
+    private org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
     @InjectMocks
     private WebSocketAuthInterceptor authInterceptor;
@@ -108,8 +112,98 @@ public class WebSocketSecurityTest {
     }
 
     @Test
+    void interceptor_AuthorizedMatchSubscribe_Succeeds() {
+        User user2 = new User();
+        user2.setId(88L);
+        com.amoria.entity.Match match = new com.amoria.entity.Match(sampleUser, user2, 92);
+        match.setId(100L);
+        match.setActive(true);
+
+        when(matchRepository.findById(100L)).thenReturn(java.util.Optional.of(match));
+
+        StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.SUBSCRIBE);
+        accessor.setDestination("/topic/match.100");
+        UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        accessor.setUser(auth);
+        accessor.setLeaveMutable(true);
+        Message<?> message = MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+
+        Message<?> result = authInterceptor.preSend(message, mock(MessageChannel.class));
+        assertNotNull(result);
+    }
+
+    @Test
+    void interceptor_UnauthorizedMatchSubscribe_ThrowsAccessDenied() {
+        User user1 = new User();
+        user1.setId(901L);
+        User user2 = new User();
+        user2.setId(902L);
+        com.amoria.entity.Match match = new com.amoria.entity.Match(user1, user2, 85);
+        match.setId(200L);
+        match.setActive(true);
+
+        when(matchRepository.findById(200L)).thenReturn(java.util.Optional.of(match));
+
+        StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.SUBSCRIBE);
+        accessor.setDestination("/topic/match.200");
+        // User 42 attempts to eavesdrop on match 200 between users 901 & 902
+        UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        accessor.setUser(auth);
+        accessor.setLeaveMutable(true);
+        Message<?> message = MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+
+        assertThrows(AccessDeniedException.class, () -> authInterceptor.preSend(message, mock(MessageChannel.class)));
+    }
+
+    @Test
+    void interceptor_InactiveMatchSubscribe_ThrowsAccessDenied() {
+        User user2 = new User();
+        user2.setId(88L);
+        com.amoria.entity.Match match = new com.amoria.entity.Match(sampleUser, user2, 92);
+        match.setId(100L);
+        match.setActive(false); // Inactive match
+
+        when(matchRepository.findById(100L)).thenReturn(java.util.Optional.of(match));
+
+        StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.SUBSCRIBE);
+        accessor.setDestination("/topic/match.100");
+        UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        accessor.setUser(auth);
+        accessor.setLeaveMutable(true);
+        Message<?> message = MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+
+        assertThrows(AccessDeniedException.class, () -> authInterceptor.preSend(message, mock(MessageChannel.class)));
+    }
+
+    @Test
+    void interceptor_UnauthorizedMatchSend_ThrowsAccessDenied() {
+        User user1 = new User();
+        user1.setId(901L);
+        User user2 = new User();
+        user2.setId(902L);
+        com.amoria.entity.Match match = new com.amoria.entity.Match(user1, user2, 85);
+        match.setId(200L);
+        match.setActive(true);
+
+        when(matchRepository.findById(200L)).thenReturn(java.util.Optional.of(match));
+
+        StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.SEND);
+        accessor.setDestination("/app/chat.sendMessage/200");
+        UsernamePasswordAuthenticationToken auth =
+                new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        accessor.setUser(auth);
+        accessor.setLeaveMutable(true);
+        Message<?> message = MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+
+        assertThrows(AccessDeniedException.class, () -> authInterceptor.preSend(message, mock(MessageChannel.class)));
+    }
+
+    @Test
     void webSocketController_AuthenticatedSender_DerivesIdentityFromPrincipal() {
-        ChatWebSocketController controller = new ChatWebSocketController(chatService);
+        ChatWebSocketController controller = new ChatWebSocketController(chatService, messagingTemplate);
 
         UsernamePasswordAuthenticationToken auth =
                 new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
@@ -126,11 +220,12 @@ public class WebSocketSecurityTest {
         assertNotNull(response);
         assertEquals(101L, response.getId());
         verify(chatService, times(1)).sendMessage(eq(42L), eq(777L), eq(request));
+        verify(messagingTemplate, times(1)).convertAndSend(eq("/topic/match.777"), eq(expectedResponse));
     }
 
     @Test
     void webSocketController_UnauthenticatedSender_ThrowsUnauthorized() {
-        ChatWebSocketController controller = new ChatWebSocketController(chatService);
+        ChatWebSocketController controller = new ChatWebSocketController(chatService, messagingTemplate);
         SendMessageRequest request = new SendMessageRequest("Imposter message");
 
         assertThrows(UnauthorizedException.class, () -> controller.sendMessage(777L, request, null, null));

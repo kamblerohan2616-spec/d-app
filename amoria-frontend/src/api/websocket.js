@@ -8,15 +8,22 @@ class WebSocketService {
   constructor() {
     this.client = null;
     this.connected = false;
+    this.token = null;
     this.subscriptions = new Map();
   }
 
   connect(token, onConnectCallback) {
     if (this.client && this.connected) {
-      if (onConnectCallback) onConnectCallback();
-      return;
+      if (token && this.token !== token) {
+        // Token refreshed - reconnect with the fresh JWT token
+        this.disconnect();
+      } else {
+        if (onConnectCallback) onConnectCallback();
+        return;
+      }
     }
 
+    this.token = token;
     const socketUrl = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws';
 
     this.client = new Client({
@@ -24,22 +31,19 @@ class WebSocketService {
       connectHeaders: {
         Authorization: token ? `Bearer ${token}` : '',
       },
-      debug: (str) => {
-        // console.debug('[STOMP]', str);
-      },
+      debug: () => {},
       reconnectDelay: 5000,
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
     });
 
-    this.client.onConnect = (frame) => {
+    this.client.onConnect = () => {
       this.connected = true;
-      console.log('Amoria real-time WebSocket connected');
       if (onConnectCallback) onConnectCallback();
     };
 
     this.client.onStompError = (frame) => {
-      console.error('STOMP protocol error:', frame.headers['message'], frame.body);
+      console.warn('STOMP protocol warning/error:', frame.headers?.message);
     };
 
     this.client.onWebSocketClose = () => {
@@ -49,13 +53,31 @@ class WebSocketService {
     this.client.activate();
   }
 
+  updateToken(newToken) {
+    if (!newToken || this.token === newToken) return;
+    this.token = newToken;
+    if (this.client && this.connected) {
+      this.client.connectHeaders = {
+        Authorization: `Bearer ${newToken}`,
+      };
+      // Re-activate with updated token credentials
+      this.disconnect();
+      this.connect(newToken);
+    }
+  }
+
   subscribeToMatch(matchId, callback) {
     if (!this.client || !this.connected) return null;
     const dest = `/topic/match.${matchId}`;
-    
-    // Unsubscribe existing if any
+
+    // Prevent duplicate subscriptions
     if (this.subscriptions.has(dest)) {
-      this.subscriptions.get(dest).unsubscribe();
+      try {
+        this.subscriptions.get(dest).unsubscribe();
+      } catch (e) {
+        console.debug('Subscription teardown:', e);
+      }
+      this.subscriptions.delete(dest);
     }
 
     const sub = this.client.subscribe(dest, (message) => {
@@ -86,10 +108,14 @@ class WebSocketService {
 
   disconnect() {
     if (this.client) {
-      this.subscriptions.forEach((sub) => sub.unsubscribe());
+      this.subscriptions.forEach((sub) => {
+        try { sub.unsubscribe(); } catch (_) {}
+      });
       this.subscriptions.clear();
-      this.client.deactivate();
+      try { this.client.deactivate(); } catch (_) {}
+      this.client = null;
       this.connected = false;
+      this.token = null;
     }
   }
 }

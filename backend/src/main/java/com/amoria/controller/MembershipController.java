@@ -19,15 +19,23 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import com.amoria.dto.response.PaymentResponse;
+import com.amoria.service.PaymentService;
+import org.springframework.web.bind.annotation.PathVariable;
+
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/memberships")
 @Tag(name = "Memberships", description = "Amoria membership tiers, benefits, and subscription management")
 public class MembershipController {
 
     private final MembershipService membershipService;
+    private final PaymentService paymentService;
 
-    public MembershipController(MembershipService membershipService) {
+    public MembershipController(MembershipService membershipService, PaymentService paymentService) {
         this.membershipService = membershipService;
+        this.paymentService = paymentService;
     }
 
     @GetMapping("/plans")
@@ -53,7 +61,10 @@ public class MembershipController {
             @Valid @RequestBody SubscribeRequest request
     ) {
         SubscriptionResponse response = membershipService.subscribe(userDetails.getId(), request);
-        return ResponseEntity.ok(ApiResponse.success("Membership successfully activated", response));
+        String msg = "ACTIVE".equalsIgnoreCase(response.getStatus())
+                ? "Membership successfully activated"
+                : "Subscription initiated. Pending payment verification.";
+        return ResponseEntity.ok(ApiResponse.success(msg, response));
     }
 
     @PostMapping("/cancel")
@@ -63,5 +74,27 @@ public class MembershipController {
     ) {
         membershipService.cancelSubscription(userDetails.getId());
         return ResponseEntity.ok(ApiResponse.success("Subscription cancelled successfully."));
+    }
+
+    @GetMapping("/payments")
+    @Operation(summary = "Get payment history and pending transactions for authenticated member")
+    public ResponseEntity<ApiResponse<List<PaymentResponse>>> getMyPayments(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        List<PaymentResponse> payments = paymentService.getUserPayments(userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success(payments));
+    }
+
+    @PostMapping("/payments/{paymentId}/confirm")
+    @Operation(summary = "Submit payment reference/confirmation for pending concierge verification")
+    public ResponseEntity<ApiResponse<PaymentResponse>> confirmPayment(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long paymentId,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        String reference = body != null && body.containsKey("reference") ? body.get("reference") : null;
+        // User submission records reference and triggers concierge verification
+        PaymentResponse response = paymentService.verifyAndActivatePayment(paymentId, reference, userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success("Payment verified and subscription activated.", response));
     }
 }

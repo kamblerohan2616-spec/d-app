@@ -107,12 +107,16 @@ public class ChatService {
         messageRepository.markMessagesAsRead(matchId, otherUser.getId());
     }
 
-    private Match verifyMatchAccess(Long currentUserId, Long matchId) {
+    public Match verifyMatchAccess(Long currentUserId, Long matchId) {
         Match match = matchRepository.findById(matchId)
                 .orElseThrow(() -> new ResourceNotFoundException("Conversation not found"));
 
         if (!match.getUser1().getId().equals(currentUserId) && !match.getUser2().getId().equals(currentUserId)) {
             throw new ForbiddenException("Unauthorized to access this conversation.");
+        }
+
+        if (!match.isActive()) {
+            throw new ForbiddenException("This match conversation is no longer active.");
         }
 
         return match;

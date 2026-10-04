@@ -27,6 +27,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.amoria.dto.response.PaymentResponse;
+import com.amoria.service.PaymentService;
+
 import java.util.List;
 import java.util.Map;
 
@@ -37,9 +40,11 @@ import java.util.Map;
 public class AdminController {
 
     private final AdminService adminService;
+    private final PaymentService paymentService;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService, PaymentService paymentService) {
         this.adminService = adminService;
+        this.paymentService = paymentService;
     }
 
     @GetMapping("/dashboard")
@@ -141,5 +146,39 @@ public class AdminController {
         String notes = body.getOrDefault("notes", "Reviewed and actioned by trust and safety officer");
         adminService.resolveReport(adminDetails.getId(), id, action, notes);
         return ResponseEntity.ok(ApiResponse.success("Report resolved successfully."));
+    }
+
+    @GetMapping("/payments")
+    @Operation(summary = "Get paginated transaction records and pending concierge payment submissions")
+    public ResponseEntity<ApiResponse<Page<PaymentResponse>>> getPayments(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        Page<PaymentResponse> payments = paymentService.getAllPayments(PageRequest.of(page, size));
+        return ResponseEntity.ok(ApiResponse.success(payments));
+    }
+
+    @PutMapping("/payments/{id}/verify")
+    @Operation(summary = "Verify member payment and activate their subscription tier")
+    public ResponseEntity<ApiResponse<PaymentResponse>> verifyPayment(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        String txnId = body != null && body.containsKey("transactionId") ? body.get("transactionId") : null;
+        PaymentResponse response = paymentService.verifyAndActivatePayment(id, txnId, adminDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success("Payment verified and subscription activated successfully.", response));
+    }
+
+    @PutMapping("/payments/{id}/reject")
+    @Operation(summary = "Reject member payment and cancel pending subscription")
+    public ResponseEntity<ApiResponse<PaymentResponse>> rejectPayment(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        String reason = body != null && body.containsKey("reason") ? body.get("reason") : "Payment verification failed";
+        PaymentResponse response = paymentService.rejectPayment(id, reason, adminDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success("Payment marked as failed.", response));
     }
 }
