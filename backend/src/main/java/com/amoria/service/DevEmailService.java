@@ -1,0 +1,32 @@
+package com.amoria.service;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+@Service
+public class DevEmailService implements EmailService {
+
+    private static final Logger log = LoggerFactory.getLogger(DevEmailService.class);
+
+    @Value("${app.frontend.url:http://localhost:5173}")
+    private String frontendUrl;
+
+    @Override
+    public void sendPasswordResetEmail(String toEmail, String resetToken) {
+        String resetUrl = frontendUrl + "/reset-password?token=" + resetToken;
+        log.info("================================================================================");
+        log.info("[AMORIA SECURE MAIL DISPATCH] Password Reset Requested");
+        log.info("Recipient: {}", toEmail);
+        log.info("Reset Link: {}", resetUrl);
+        log.info("Token: {}", resetToken);
+        log.info("Expires in: 60 minutes");
+        log.info("================================================================================");
+    }
+
+    @Override
+    public void sendWelcomeEmail(String toEmail, String fullName) {
+        log.info("[AMORIA SECURE MAIL DISPATCH] Welcome to Amoria, {} ({})", fullName, toEmail);
+    }
+}
