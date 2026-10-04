@@ -12,12 +12,15 @@ import com.amoria.security.CustomUserDetails;
 import com.amoria.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,6 +33,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+
+    @Value("${app.cookie.secure:false}")
+    private boolean secureCookie;
 
     public AuthController(AuthService authService) {
         this.authService = authService;
@@ -61,29 +67,37 @@ public class AuthController {
     @PostMapping("/refresh")
     @Operation(summary = "Refresh expired access token using valid refresh token")
     public ResponseEntity<ApiResponse<AuthResponse>> refresh(
-            @Valid @RequestBody RefreshTokenRequest request,
+            @RequestBody(required = false) RefreshTokenRequest request,
+            @CookieValue(name = "refreshToken", required = false) String cookieRefreshToken,
             HttpServletResponse response
     ) {
-        AuthResponse authResponse = authService.refreshToken(request);
+        String token = (request != null && request.getRefreshToken() != null && !request.getRefreshToken().isBlank())
+                ? request.getRefreshToken()
+                : cookieRefreshToken;
+
+        AuthResponse authResponse = authService.refreshToken(token);
         setAuthCookies(response, authResponse);
         return ResponseEntity.ok(ApiResponse.success("Session refreshed", authResponse));
     }
 
     @PostMapping("/logout")
-    @Operation(summary = "Log out user and invalidate session cookies")
-    public ResponseEntity<ApiResponse<Void>> logout(HttpServletResponse response) {
-        Cookie accessCookie = new Cookie("accessToken", null);
-        accessCookie.setHttpOnly(true);
-        accessCookie.setPath("/");
-        accessCookie.setMaxAge(0);
+    @Operation(summary = "Log out user, invalidate session in database, and clear cookies")
+    public ResponseEntity<ApiResponse<Void>> logout(
+            @CookieValue(name = "refreshToken", required = false) String cookieRefreshToken,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            HttpServletResponse response
+    ) {
+        Long userId = userDetails != null ? userDetails.getId() : null;
+        authService.logout(cookieRefreshToken, userId);
 
-        Cookie refreshCookie = new Cookie("refreshToken", null);
-        refreshCookie.setHttpOnly(true);
-        refreshCookie.setPath("/");
-        refreshCookie.setMaxAge(0);
-
-        response.addCookie(accessCookie);
-        response.addCookie(refreshCookie);
+        ResponseCookie clearCookie = ResponseCookie.from("refreshToken", "")
+                .httpOnly(true)
+                .secure(secureCookie)
+                .path("/api/auth")
+                .maxAge(0)
+                .sameSite("Lax")
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, clearCookie.toString());
 
         return ResponseEntity.ok(ApiResponse.success("Logged out successfully"));
     }
@@ -102,31 +116,29 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    @Operation(summary = "Request password reset instructions")
+    @Operation(summary = "Request password reset instructions safely without user enumeration")
     public ResponseEntity<ApiResponse<Void>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         authService.forgotPassword(request);
-        return ResponseEntity.ok(ApiResponse.success("If the account exists, recovery instructions have been sent."));
+        return ResponseEntity.ok(ApiResponse.success("If an account with that email exists, recovery instructions have been sent."));
     }
 
     @PostMapping("/reset-password")
-    @Operation(summary = "Reset password using recovery token")
+    @Operation(summary = "Reset password using verified one-time cryptographic recovery token")
     public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request);
-        return ResponseEntity.ok(ApiResponse.success("Password has been successfully updated."));
+        return ResponseEntity.ok(ApiResponse.success("Password has been successfully updated. Please log in with your new password."));
     }
 
     private void setAuthCookies(HttpServletResponse response, AuthResponse authResponse) {
-        Cookie accessCookie = new Cookie("accessToken", authResponse.getAccessToken());
-        accessCookie.setHttpOnly(true);
-        accessCookie.setPath("/");
-        accessCookie.setMaxAge(86400); // 1 day
-
-        Cookie refreshCookie = new Cookie("refreshToken", authResponse.getRefreshToken());
-        refreshCookie.setHttpOnly(true);
-        refreshCookie.setPath("/");
-        refreshCookie.setMaxAge(604800); // 7 days
-
-        response.addCookie(accessCookie);
-        response.addCookie(refreshCookie);
+        if (authResponse.getRefreshToken() != null) {
+            ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", authResponse.getRefreshToken())
+                    .httpOnly(true)
+                    .secure(secureCookie)
+                    .path("/api/auth")
+                    .maxAge(7 * 24 * 3600)
+                    .sameSite("Lax")
+                    .build();
+            response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
+        }
     }
 }

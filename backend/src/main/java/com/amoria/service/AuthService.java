@@ -7,6 +7,8 @@ import com.amoria.dto.request.RegisterRequest;
 import com.amoria.dto.request.ResetPasswordRequest;
 import com.amoria.dto.response.AuthResponse;
 import com.amoria.dto.response.UserProfileResponse;
+import com.amoria.entity.PasswordResetToken;
+import com.amoria.entity.RefreshToken;
 import com.amoria.entity.Role;
 import com.amoria.entity.User;
 import com.amoria.entity.UserPhoto;
@@ -17,6 +19,8 @@ import com.amoria.exception.BadRequestException;
 import com.amoria.exception.ConflictException;
 import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.exception.UnauthorizedException;
+import com.amoria.repository.PasswordResetTokenRepository;
+import com.amoria.repository.RefreshTokenRepository;
 import com.amoria.repository.RoleRepository;
 import com.amoria.repository.UserPhotoRepository;
 import com.amoria.repository.UserPreferenceRepository;
@@ -24,6 +28,8 @@ import com.amoria.repository.UserProfileRepository;
 import com.amoria.repository.UserRepository;
 import com.amoria.security.CustomUserDetails;
 import com.amoria.security.JwtService;
+import com.amoria.util.SecurityUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -31,11 +37,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -46,15 +54,27 @@ public class AuthService {
     private final UserProfileRepository profileRepository;
     private final UserPreferenceRepository preferenceRepository;
     private final UserPhotoRepository photoRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+
+    @Value("${jwt.expiration:86400000}")
+    private long jwtExpiration;
+
+    @Value("${jwt.refresh.expiration:604800000}")
+    private long refreshExpiration;
 
     public AuthService(UserRepository userRepository,
                        RoleRepository roleRepository,
                        UserProfileRepository profileRepository,
                        UserPreferenceRepository preferenceRepository,
                        UserPhotoRepository photoRepository,
+                       RefreshTokenRepository refreshTokenRepository,
+                       PasswordResetTokenRepository passwordResetTokenRepository,
+                       EmailService emailService,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
                        AuthenticationManager authenticationManager) {
@@ -63,6 +83,9 @@ public class AuthService {
         this.profileRepository = profileRepository;
         this.preferenceRepository = preferenceRepository;
         this.photoRepository = photoRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
@@ -70,7 +93,8 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail().toLowerCase().trim())) {
+        String normalizedEmail = request.getEmail().toLowerCase().trim();
+        if (userRepository.existsByEmail(normalizedEmail)) {
             throw new ConflictException("Email is already registered. Please log in or use a different email.");
         }
 
@@ -87,7 +111,7 @@ public class AuthService {
                 .orElseGet(() -> roleRepository.save(new Role("ROLE_USER", "Standard Amoria Member")));
 
         User user = new User();
-        user.setEmail(request.getEmail().toLowerCase().trim());
+        user.setEmail(normalizedEmail);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setFullName(request.getFullName().trim());
         user.setStatus(UserStatus.ACTIVE);
@@ -96,17 +120,16 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
-        // Initialize UserProfile safely (check if already attached via cascade)
+        // Initialize UserProfile safely
         UserProfile profile = profileRepository.findByUserId(savedUser.getId())
                 .orElseGet(() -> new UserProfile(savedUser));
         profile.setDateOfBirth(request.getDateOfBirth());
         profile.setGender(request.getGender());
         profile.setRelationshipIntention(request.getRelationshipIntention());
-        profile.setProfileCompletionPercentage(25); // Initial basic completion
+        profile.setProfileCompletionPercentage(25);
         profile = profileRepository.save(profile);
 
         // Initialize default UserPreference safely
-        final UserProfile finalProfile = profile;
         UserPreference preference = preferenceRepository.findByUserId(savedUser.getId())
                 .orElseGet(() -> new UserPreference(savedUser));
         if (request.getRelationshipIntention() != null) {
@@ -118,18 +141,21 @@ public class AuthService {
         String accessToken = jwtService.generateToken(userDetails);
         String refreshToken = jwtService.generateRefreshToken(userDetails);
 
-        UserProfileResponse userDto = mapToUserProfileResponse(savedUser, profile, preference);
+        // Persist refresh token hash
+        persistRefreshToken(savedUser, refreshToken);
 
-        return new AuthResponse(accessToken, refreshToken, 86400000L, userDto);
+        // Dispatch welcome notification/email
+        emailService.sendWelcomeEmail(savedUser.getEmail(), savedUser.getFullName());
+
+        UserProfileResponse userDto = mapToUserProfileResponse(savedUser, profile, preference);
+        return new AuthResponse(accessToken, refreshToken, jwtExpiration, userDto);
     }
 
     @Transactional
     public AuthResponse login(LoginRequest request) {
+        String normalizedEmail = request.getEmail().toLowerCase().trim();
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getEmail().toLowerCase().trim(),
-                        request.getPassword()
-                )
+                new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
         );
 
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
@@ -149,33 +175,81 @@ public class AuthService {
         String accessToken = jwtService.generateToken(userDetails);
         String refreshToken = jwtService.generateRefreshToken(userDetails);
 
+        // Persist refresh token hash
+        persistRefreshToken(user, refreshToken);
+
         UserProfile profile = profileRepository.findByUserId(user.getId()).orElse(null);
         UserPreference preference = preferenceRepository.findByUserId(user.getId()).orElse(null);
         UserProfileResponse userDto = mapToUserProfileResponse(user, profile, preference);
 
-        return new AuthResponse(accessToken, refreshToken, 86400000L, userDto);
+        return new AuthResponse(accessToken, refreshToken, jwtExpiration, userDto);
     }
 
-    @Transactional(readOnly = true)
-    public AuthResponse refreshToken(RefreshTokenRequest request) {
-        String token = request.getRefreshToken();
-        if (!jwtService.isTokenValid(token)) {
+    @Transactional
+    public AuthResponse refreshToken(String rawRefreshToken) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank() || !jwtService.isTokenValid(rawRefreshToken)) {
             throw new UnauthorizedException("Invalid or expired refresh token. Please log in again.");
         }
 
-        String email = jwtService.extractUsername(token);
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UnauthorizedException("User not found."));
+        String tokenHash = SecurityUtils.hashSha256(rawRefreshToken);
+        Optional<RefreshToken> optionalToken = refreshTokenRepository.findByTokenHash(tokenHash);
+
+        if (optionalToken.isEmpty()) {
+            throw new UnauthorizedException("Unrecognized refresh token. Please log in again.");
+        }
+
+        RefreshToken storedToken = optionalToken.get();
+
+        // Detect token reuse
+        if (storedToken.isRevoked() || storedToken.isExpired()) {
+            // Revoke all tokens for this user as precaution
+            refreshTokenRepository.revokeAllByUserId(storedToken.getUser().getId(), Instant.now());
+            throw new UnauthorizedException("Revoked or expired session. Please log in again.");
+        }
+
+        User user = storedToken.getUser();
+        if (user.getStatus() == UserStatus.BANNED || user.getStatus() == UserStatus.SUSPENDED) {
+            storedToken.setRevoked(true);
+            storedToken.setRevokedAt(Instant.now());
+            refreshTokenRepository.save(storedToken);
+            throw new UnauthorizedException("Account is not active: " + user.getStatus());
+        }
 
         CustomUserDetails userDetails = new CustomUserDetails(user);
         String newAccessToken = jwtService.generateToken(userDetails);
         String newRefreshToken = jwtService.generateRefreshToken(userDetails);
 
+        // Rotate refresh token: revoke old, persist new
+        String newTokenHash = SecurityUtils.hashSha256(newRefreshToken);
+        storedToken.setRevoked(true);
+        storedToken.setRevokedAt(Instant.now());
+        storedToken.setReplacedByTokenHash(newTokenHash);
+        refreshTokenRepository.save(storedToken);
+
+        persistRefreshToken(user, newRefreshToken);
+
         UserProfile profile = profileRepository.findByUserId(user.getId()).orElse(null);
         UserPreference preference = preferenceRepository.findByUserId(user.getId()).orElse(null);
         UserProfileResponse userDto = mapToUserProfileResponse(user, profile, preference);
 
-        return new AuthResponse(newAccessToken, newRefreshToken, 86400000L, userDto);
+        return new AuthResponse(newAccessToken, newRefreshToken, jwtExpiration, userDto);
+    }
+
+    @Transactional
+    public void logout(String rawRefreshToken, Long currentUserId) {
+        if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
+            String tokenHash = SecurityUtils.hashSha256(rawRefreshToken);
+            refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -> {
+                token.setRevoked(true);
+                token.setRevokedAt(Instant.now());
+                refreshTokenRepository.save(token);
+            });
+        }
+
+        if (currentUserId != null) {
+            // Invalidate active session tokens for the current user
+            refreshTokenRepository.revokeAllByUserId(currentUserId, Instant.now());
+        }
     }
 
     @Transactional(readOnly = true)
@@ -189,18 +263,62 @@ public class AuthService {
 
     @Transactional
     public void forgotPassword(ForgotPasswordRequest request) {
-        // Find user by email; if exists, set reset token or acknowledge request
-        userRepository.findByEmail(request.getEmail().toLowerCase().trim()).ifPresent(user -> {
-            // Simulated secure token generation / email dispatch for recovery
+        String normalizedEmail = request.getEmail().toLowerCase().trim();
+        userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
+            if (user.getStatus() != UserStatus.BANNED) {
+                // Invalidate any older unused reset tokens
+                passwordResetTokenRepository.invalidateAllByUserId(user.getId(), Instant.now());
+
+                // Generate secure one-time token
+                String rawToken = SecurityUtils.generateSecureToken();
+                String tokenHash = SecurityUtils.hashSha256(rawToken);
+
+                // Token valid for 1 hour
+                Instant expiresAt = Instant.now().plusSeconds(3600);
+                PasswordResetToken resetToken = new PasswordResetToken(user, tokenHash, expiresAt);
+                passwordResetTokenRepository.save(resetToken);
+
+                // Dispatch reset instructions
+                emailService.sendPasswordResetEmail(user.getEmail(), rawToken);
+            }
         });
+        // Constant generic return ensures zero email enumeration vulnerability
     }
 
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
-        // Implement token verification or password update
         if (request.getNewPassword() == null || request.getNewPassword().length() < 8) {
             throw new BadRequestException("Password must be at least 8 characters long.");
         }
+
+        String rawToken = request.getToken().trim();
+        String tokenHash = SecurityUtils.hashSha256(rawToken);
+
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new BadRequestException("Invalid or expired password reset token."));
+
+        if (!resetToken.isValid()) {
+            throw new BadRequestException("Password reset token has expired or has already been used.");
+        }
+
+        User user = resetToken.getUser();
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+
+        // Mark token used
+        resetToken.setUsed(true);
+        resetToken.setUsedAt(Instant.now());
+        passwordResetTokenRepository.save(resetToken);
+
+        // Invalidate all active sessions for security
+        refreshTokenRepository.revokeAllByUserId(user.getId(), Instant.now());
+    }
+
+    private void persistRefreshToken(User user, String rawRefreshToken) {
+        String tokenHash = SecurityUtils.hashSha256(rawRefreshToken);
+        Instant expiresAt = Instant.now().plusMillis(refreshExpiration);
+        RefreshToken entity = new RefreshToken(user, tokenHash, expiresAt);
+        refreshTokenRepository.save(entity);
     }
 
     public UserProfileResponse mapToUserProfileResponse(User user, UserProfile profile, UserPreference preference) {
