@@ -36,14 +36,16 @@ public class ChatController {
     }
 
     @GetMapping("/{matchId}/messages")
-    @Operation(summary = "Get conversation messages for a verified match")
+    @Operation(summary = "Get paginated conversation messages for a verified match")
     public ResponseEntity<ApiResponse<List<MessageResponse>>> getMessages(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long matchId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size
     ) {
-        List<MessageResponse> messages = chatService.getMessages(userDetails.getId(), matchId, page, size);
+        int clampedPage = Math.max(page, 0);
+        int clampedSize = Math.min(Math.max(size, 1), 100);
+        List<MessageResponse> messages = chatService.getMessages(userDetails.getId(), matchId, clampedPage, clampedSize);
         return ResponseEntity.ok(ApiResponse.success(messages));
     }
 

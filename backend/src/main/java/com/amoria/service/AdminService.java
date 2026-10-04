@@ -18,6 +18,8 @@ import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.repository.AuditLogRepository;
 import com.amoria.repository.MatchRepository;
 import com.amoria.repository.MessageRepository;
+import com.amoria.repository.PaymentRepository;
+import com.amoria.repository.RefreshTokenRepository;
 import com.amoria.repository.ReportRepository;
 import com.amoria.repository.SubscriptionRepository;
 import com.amoria.repository.UserPreferenceRepository;
@@ -29,6 +31,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +48,8 @@ public class AdminService {
     private final MessageRepository messageRepository;
     private final ReportRepository reportRepository;
     private final SubscriptionRepository subscriptionRepository;
+    private final PaymentRepository paymentRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
     private final AuditLogRepository auditLogRepository;
     private final AuthService authService;
 
@@ -55,6 +61,8 @@ public class AdminService {
                         MessageRepository messageRepository,
                         ReportRepository reportRepository,
                         SubscriptionRepository subscriptionRepository,
+                        PaymentRepository paymentRepository,
+                        RefreshTokenRepository refreshTokenRepository,
                         AuditLogRepository auditLogRepository,
                         AuthService authService) {
         this.userRepository = userRepository;
@@ -65,6 +73,8 @@ public class AdminService {
         this.messageRepository = messageRepository;
         this.reportRepository = reportRepository;
         this.subscriptionRepository = subscriptionRepository;
+        this.paymentRepository = paymentRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
         this.auditLogRepository = auditLogRepository;
         this.authService = authService;
     }
@@ -80,8 +90,9 @@ public class AdminService {
         long pendingReports = reportRepository.countByStatus(ReportStatus.PENDING);
         long totalSubscriptions = subscriptionRepository.count();
 
-        // Estimated MRR based on active subscriptions ($45/mo average tier)
-        double estimatedRevenue = totalSubscriptions * 45.00;
+        // Real aggregated revenue from database transactions
+        BigDecimal totalRevenue = paymentRepository.calculateTotalSuccessfulRevenue();
+        double realRevenue = totalRevenue != null ? totalRevenue.doubleValue() : 0.0;
 
         return new AdminDashboardResponse(
                 totalUsers,
@@ -92,7 +103,7 @@ public class AdminService {
                 totalMessages,
                 pendingReports,
                 totalSubscriptions,
-                estimatedRevenue
+                realRevenue
         );
     }
 
@@ -105,6 +116,15 @@ public class AdminService {
         });
     }
 
+    @Transactional(readOnly = true)
+    public UserProfileResponse getUserById(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+        UserProfile profile = profileRepository.findByUserId(userId).orElse(null);
+        UserPreference preference = preferenceRepository.findByUserId(userId).orElse(null);
+        return authService.mapToUserProfileResponse(user, profile, preference);
+    }
+
     @Transactional
     public void updateUserStatus(Long adminId, Long targetUserId, UserStatus status, String reason) {
         User admin = userRepository.findById(adminId)
@@ -114,6 +134,11 @@ public class AdminService {
 
         user.setStatus(status);
         userRepository.save(user);
+
+        // When a user is suspended or banned, invalidate all active sessions immediately
+        if (status == UserStatus.SUSPENDED || status == UserStatus.BANNED) {
+            refreshTokenRepository.revokeAllByUserId(targetUserId, Instant.now());
+        }
 
         auditLogRepository.save(new AuditLog(admin, "ADMIN_USER_STATUS_CHANGE", "User", user.getId(),
                 "Changed user status to " + status + ". Reason: " + reason, Severity.HIGH));

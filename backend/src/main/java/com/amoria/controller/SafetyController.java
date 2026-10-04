@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/safety")
@@ -38,9 +39,11 @@ public class SafetyController {
     public ResponseEntity<ApiResponse<Void>> blockUser(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long userId,
-            @RequestParam(required = false, defaultValue = "Member preference") String reason
+            @RequestBody(required = false) Map<String, String> body,
+            @RequestParam(required = false) String reason
     ) {
-        safetyService.blockUser(userDetails.getId(), userId, reason);
+        String effectiveReason = (body != null && body.containsKey("reason")) ? body.get("reason") : (reason != null ? reason : "Member preference");
+        safetyService.blockUser(userDetails.getId(), userId, effectiveReason);
         return ResponseEntity.ok(ApiResponse.success("Member has been blocked successfully."));
     }
 
@@ -81,5 +84,14 @@ public class SafetyController {
     ) {
         safetyService.submitVerification(userDetails.getId(), request);
         return ResponseEntity.ok(ApiResponse.success("Verification documents submitted for review."));
+    }
+
+    @GetMapping("/verification-status")
+    @Operation(summary = "Get member's current verification and Trust Badge status")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getVerificationStatus(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        Map<String, Object> status = safetyService.getVerificationStatus(userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success(status));
     }
 }

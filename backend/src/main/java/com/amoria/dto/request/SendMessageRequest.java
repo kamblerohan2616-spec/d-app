@@ -2,19 +2,17 @@ package com.amoria.dto.request;
 
 import com.amoria.entity.enums.MessageType;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public class SendMessageRequest {
 
     @NotBlank(message = "Message content is required")
+    @Size(max = 2000, message = "Message content cannot exceed 2000 characters")
     private String content;
 
     private MessageType messageType = MessageType.TEXT;
     private String attachmentUrl;
     private String attachmentCaption;
-    private Long senderId;
-
-    public Long getSenderId() { return senderId; }
-    public void setSenderId(Long senderId) { this.senderId = senderId; }
 
     public SendMessageRequest() {}
 

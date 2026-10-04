@@ -10,7 +10,6 @@ import com.amoria.entity.User;
 import com.amoria.entity.UserProfile;
 import com.amoria.entity.UserVerification;
 import com.amoria.entity.enums.ReportCategory;
-import com.amoria.entity.enums.ReportStatus;
 import com.amoria.entity.enums.Severity;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.entity.enums.VerificationStatus;
@@ -27,7 +26,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class SafetyService {
@@ -68,7 +70,7 @@ public class SafetyService {
                 .orElseThrow(() -> new ResourceNotFoundException("Target user not found"));
 
         if (!blockRepository.isBlocked(currentUserId, targetUserId)) {
-            Block block = new Block(blocker, blocked, reason);
+            Block block = new Block(blocker, blocked, reason != null ? reason : "Member preference");
             blockRepository.save(block);
 
             // Deactivate existing match if present
@@ -79,7 +81,7 @@ public class SafetyService {
 
             // Log security audit
             auditLogRepository.save(new AuditLog(blocker, "USER_BLOCKED", "User", blocked.getId(),
-                    "Blocked user: " + blocked.getEmail(), Severity.MEDIUM));
+                    "Blocked user ID " + blocked.getId(), Severity.MEDIUM));
         }
     }
 
@@ -144,5 +146,31 @@ public class SafetyService {
 
         auditLogRepository.save(new AuditLog(user, "VERIFICATION_SUBMITTED", "UserVerification",
                 verification.getId(), "Verification submitted: " + request.getVerificationType(), Severity.LOW));
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getVerificationStatus(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        Optional<UserVerification> latestOpt = verificationRepository.findFirstByUserIdOrderByCreatedAtDesc(userId);
+
+        Map<String, Object> statusMap = new HashMap<>();
+        statusMap.put("isVerified", user.isVerified());
+        statusMap.put("userStatus", user.getStatus().name());
+
+        if (latestOpt.isPresent()) {
+            UserVerification latest = latestOpt.get();
+            statusMap.put("latestVerificationId", latest.getId());
+            statusMap.put("latestStatus", latest.getStatus().name());
+            statusMap.put("verificationType", latest.getVerificationType());
+            statusMap.put("submittedAt", latest.getCreatedAt());
+            statusMap.put("reviewedAt", latest.getReviewedAt());
+            statusMap.put("rejectionReason", latest.getRejectionReason());
+        } else {
+            statusMap.put("latestStatus", user.isVerified() ? "VERIFIED" : "NONE");
+        }
+
+        return statusMap;
     }
 }

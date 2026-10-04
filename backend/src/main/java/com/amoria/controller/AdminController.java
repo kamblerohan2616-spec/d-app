@@ -59,6 +59,13 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success(users));
     }
 
+    @GetMapping("/users/{id}")
+    @Operation(summary = "Inspect single member dossier and administrative attributes")
+    public ResponseEntity<ApiResponse<UserProfileResponse>> getUserById(@PathVariable Long id) {
+        UserProfileResponse user = adminService.getUserById(id);
+        return ResponseEntity.ok(ApiResponse.success(user));
+    }
+
     @PutMapping("/users/{id}/status")
     @Operation(summary = "Update member status (ACTIVE, SUSPENDED, BANNED)")
     public ResponseEntity<ApiResponse<Void>> updateUserStatus(

@@ -11,6 +11,7 @@ import com.amoria.entity.enums.RelationshipIntention;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.repository.BlockRepository;
 import com.amoria.repository.LikeRepository;
+import com.amoria.repository.ProfileBoostRepository;
 import com.amoria.repository.UserPhotoRepository;
 import com.amoria.repository.UserPreferenceRepository;
 import com.amoria.repository.UserProfileRepository;
@@ -18,8 +19,8 @@ import com.amoria.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -35,6 +36,7 @@ public class DiscoveryService {
     private final UserPhotoRepository photoRepository;
     private final LikeRepository likeRepository;
     private final BlockRepository blockRepository;
+    private final ProfileBoostRepository profileBoostRepository;
     private final CompatibilityService compatibilityService;
 
     public DiscoveryService(UserRepository userRepository,
@@ -43,6 +45,7 @@ public class DiscoveryService {
                             UserPhotoRepository photoRepository,
                             LikeRepository likeRepository,
                             BlockRepository blockRepository,
+                            ProfileBoostRepository profileBoostRepository,
                             CompatibilityService compatibilityService) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
@@ -50,6 +53,7 @@ public class DiscoveryService {
         this.photoRepository = photoRepository;
         this.likeRepository = likeRepository;
         this.blockRepository = blockRepository;
+        this.profileBoostRepository = profileBoostRepository;
         this.compatibilityService = compatibilityService;
     }
 
@@ -89,13 +93,19 @@ public class DiscoveryService {
             intentionFilter = currentPreference.getRelationshipIntention();
         }
 
-        // 3. Query all candidate profiles
+        // 3. Query candidate profiles
         List<UserProfile> allCandidates = profileRepository.findAll();
         List<DiscoveryProfileResponse> rankedCandidates = new ArrayList<>();
+        Instant now = Instant.now();
 
         for (UserProfile candidateProfile : allCandidates) {
             User candidateUser = candidateProfile.getUser();
             if (candidateUser == null || excludedIds.contains(candidateUser.getId())) {
+                continue;
+            }
+
+            // Exclude banned or suspended users strictly
+            if (candidateUser.getStatus() == UserStatus.BANNED || candidateUser.getStatus() == UserStatus.SUSPENDED) {
                 continue;
             }
 
@@ -115,14 +125,15 @@ public class DiscoveryService {
                 continue;
             }
 
-            // Intention filter (soft or matching)
-            if (intentionFilter != null && candidateProfile.getRelationshipIntention() != null &&
-                intentionFilter != candidateProfile.getRelationshipIntention()) {
-                // Keep if intention matches close group or non-strict
-            }
-
-            // 4. Calculate real compatibility
+            // 4. Calculate real 5-pillar compatibility
             CompatibilityService.CompatibilityResult result = compatibilityService.calculateCompatibility(currentProfile, candidateProfile);
+
+            // Active boost consideration: Boosted profiles get +5 prominence score bonus without destroying organic compatibility
+            boolean isBoosted = profileBoostRepository.hasActiveBoost(candidateUser.getId(), now);
+            int finalScore = result.getScore();
+            if (isBoosted) {
+                finalScore = Math.min(100, finalScore + 5);
+            }
 
             DiscoveryProfileResponse item = new DiscoveryProfileResponse();
             item.setId(candidateUser.getId());
@@ -141,15 +152,16 @@ public class DiscoveryService {
             item.setInterests(candidateProfile.getInterests());
             List<UserPhoto> candPhotos = photoRepository.findByUserIdOrderByDisplayOrderAsc(candidateUser.getId());
             String primaryUrl = candPhotos.stream()
-                    .filter(p -> Boolean.TRUE.equals(p.getIsPrimary()))
+                    .filter(p -> Boolean.TRUE.equals(p.getIsPrimary()) && !p.isPrivate())
                     .map(UserPhoto::getPhotoUrl)
                     .findFirst()
                     .orElse(candPhotos.isEmpty() ? candidateProfile.getPrimaryPhotoUrl() : candPhotos.get(0).getPhotoUrl());
             item.setPrimaryPhotoUrl(primaryUrl);
             item.setVerified(candidateUser.isVerified());
-            item.setCompatibilityScore(result.getScore());
+            item.setCompatibilityScore(finalScore);
             item.setWhyConnect(result.getWhyConnect());
 
+            // Only expose public and approved photos in discovery (Photo Shield)
             List<String> photoUrls = candPhotos.stream()
                     .filter(p -> !p.isPrivate() && p.isApproved())
                     .map(UserPhoto::getPhotoUrl)
