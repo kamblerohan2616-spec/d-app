@@ -146,8 +146,14 @@ export default function App() {
           wsService.connect(token);
           loadUserData(parsed.id);
         } else {
-          // Auto-login with primary demo user (Julian Vance) for instantaneous out-of-the-box experience
-          await loginAsDemo('julian.vance@amoria.test', 'AmoriaDemo2026!');
+          // In production, require genuine member authentication.
+          // Demo auto-login is only permitted when VITE_DEMO_MODE=true.
+          const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true';
+          if (isDemoMode) {
+            await loginAsDemo('julian.vance@amoria.test', 'AmoriaDemo2026!');
+          } else {
+            setActiveScreen('landing');
+          }
         }
       } catch (e) {
         console.error('Initialization error:', e);
@@ -156,8 +162,10 @@ export default function App() {
     initApp();
 
     const handleExpired = () => {
-      showToast('Session refreshed or expired. Re-authenticating...', 'warning');
-      loginAsDemo('julian.vance@amoria.test', 'AmoriaDemo2026!');
+      showToast('Session expired. Please log in.', 'warning');
+      setCurrentUser(null);
+      wsService.disconnect();
+      setActiveScreen('landing');
     };
     window.addEventListener('amoria_auth_expired', handleExpired);
     return () => window.removeEventListener('amoria_auth_expired', handleExpired);
@@ -553,7 +561,7 @@ export default function App() {
             }}
           >
             <User size={13} color="var(--color-accent-gold)" />
-            <span>{currentUser ? currentUser.fullName || currentUser.email : 'Switch Persona'}</span>
+            <span>{currentUser ? currentUser.fullName || currentUser.email : (import.meta.env.VITE_DEMO_MODE === 'true' ? 'Switch Persona' : 'Sign In')}</span>
             {currentUser?.roles?.includes('ROLE_ADMIN') && (
               <span style={{ backgroundColor: 'var(--color-primary)', padding: '1px 5px', borderRadius: '4px', fontSize: '9px' }}>ADMIN</span>
             )}
@@ -1503,49 +1511,51 @@ export default function App() {
         subtitle="Switch between live MySQL members or enter custom credentials."
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-          <div>
-            <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-text-secondary)', textTransform: 'uppercase', marginBottom: '10px' }}>
-              One-Click Verified Demo Personas
-            </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              {[
-                { name: 'Julian Vance (Architect, 34)', email: 'julian.vance@amoria.test', role: 'MEMBER' },
-                { name: 'Elena Rostova (Pianist, 32)', email: 'elena.rostova@amoria.test', role: 'MEMBER' },
-                { name: 'Claire Dubois (Biotech, 33)', email: 'claire.dubois@amoria.test', role: 'MEMBER' },
-                { name: 'Sophie Laurent (Policy, 31)', email: 'sophie.laurent@amoria.test', role: 'MEMBER' },
-                { name: 'Marcus Sterling (Fund, 35)', email: 'marcus.sterling@amoria.test', role: 'MEMBER' },
-                { name: 'Amoria Concierge (Admin)', email: 'admin@amoria.com', role: 'ADMIN' },
-              ].map((p, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => loginAsDemo(p.email, p.role === 'ADMIN' ? 'Admin@Amoria2026' : 'AmoriaDemo2026!')}
-                  disabled={isAuthLoading}
-                  style={{
-                    padding: '10px 12px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--color-border)',
-                    backgroundColor: '#FAFAF8',
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    transition: 'all var(--transition-fast)',
-                  }}
-                >
-                  <div style={{ fontSize: '12px', fontWeight: '700', color: p.role === 'ADMIN' ? 'var(--color-primary)' : 'inherit' }}>
-                    {p.name}
-                  </div>
-                  <div style={{ fontSize: '10px', color: 'var(--color-text-tertiary)', marginTop: '2px' }}>{p.email}</div>
-                </button>
-              ))}
+          {import.meta.env.VITE_DEMO_MODE === 'true' && (
+            <div>
+              <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-text-secondary)', textTransform: 'uppercase', marginBottom: '10px' }}>
+                One-Click Verified Demo Personas (Development Mode Only)
+              </h4>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                {[
+                  { name: 'Julian Vance (Architect, 34)', email: 'julian.vance@amoria.test', role: 'MEMBER' },
+                  { name: 'Elena Rostova (Pianist, 32)', email: 'elena.rostova@amoria.test', role: 'MEMBER' },
+                  { name: 'Claire Dubois (Biotech, 33)', email: 'claire.dubois@amoria.test', role: 'MEMBER' },
+                  { name: 'Sophie Laurent (Policy, 31)', email: 'sophie.laurent@amoria.test', role: 'MEMBER' },
+                  { name: 'Marcus Sterling (Fund, 35)', email: 'marcus.sterling@amoria.test', role: 'MEMBER' },
+                  { name: 'Amoria Concierge (Admin)', email: 'admin@amoria.com', role: 'ADMIN' },
+                ].map((p, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => loginAsDemo(p.email, p.role === 'ADMIN' ? 'Admin@Amoria2026' : 'AmoriaDemo2026!')}
+                    disabled={isAuthLoading}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1px solid var(--color-border)',
+                      backgroundColor: '#FAFAF8',
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      transition: 'all var(--transition-fast)',
+                    }}
+                  >
+                    <div style={{ fontSize: '12px', fontWeight: '700', color: p.role === 'ADMIN' ? 'var(--color-primary)' : 'inherit' }}>
+                      {p.name}
+                    </div>
+                    <div style={{ fontSize: '10px', color: 'var(--color-text-tertiary)', marginTop: '2px' }}>{p.email}</div>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
-          <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
+          <div style={{ borderTop: import.meta.env.VITE_DEMO_MODE === 'true' ? '1px solid var(--color-border)' : 'none', paddingTop: import.meta.env.VITE_DEMO_MODE === 'true' ? '16px' : '0' }}>
             <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-text-secondary)', textTransform: 'uppercase', marginBottom: '10px' }}>
-              Direct Account Sign In
+              Direct Member Authentication
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <Input
-                label="Email"
+                label="Email Address"
                 type="email"
                 placeholder="name@domain.com"
                 value={authEmail}
@@ -1558,14 +1568,40 @@ export default function App() {
                 value={authPassword}
                 onChange={(e) => setAuthPassword(e.target.value)}
               />
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
-                <SecondaryButton onClick={() => setIsAuthModalOpen(false)}>Cancel</SecondaryButton>
-                <PrimaryButton
-                  onClick={() => loginAsDemo(authEmail, authPassword)}
-                  disabled={!authEmail || !authPassword || isAuthLoading}
-                >
-                  {isAuthLoading ? 'Authenticating...' : 'Sign In'}
-                </PrimaryButton>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
+                {currentUser ? (
+                  <SecondaryButton
+                    onClick={async () => {
+                      await authApi.logout();
+                      setCurrentUser(null);
+                      wsService.disconnect();
+                      setIsAuthModalOpen(false);
+                      setActiveScreen('landing');
+                      showToast('Signed out of Amoria.');
+                    }}
+                  >
+                    Sign Out
+                  </SecondaryButton>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setIsAuthModalOpen(false);
+                      setActiveScreen('onboarding');
+                    }}
+                    style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+                  >
+                    Need an account? Join Amoria
+                  </button>
+                )}
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <SecondaryButton onClick={() => setIsAuthModalOpen(false)}>Cancel</SecondaryButton>
+                  <PrimaryButton
+                    onClick={() => loginAsDemo(authEmail, authPassword)}
+                    disabled={!authEmail || !authPassword || isAuthLoading}
+                  >
+                    {isAuthLoading ? 'Authenticating...' : 'Sign In'}
+                  </PrimaryButton>
+                </div>
               </div>
             </div>
           </div>
