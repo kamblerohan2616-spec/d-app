@@ -1,17 +1,22 @@
 package com.amoria.service;
 
+import com.amoria.dto.request.ForgotPasswordRequest;
 import com.amoria.dto.request.LoginRequest;
 import com.amoria.dto.request.RegisterRequest;
+import com.amoria.dto.request.ResetPasswordRequest;
 import com.amoria.dto.response.AuthResponse;
+import com.amoria.entity.PasswordResetToken;
+import com.amoria.entity.RefreshToken;
 import com.amoria.entity.Role;
 import com.amoria.entity.User;
-import com.amoria.entity.UserPreference;
-import com.amoria.entity.UserProfile;
 import com.amoria.entity.enums.Gender;
 import com.amoria.entity.enums.RelationshipIntention;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.exception.BadRequestException;
 import com.amoria.exception.ConflictException;
+import com.amoria.exception.UnauthorizedException;
+import com.amoria.repository.PasswordResetTokenRepository;
+import com.amoria.repository.RefreshTokenRepository;
 import com.amoria.repository.RoleRepository;
 import com.amoria.repository.UserPhotoRepository;
 import com.amoria.repository.UserPreferenceRepository;
@@ -19,6 +24,7 @@ import com.amoria.repository.UserProfileRepository;
 import com.amoria.repository.UserRepository;
 import com.amoria.security.CustomUserDetails;
 import com.amoria.security.JwtService;
+import com.amoria.util.SecurityUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,6 +36,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashSet;
@@ -37,6 +44,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -52,6 +60,12 @@ public class AuthServiceTest {
     private UserPreferenceRepository preferenceRepository;
     @Mock
     private UserPhotoRepository photoRepository;
+    @Mock
+    private RefreshTokenRepository refreshTokenRepository;
+    @Mock
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+    @Mock
+    private EmailService emailService;
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
@@ -103,7 +117,8 @@ public class AuthServiceTest {
         assertNotNull(res);
         assertEquals("mock_access_jwt", res.getAccessToken());
         assertEquals("mock_refresh_jwt", res.getRefreshToken());
-        verify(userRepository, times(1)).save(any(User.class));
+        verify(refreshTokenRepository, times(1)).save(any(RefreshToken.class));
+        verify(emailService, times(1)).sendWelcomeEmail(any(), any());
     }
 
     @Test
@@ -148,7 +163,7 @@ public class AuthServiceTest {
 
         assertNotNull(res);
         assertEquals("valid_login_token", res.getAccessToken());
-        verify(userRepository, times(1)).save(sampleUser);
+        verify(refreshTokenRepository, times(1)).save(any(RefreshToken.class));
     }
 
     @Test
@@ -163,5 +178,74 @@ public class AuthServiceTest {
         when(userRepository.findById(100L)).thenReturn(Optional.of(sampleUser));
 
         assertThrows(BadRequestException.class, () -> authService.login(req));
+    }
+
+    @Test
+    void refreshToken_Rotation_Success() {
+        String rawToken = "sample_raw_refresh_token";
+        String tokenHash = SecurityUtils.hashSha256(rawToken);
+
+        RefreshToken storedToken = new RefreshToken(sampleUser, tokenHash, Instant.now().plusSeconds(3600));
+
+        when(jwtService.isTokenValid(rawToken)).thenReturn(true);
+        when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(storedToken));
+        when(jwtService.generateToken(any())).thenReturn("new_access_token");
+        when(jwtService.generateRefreshToken(any())).thenReturn("new_refresh_token");
+
+        AuthResponse res = authService.refreshToken(rawToken);
+
+        assertNotNull(res);
+        assertEquals("new_access_token", res.getAccessToken());
+        assertEquals("new_refresh_token", res.getRefreshToken());
+        assertTrue(storedToken.isRevoked(), "Old refresh token must be revoked on rotation");
+        verify(refreshTokenRepository, atLeastOnce()).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void refreshToken_ReusedRevokedToken_ThrowsUnauthorizedAndRevokesAll() {
+        String rawToken = "reused_revoked_token";
+        String tokenHash = SecurityUtils.hashSha256(rawToken);
+
+        RefreshToken revokedToken = new RefreshToken(sampleUser, tokenHash, Instant.now().plusSeconds(3600));
+        revokedToken.setRevoked(true);
+
+        when(jwtService.isTokenValid(rawToken)).thenReturn(true);
+        when(refreshTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(revokedToken));
+
+        assertThrows(UnauthorizedException.class, () -> authService.refreshToken(rawToken));
+        verify(refreshTokenRepository, times(1)).revokeAllByUserId(eq(sampleUser.getId()), any());
+    }
+
+    @Test
+    void forgotPassword_ExistingUser_GeneratesTokenAndSendsEmail() {
+        ForgotPasswordRequest req = new ForgotPasswordRequest("test.member@amoria.test");
+        when(userRepository.findByEmail("test.member@amoria.test")).thenReturn(Optional.of(sampleUser));
+
+        authService.forgotPassword(req);
+
+        verify(passwordResetTokenRepository, times(1)).invalidateAllByUserId(eq(sampleUser.getId()), any());
+        verify(passwordResetTokenRepository, times(1)).save(any(PasswordResetToken.class));
+        verify(emailService, times(1)).sendPasswordResetEmail(eq("test.member@amoria.test"), any());
+    }
+
+    @Test
+    void resetPassword_ValidToken_UpdatesPasswordAndRevokesSessions() {
+        String rawToken = "valid_reset_token";
+        String tokenHash = SecurityUtils.hashSha256(rawToken);
+
+        PasswordResetToken resetToken = new PasswordResetToken(sampleUser, tokenHash, Instant.now().plusSeconds(1800));
+
+        ResetPasswordRequest req = new ResetPasswordRequest();
+        req.setToken(rawToken);
+        req.setNewPassword("BrandNewSecurePassword123!");
+
+        when(passwordResetTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(resetToken));
+        when(passwordEncoder.encode("BrandNewSecurePassword123!")).thenReturn("new_hash");
+
+        authService.resetPassword(req);
+
+        assertTrue(resetToken.isUsed());
+        verify(userRepository, times(1)).save(sampleUser);
+        verify(refreshTokenRepository, times(1)).revokeAllByUserId(eq(sampleUser.getId()), any());
     }
 }
