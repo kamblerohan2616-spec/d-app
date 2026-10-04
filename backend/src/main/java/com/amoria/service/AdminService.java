@@ -1,0 +1,210 @@
+package com.amoria.service;
+
+import com.amoria.dto.response.AdminDashboardResponse;
+import com.amoria.dto.response.ReportResponse;
+import com.amoria.dto.response.UserProfileResponse;
+import com.amoria.dto.response.VerificationQueueResponse;
+import com.amoria.entity.AuditLog;
+import com.amoria.entity.Report;
+import com.amoria.entity.User;
+import com.amoria.entity.UserPreference;
+import com.amoria.entity.UserProfile;
+import com.amoria.entity.UserVerification;
+import com.amoria.entity.enums.ReportStatus;
+import com.amoria.entity.enums.Severity;
+import com.amoria.entity.enums.UserStatus;
+import com.amoria.entity.enums.VerificationStatus;
+import com.amoria.exception.ResourceNotFoundException;
+import com.amoria.repository.AuditLogRepository;
+import com.amoria.repository.MatchRepository;
+import com.amoria.repository.MessageRepository;
+import com.amoria.repository.ReportRepository;
+import com.amoria.repository.SubscriptionRepository;
+import com.amoria.repository.UserPreferenceRepository;
+import com.amoria.repository.UserProfileRepository;
+import com.amoria.repository.UserRepository;
+import com.amoria.repository.UserVerificationRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class AdminService {
+
+    private final UserRepository userRepository;
+    private final UserProfileRepository profileRepository;
+    private final UserPreferenceRepository preferenceRepository;
+    private final UserVerificationRepository verificationRepository;
+    private final MatchRepository matchRepository;
+    private final MessageRepository messageRepository;
+    private final ReportRepository reportRepository;
+    private final SubscriptionRepository subscriptionRepository;
+    private final AuditLogRepository auditLogRepository;
+    private final AuthService authService;
+
+    public AdminService(UserRepository userRepository,
+                        UserProfileRepository profileRepository,
+                        UserPreferenceRepository preferenceRepository,
+                        UserVerificationRepository verificationRepository,
+                        MatchRepository matchRepository,
+                        MessageRepository messageRepository,
+                        ReportRepository reportRepository,
+                        SubscriptionRepository subscriptionRepository,
+                        AuditLogRepository auditLogRepository,
+                        AuthService authService) {
+        this.userRepository = userRepository;
+        this.profileRepository = profileRepository;
+        this.preferenceRepository = preferenceRepository;
+        this.verificationRepository = verificationRepository;
+        this.matchRepository = matchRepository;
+        this.messageRepository = messageRepository;
+        this.reportRepository = reportRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.auditLogRepository = auditLogRepository;
+        this.authService = authService;
+    }
+
+    @Transactional(readOnly = true)
+    public AdminDashboardResponse getDashboardStats() {
+        long totalUsers = userRepository.count();
+        long activeUsers = userRepository.countByStatus(UserStatus.ACTIVE);
+        long verifiedUsers = userRepository.countByIsVerifiedTrue();
+        long pendingVerifications = verificationRepository.countByStatus(VerificationStatus.PENDING);
+        long totalMatches = matchRepository.count();
+        long totalMessages = messageRepository.count();
+        long pendingReports = reportRepository.countByStatus(ReportStatus.PENDING);
+        long totalSubscriptions = subscriptionRepository.count();
+
+        // Estimated MRR based on active subscriptions ($45/mo average tier)
+        double estimatedRevenue = totalSubscriptions * 45.00;
+
+        return new AdminDashboardResponse(
+                totalUsers,
+                activeUsers,
+                verifiedUsers,
+                pendingVerifications,
+                totalMatches,
+                totalMessages,
+                pendingReports,
+                totalSubscriptions,
+                estimatedRevenue
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Page<UserProfileResponse> getUsers(Pageable pageable) {
+        return userRepository.findAll(pageable).map(user -> {
+            UserProfile profile = profileRepository.findByUserId(user.getId()).orElse(null);
+            UserPreference preference = preferenceRepository.findByUserId(user.getId()).orElse(null);
+            return authService.mapToUserProfileResponse(user, profile, preference);
+        });
+    }
+
+    @Transactional
+    public void updateUserStatus(Long adminId, Long targetUserId, UserStatus status, String reason) {
+        User admin = userRepository.findById(adminId)
+                .orElseThrow(() -> new ResourceNotFoundException("Admin not found"));
+        User user = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        user.setStatus(status);
+        userRepository.save(user);
+
+        auditLogRepository.save(new AuditLog(admin, "ADMIN_USER_STATUS_CHANGE", "User", user.getId(),
+                "Changed user status to " + status + ". Reason: " + reason, Severity.HIGH));
+    }
+
+    @Transactional(readOnly = true)
+    public List<VerificationQueueResponse> getVerificationQueue(VerificationStatus status, Pageable pageable) {
+        List<UserVerification> list = status != null ?
+                verificationRepository.findByStatusOrderByCreatedAtDesc(status, pageable) :
+                verificationRepository.findAll(pageable).getContent();
+
+        List<VerificationQueueResponse> responses = new ArrayList<>();
+        for (UserVerification uv : list) {
+            responses.add(new VerificationQueueResponse(
+                    uv.getId(),
+                    uv.getUser().getId(),
+                    uv.getUser().getFullName(),
+                    uv.getUser().getEmail(),
+                    uv.getVerificationType(),
+                    uv.getStatus().name(),
+                    uv.getDocumentUrl(),
+                    uv.getRejectionReason(),
+                    uv.getCreatedAt(),
+                    uv.getReviewedAt()
+            ));
+        }
+        return responses;
+    }
+
+    @Transactional
+    public void reviewVerification(Long adminId, Long verificationId, boolean approve, String reason) {
+        User admin = userRepository.findById(adminId)
+                .orElseThrow(() -> new ResourceNotFoundException("Admin not found"));
+        UserVerification uv = verificationRepository.findById(verificationId)
+                .orElseThrow(() -> new ResourceNotFoundException("Verification request not found"));
+
+        User user = uv.getUser();
+        if (approve) {
+            uv.setStatus(VerificationStatus.VERIFIED);
+            user.setVerified(true);
+            user.setStatus(UserStatus.ACTIVE);
+        } else {
+            uv.setStatus(VerificationStatus.REJECTED);
+            uv.setRejectionReason(reason);
+        }
+        uv.setReviewedAt(LocalDateTime.now());
+        verificationRepository.save(uv);
+        userRepository.save(user);
+
+        auditLogRepository.save(new AuditLog(admin, "VERIFICATION_REVIEWED", "UserVerification",
+                uv.getId(), (approve ? "Approved" : "Rejected") + " verification for user " + user.getId(), Severity.MEDIUM));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReportResponse> getReports(ReportStatus status, Pageable pageable) {
+        List<Report> list = status != null ?
+                reportRepository.findByStatusOrderByCreatedAtDesc(status, pageable) :
+                reportRepository.findAll(pageable).getContent();
+
+        List<ReportResponse> responses = new ArrayList<>();
+        for (Report r : list) {
+            responses.add(new ReportResponse(
+                    r.getId(),
+                    r.getReporter().getId(),
+                    r.getReporter().getFullName(),
+                    r.getReportedUser().getId(),
+                    r.getReportedUser().getFullName(),
+                    r.getCategory().name(),
+                    r.getReason(),
+                    r.getStatus().name(),
+                    r.getActionTaken(),
+                    r.getCreatedAt(),
+                    r.getResolvedAt()
+            ));
+        }
+        return responses;
+    }
+
+    @Transactional
+    public void resolveReport(Long adminId, Long reportId, String action, String notes) {
+        User admin = userRepository.findById(adminId)
+                .orElseThrow(() -> new ResourceNotFoundException("Admin not found"));
+        Report report = reportRepository.findById(reportId)
+                .orElseThrow(() -> new ResourceNotFoundException("Report not found"));
+
+        report.setStatus(ReportStatus.RESOLVED);
+        report.setActionTaken(action + ": " + notes);
+        report.setResolvedAt(LocalDateTime.now());
+        reportRepository.save(report);
+
+        auditLogRepository.save(new AuditLog(admin, "REPORT_RESOLVED", "Report", report.getId(),
+                "Resolved report ID " + report.getId() + " with action: " + action, Severity.HIGH));
+    }
+}

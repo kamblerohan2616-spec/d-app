@@ -1,0 +1,138 @@
+package com.amoria.controller;
+
+import com.amoria.dto.request.UpdateUserStatusRequest;
+import com.amoria.dto.response.AdminDashboardResponse;
+import com.amoria.dto.response.ApiResponse;
+import com.amoria.dto.response.ReportResponse;
+import com.amoria.dto.response.UserProfileResponse;
+import com.amoria.dto.response.VerificationQueueResponse;
+import com.amoria.entity.enums.ReportStatus;
+import com.amoria.entity.enums.UserStatus;
+import com.amoria.entity.enums.VerificationStatus;
+import com.amoria.security.CustomUserDetails;
+import com.amoria.service.AdminService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/admin")
+@PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+@Tag(name = "Admin Concierge & Trust Center", description = "Backoffice management, trust metrics, verification and report triage")
+public class AdminController {
+
+    private final AdminService adminService;
+
+    public AdminController(AdminService adminService) {
+        this.adminService = adminService;
+    }
+
+    @GetMapping("/dashboard")
+    @Operation(summary = "Get aggregated real-time platform metrics and KPIs")
+    public ResponseEntity<ApiResponse<AdminDashboardResponse>> getDashboardStats() {
+        AdminDashboardResponse stats = adminService.getDashboardStats();
+        return ResponseEntity.ok(ApiResponse.success(stats));
+    }
+
+    @GetMapping("/users")
+    @Operation(summary = "Get paginated user directory")
+    public ResponseEntity<ApiResponse<Page<UserProfileResponse>>> getUsers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        Page<UserProfileResponse> users = adminService.getUsers(PageRequest.of(page, size));
+        return ResponseEntity.ok(ApiResponse.success(users));
+    }
+
+    @PutMapping("/users/{id}/status")
+    @Operation(summary = "Update member status (ACTIVE, SUSPENDED, BANNED)")
+    public ResponseEntity<ApiResponse<Void>> updateUserStatus(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateUserStatusRequest request
+    ) {
+        UserStatus status = request.getStatus();
+        adminService.updateUserStatus(adminDetails.getId(), id, status, request.getReason());
+        return ResponseEntity.ok(ApiResponse.success("User status updated to " + status));
+    }
+
+    @GetMapping("/verifications")
+    @Operation(summary = "Get verification submissions queue")
+    public ResponseEntity<ApiResponse<List<VerificationQueueResponse>>> getVerifications(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        VerificationStatus vStatus = null;
+        if (status != null && !status.trim().isEmpty()) {
+            try { vStatus = VerificationStatus.valueOf(status.toUpperCase()); } catch (Exception ignored) {}
+        }
+        List<VerificationQueueResponse> list = adminService.getVerificationQueue(vStatus, PageRequest.of(page, size));
+        return ResponseEntity.ok(ApiResponse.success(list));
+    }
+
+    @PutMapping("/verifications/{id}/approve")
+    @Operation(summary = "Approve member identity verification and grant Trust Badge")
+    public ResponseEntity<ApiResponse<Void>> approveVerification(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id
+    ) {
+        adminService.reviewVerification(adminDetails.getId(), id, true, "Approved by admin");
+        return ResponseEntity.ok(ApiResponse.success("Verification approved. Trust Badge granted."));
+    }
+
+    @PutMapping("/verifications/{id}/reject")
+    @Operation(summary = "Reject member verification with feedback reason")
+    public ResponseEntity<ApiResponse<Void>> rejectVerification(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        String reason = body != null && body.containsKey("reason") ? body.get("reason") : "Documentation unclear or invalid";
+        adminService.reviewVerification(adminDetails.getId(), id, false, reason);
+        return ResponseEntity.ok(ApiResponse.success("Verification rejected."));
+    }
+
+    @GetMapping("/reports")
+    @Operation(summary = "Get safety reports queue")
+    public ResponseEntity<ApiResponse<List<ReportResponse>>> getReports(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        ReportStatus rStatus = null;
+        if (status != null && !status.trim().isEmpty()) {
+            try { rStatus = ReportStatus.valueOf(status.toUpperCase()); } catch (Exception ignored) {}
+        }
+        List<ReportResponse> list = adminService.getReports(rStatus, PageRequest.of(page, size));
+        return ResponseEntity.ok(ApiResponse.success(list));
+    }
+
+    @PutMapping("/reports/{id}/resolve")
+    @Operation(summary = "Resolve reported incident and record action taken")
+    public ResponseEntity<ApiResponse<Void>> resolveReport(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body
+    ) {
+        String action = body.getOrDefault("action", "WARNING_ISSUED");
+        String notes = body.getOrDefault("notes", "Reviewed and actioned by trust and safety officer");
+        adminService.resolveReport(adminDetails.getId(), id, action, notes);
+        return ResponseEntity.ok(ApiResponse.success("Report resolved successfully."));
+    }
+}

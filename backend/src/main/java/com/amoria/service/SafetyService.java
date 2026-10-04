@@ -1,0 +1,148 @@
+package com.amoria.service;
+
+import com.amoria.dto.request.ReportRequest;
+import com.amoria.dto.request.VerificationSubmitRequest;
+import com.amoria.dto.response.SafetyBlockedUserResponse;
+import com.amoria.entity.AuditLog;
+import com.amoria.entity.Block;
+import com.amoria.entity.Report;
+import com.amoria.entity.User;
+import com.amoria.entity.UserProfile;
+import com.amoria.entity.UserVerification;
+import com.amoria.entity.enums.ReportCategory;
+import com.amoria.entity.enums.ReportStatus;
+import com.amoria.entity.enums.Severity;
+import com.amoria.entity.enums.UserStatus;
+import com.amoria.entity.enums.VerificationStatus;
+import com.amoria.exception.BadRequestException;
+import com.amoria.exception.ResourceNotFoundException;
+import com.amoria.repository.AuditLogRepository;
+import com.amoria.repository.BlockRepository;
+import com.amoria.repository.MatchRepository;
+import com.amoria.repository.ReportRepository;
+import com.amoria.repository.UserProfileRepository;
+import com.amoria.repository.UserRepository;
+import com.amoria.repository.UserVerificationRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+public class SafetyService {
+
+    private final UserRepository userRepository;
+    private final UserProfileRepository profileRepository;
+    private final BlockRepository blockRepository;
+    private final ReportRepository reportRepository;
+    private final UserVerificationRepository verificationRepository;
+    private final MatchRepository matchRepository;
+    private final AuditLogRepository auditLogRepository;
+
+    public SafetyService(UserRepository userRepository,
+                         UserProfileRepository profileRepository,
+                         BlockRepository blockRepository,
+                         ReportRepository reportRepository,
+                         UserVerificationRepository verificationRepository,
+                         MatchRepository matchRepository,
+                         AuditLogRepository auditLogRepository) {
+        this.userRepository = userRepository;
+        this.profileRepository = profileRepository;
+        this.blockRepository = blockRepository;
+        this.reportRepository = reportRepository;
+        this.verificationRepository = verificationRepository;
+        this.matchRepository = matchRepository;
+        this.auditLogRepository = auditLogRepository;
+    }
+
+    @Transactional
+    public void blockUser(Long currentUserId, Long targetUserId, String reason) {
+        if (currentUserId.equals(targetUserId)) {
+            throw new BadRequestException("You cannot block yourself.");
+        }
+
+        User blocker = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User blocked = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Target user not found"));
+
+        if (!blockRepository.isBlocked(currentUserId, targetUserId)) {
+            Block block = new Block(blocker, blocked, reason);
+            blockRepository.save(block);
+
+            // Deactivate existing match if present
+            matchRepository.findBetweenUsers(currentUserId, targetUserId).ifPresent(match -> {
+                match.setActive(false);
+                matchRepository.save(match);
+            });
+
+            // Log security audit
+            auditLogRepository.save(new AuditLog(blocker, "USER_BLOCKED", "User", blocked.getId(),
+                    "Blocked user: " + blocked.getEmail(), Severity.MEDIUM));
+        }
+    }
+
+    @Transactional
+    public void unblockUser(Long currentUserId, Long targetUserId) {
+        blockRepository.deleteByBlockerIdAndBlockedId(currentUserId, targetUserId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SafetyBlockedUserResponse> getBlockedUsers(Long currentUserId) {
+        List<Block> blocks = blockRepository.findByBlockerId(currentUserId);
+        List<SafetyBlockedUserResponse> list = new ArrayList<>();
+
+        for (Block b : blocks) {
+            User blockedUser = b.getBlocked();
+            UserProfile profile = profileRepository.findByUserId(blockedUser.getId()).orElse(null);
+
+            SafetyBlockedUserResponse item = new SafetyBlockedUserResponse(
+                    b.getId(),
+                    blockedUser.getId(),
+                    blockedUser.getFullName(),
+                    profile != null ? profile.getPrimaryPhotoUrl() : null,
+                    b.getReason(),
+                    b.getCreatedAt()
+            );
+            list.add(item);
+        }
+
+        return list;
+    }
+
+    @Transactional
+    public void reportUser(Long reporterId, ReportRequest request) {
+        if (reporterId.equals(request.getReportedUserId())) {
+            throw new BadRequestException("You cannot report yourself.");
+        }
+
+        User reporter = userRepository.findById(reporterId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User reportedUser = userRepository.findById(request.getReportedUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("Reported user not found"));
+
+        ReportCategory category = request.getCategory() != null ? request.getCategory() : ReportCategory.OTHER;
+
+        Report report = new Report(reporter, reportedUser, category, request.getReason());
+        reportRepository.save(report);
+
+        auditLogRepository.save(new AuditLog(reporter, "USER_REPORTED", "Report", report.getId(),
+                "Report submitted for user ID " + reportedUser.getId() + " Category: " + category, Severity.HIGH));
+    }
+
+    @Transactional
+    public void submitVerification(Long userId, VerificationSubmitRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        UserVerification verification = new UserVerification(user, request.getVerificationType(), request.getDocumentUrl());
+        verificationRepository.save(verification);
+
+        user.setStatus(UserStatus.PENDING_VERIFICATION);
+        userRepository.save(user);
+
+        auditLogRepository.save(new AuditLog(user, "VERIFICATION_SUBMITTED", "UserVerification",
+                verification.getId(), "Verification submitted: " + request.getVerificationType(), Severity.LOW));
+    }
+}
