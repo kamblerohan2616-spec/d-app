@@ -63,7 +63,7 @@ public class MembershipController {
         SubscriptionResponse response = membershipService.subscribe(userDetails.getId(), request);
         String msg = "ACTIVE".equalsIgnoreCase(response.getStatus())
                 ? "Membership successfully activated"
-                : "Subscription initiated. Pending payment verification.";
+                : "Subscription initiated. Pending payment verification by Amoria concierge.";
         return ResponseEntity.ok(ApiResponse.success(msg, response));
     }
 
@@ -85,16 +85,31 @@ public class MembershipController {
         return ResponseEntity.ok(ApiResponse.success(payments));
     }
 
-    @PostMapping("/payments/{paymentId}/confirm")
-    @Operation(summary = "Submit payment reference/confirmation for pending concierge verification")
-    public ResponseEntity<ApiResponse<PaymentResponse>> confirmPayment(
+    /**
+     * Customer submits their payment reference (bank transfer ref, UPI ID, receipt number etc).
+     *
+     * SECURITY: This endpoint must NEVER verify payment or activate subscription.
+     * - Payment status remains PENDING after this call.
+     * - Subscription remains PENDING after this call.
+     * - Customer ID is taken from JWT principal — never from request body.
+     * - Ownership is validated in the service layer (IDOR protection).
+     * - Only admin can transition PENDING → SUCCESS via PUT /api/admin/payments/{id}/verify
+     */
+    @PostMapping("/payments/{paymentId}/submit-reference")
+    @Operation(summary = "Submit your payment reference/receipt for concierge verification — status remains PENDING")
+    public ResponseEntity<ApiResponse<PaymentResponse>> submitPaymentReference(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long paymentId,
             @RequestBody(required = false) Map<String, String> body
     ) {
         String reference = body != null && body.containsKey("reference") ? body.get("reference") : null;
-        // User submission records reference and triggers concierge verification
-        PaymentResponse response = paymentService.verifyAndActivatePayment(paymentId, reference, userDetails.getId());
-        return ResponseEntity.ok(ApiResponse.success("Payment verified and subscription activated.", response));
+
+        // Calls customer-safe method — NEVER verifyAndActivatePayment
+        PaymentResponse response = paymentService.submitCustomerReference(paymentId, reference, userDetails.getId());
+
+        return ResponseEntity.ok(ApiResponse.success(
+                "Payment reference submitted. Your payment is pending verification by the Amoria concierge team.",
+                response
+        ));
     }
 }

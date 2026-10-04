@@ -17,6 +17,19 @@ export const subscriptionApi = {
     return api.post('/memberships/cancel', {});
   },
 
+  getMyPayments: async () => {
+    return api.get('/memberships/payments');
+  },
+
+  /**
+   * Customer submits their payment reference for admin verification.
+   * This does NOT verify the payment or activate the subscription.
+   * Payment status remains PENDING until admin reviews.
+   */
+  submitPaymentReference: async (paymentId, reference) => {
+    return api.post(`/memberships/payments/${paymentId}/submit-reference`, { reference });
+  },
+
   applyBoost: async (boostType = 'STANDARD', durationHours = 24) => {
     return api.post('/boosts', { boostType, durationHours });
   },

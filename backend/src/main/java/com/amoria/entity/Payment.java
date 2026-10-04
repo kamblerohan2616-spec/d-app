@@ -35,10 +35,21 @@ public class Payment {
     private PaymentStatus status = PaymentStatus.PENDING;
 
     @Column(length = 50)
-    private String provider = "STRIPE";
+    private String provider = "MANUAL_CONCIERGE_VERIFICATION";
 
+    /**
+     * Actual verified transaction ID — set ONLY by admin upon payment verification.
+     * Must NEVER be populated by customer-facing endpoints.
+     */
     @Column(name = "transaction_id", length = 150)
     private String transactionId;
+
+    /**
+     * Unverified reference submitted by the customer (e.g. bank transfer ref, UPI ID, receipt no).
+     * This is NOT a verified transaction ID. Payment status remains PENDING until admin verifies.
+     */
+    @Column(name = "customer_reference", length = 255)
+    private String customerReference;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -80,6 +91,9 @@ public class Payment {
 
     public String getTransactionId() { return transactionId; }
     public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
+
+    public String getCustomerReference() { return customerReference; }
+    public void setCustomerReference(String customerReference) { this.customerReference = customerReference; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

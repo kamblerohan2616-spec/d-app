@@ -15,7 +15,19 @@ public class PaymentResponse {
     private String currency;
     private String status;
     private String provider;
+
+    /**
+     * Actual verified transaction ID — only populated after admin verification.
+     * Null while payment is PENDING.
+     */
     private String transactionId;
+
+    /**
+     * Unverified reference submitted by the customer.
+     * Does not indicate payment is verified.
+     */
+    private String customerReference;
+
     private LocalDateTime createdAt;
     private LocalDateTime completedAt;
 
@@ -72,6 +84,9 @@ public class PaymentResponse {
 
     public String getTransactionId() { return transactionId; }
     public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
+
+    public String getCustomerReference() { return customerReference; }
+    public void setCustomerReference(String customerReference) { this.customerReference = customerReference; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

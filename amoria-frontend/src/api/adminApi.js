@@ -35,8 +35,29 @@ export const adminApi = {
     return api.get('/admin/reports');
   },
 
-  resolveReport: async (reportId, resolution, actionTaken = 'NONE') => {
-    return api.put(`/admin/reports/${reportId}/resolve`, { resolution, actionTaken });
+  resolveReport: async (reportId, action = 'WARNING_ISSUED', notes = '') => {
+    return api.put(`/admin/reports/${reportId}/resolve`, { action, notes });
+  },
+
+  // ── Payment management (ADMIN ONLY) ────────────────────────────────────────
+
+  getPayments: async (page = 0, size = 20) => {
+    return api.get(`/admin/payments?page=${page}&size=${size}`);
+  },
+
+  /**
+   * Verify a payment and activate the customer's subscription.
+   * Only admins can call this. Optionally provide the real external transaction ID.
+   */
+  verifyPayment: async (paymentId, transactionId = null) => {
+    return api.put(`/admin/payments/${paymentId}/verify`, transactionId ? { transactionId } : {});
+  },
+
+  /**
+   * Reject a payment and cancel the pending subscription.
+   */
+  rejectPayment: async (paymentId, reason = '') => {
+    return api.put(`/admin/payments/${paymentId}/reject`, { reason });
   },
 };
 

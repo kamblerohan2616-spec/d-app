@@ -10,13 +10,49 @@ import org.springframework.data.domain.Pageable;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * Payment lifecycle service.
+ *
+ * CRITICAL RULES:
+ * - createPendingPayment()      → PENDING only, called on subscription creation
+ * - submitCustomerReference()   → PENDING only, called by authenticated customer to record their payment ref
+ * - verifyAndActivatePayment()  → PENDING→SUCCESS + ACTIVE subscription, called by ADMIN ONLY
+ * - rejectPayment()             → PENDING→FAILED + CANCELLED subscription, called by ADMIN ONLY
+ *
+ * Customer endpoints must NEVER call verifyAndActivatePayment().
+ */
 public interface PaymentService {
 
-    Payment createPendingPayment(User user, Subscription subscription, BigDecimal amount, String currency, String provider, String reference);
+    /**
+     * Create a PENDING payment record linked to a subscription.
+     * Status is always PENDING. No fake transaction IDs.
+     */
+    Payment createPendingPayment(User user, Subscription subscription, BigDecimal amount,
+                                 String currency, String provider, String reference);
 
-    PaymentResponse verifyAndActivatePayment(Long paymentId, String externalTransactionId, Long verifiedByUserId);
+    /**
+     * Customer submits their payment reference (bank ref, UPI ID, receipt no, etc.).
+     * Validates ownership: customerId must match payment.user.id.
+     * Payment status remains PENDING. Never sets SUCCESS or activates subscription.
+     *
+     * @throws org.springframework.security.access.AccessDeniedException if customerId != payment owner
+     * @throws com.amoria.exception.BadRequestException if payment not in PENDING state
+     */
+    PaymentResponse submitCustomerReference(Long paymentId, String customerReference, Long customerId);
 
-    PaymentResponse rejectPayment(Long paymentId, String reason, Long verifiedByUserId);
+    /**
+     * ADMIN ONLY. Verifies a payment, sets status to SUCCESS, activates subscription.
+     * The transactionId must come from admin input (real external ref) — never auto-generated.
+     * Logs the admin action.
+     *
+     * @throws com.amoria.exception.BadRequestException if payment not PENDING
+     */
+    PaymentResponse verifyAndActivatePayment(Long paymentId, String externalTransactionId, Long adminUserId);
+
+    /**
+     * ADMIN ONLY. Rejects a payment, sets FAILED, cancels subscription.
+     */
+    PaymentResponse rejectPayment(Long paymentId, String reason, Long adminUserId);
 
     List<PaymentResponse> getUserPayments(Long userId);
 

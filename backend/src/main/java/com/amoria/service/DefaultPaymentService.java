@@ -15,6 +15,7 @@ import com.amoria.repository.SubscriptionRepository;
 import com.amoria.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,36 +42,85 @@ public class DefaultPaymentService implements PaymentService {
         this.auditLogRepository = auditLogRepository;
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // CREATION — Called when customer subscribes to a paid plan
+    // ─────────────────────────────────────────────────────────────────────────
+
     @Override
     @Transactional
     public Payment createPendingPayment(User user, Subscription subscription, BigDecimal amount,
                                         String currency, String provider, String reference) {
         Payment payment = new Payment(user, subscription, amount, currency, PaymentStatus.PENDING);
         payment.setProvider(provider != null && !provider.isBlank() ? provider : "MANUAL_CONCIERGE_VERIFICATION");
-        payment.setTransactionId(reference != null && !reference.isBlank() ? reference : "PENDING_REF_" + subscription.getId());
+        // DO NOT set transactionId here — that is admin-only upon verification.
+        // If a reference was supplied by the system (not admin), store it as customerReference.
+        if (reference != null && !reference.isBlank()) {
+            payment.setCustomerReference(reference);
+        }
+        // transactionId remains null until admin verifies.
         return paymentRepository.save(payment);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // CUSTOMER REFERENCE SUBMISSION — Customer-only, no status change
+    // ─────────────────────────────────────────────────────────────────────────
+
     @Override
     @Transactional
-    public PaymentResponse verifyAndActivatePayment(Long paymentId, String externalTransactionId, Long verifiedByUserId) {
+    public PaymentResponse submitCustomerReference(Long paymentId, String customerReference, Long customerId) {
         Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Payment transaction not found: " + paymentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
+
+        // IDOR protection: customer can only update their own payment
+        if (!payment.getUser().getId().equals(customerId)) {
+            throw new AccessDeniedException("You are not authorized to update this payment.");
+        }
+
+        // Only PENDING payments can accept a reference submission
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            throw new BadRequestException("Only pending payments can accept a reference. Current status: " + payment.getStatus());
+        }
+
+        // Store the customer reference — this does NOT verify the payment.
+        // Status remains PENDING. Admin must verify separately.
+        if (customerReference != null && !customerReference.isBlank()) {
+            payment.setCustomerReference(customerReference.trim());
+        }
+
+        // Payment status MUST remain PENDING — do not touch it here.
+        Payment saved = paymentRepository.save(payment);
+        return mapToPaymentResponse(saved);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // ADMIN VERIFICATION — ADMIN ONLY, transitions PENDING→SUCCESS+ACTIVE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public PaymentResponse verifyAndActivatePayment(Long paymentId, String externalTransactionId, Long adminUserId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
 
         if (payment.getStatus() != PaymentStatus.PENDING) {
             throw new BadRequestException("Only pending payments can be verified. Current status: " + payment.getStatus());
         }
 
+        // Transition to SUCCESS
         payment.setStatus(PaymentStatus.SUCCESS);
-        payment.setTransactionId(externalTransactionId != null && !externalTransactionId.isBlank()
-                ? externalTransactionId
-                : "VERIF_REF_" + payment.getId() + "_" + System.currentTimeMillis());
+
+        // transactionId is the real external reference provided by the admin.
+        // We do NOT generate fake IDs. If admin didn't supply one, leave it null.
+        if (externalTransactionId != null && !externalTransactionId.isBlank()) {
+            payment.setTransactionId(externalTransactionId.trim());
+        }
         payment.setCompletedAt(LocalDateTime.now());
         Payment savedPayment = paymentRepository.save(payment);
 
+        // Activate the linked subscription
         Subscription sub = payment.getSubscription();
         if (sub != null) {
-            // Cancel any previously active subscription
+            // Cancel any previously active subscription for this user
             subscriptionRepository.findActiveSubscription(payment.getUser().getId(), LocalDateTime.now())
                     .ifPresent(active -> {
                         if (!active.getId().equals(sub.getId())) {
@@ -84,20 +134,26 @@ public class DefaultPaymentService implements PaymentService {
             subscriptionRepository.save(sub);
         }
 
-        if (verifiedByUserId != null) {
-            User admin = userRepository.findById(verifiedByUserId).orElse(null);
-            auditLogRepository.save(new AuditLog(admin, "PAYMENT_VERIFIED", "Payment",
-                    savedPayment.getId(), "Payment verified and subscription activated. Txn: " + savedPayment.getTransactionId(), Severity.HIGH));
-        }
+        // Audit log
+        User admin = userRepository.findById(adminUserId).orElse(null);
+        String txnInfo = externalTransactionId != null && !externalTransactionId.isBlank()
+                ? "Txn: " + externalTransactionId
+                : "No external txn ID provided";
+        auditLogRepository.save(new AuditLog(admin, "PAYMENT_VERIFIED", "Payment",
+                savedPayment.getId(), "Payment verified and subscription activated. " + txnInfo, Severity.HIGH));
 
         return mapToPaymentResponse(savedPayment);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // ADMIN REJECTION — ADMIN ONLY, transitions PENDING→FAILED+CANCELLED
+    // ─────────────────────────────────────────────────────────────────────────
+
     @Override
     @Transactional
-    public PaymentResponse rejectPayment(Long paymentId, String reason, Long verifiedByUserId) {
+    public PaymentResponse rejectPayment(Long paymentId, String reason, Long adminUserId) {
         Payment payment = paymentRepository.findById(paymentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Payment transaction not found: " + paymentId));
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
 
         if (payment.getStatus() != PaymentStatus.PENDING) {
             throw new BadRequestException("Only pending payments can be rejected. Current status: " + payment.getStatus());
@@ -112,14 +168,16 @@ public class DefaultPaymentService implements PaymentService {
             subscriptionRepository.save(sub);
         }
 
-        if (verifiedByUserId != null) {
-            User admin = userRepository.findById(verifiedByUserId).orElse(null);
-            auditLogRepository.save(new AuditLog(admin, "PAYMENT_REJECTED", "Payment",
-                    savedPayment.getId(), "Payment rejected: " + reason, Severity.MEDIUM));
-        }
+        User admin = userRepository.findById(adminUserId).orElse(null);
+        auditLogRepository.save(new AuditLog(admin, "PAYMENT_REJECTED", "Payment",
+                savedPayment.getId(), "Payment rejected. Reason: " + reason, Severity.MEDIUM));
 
         return mapToPaymentResponse(savedPayment);
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // QUERIES
+    // ─────────────────────────────────────────────────────────────────────────
 
     @Override
     @Transactional(readOnly = true)
@@ -151,13 +209,17 @@ public class DefaultPaymentService implements PaymentService {
         return paymentRepository.findAll(pageable).map(this::mapToPaymentResponse);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // MAPPING
+    // ─────────────────────────────────────────────────────────────────────────
+
     private PaymentResponse mapToPaymentResponse(Payment payment) {
         String planName = payment.getSubscription() != null && payment.getSubscription().getPlan() != null
                 ? payment.getSubscription().getPlan().getName()
                 : "N/A";
         Long subId = payment.getSubscription() != null ? payment.getSubscription().getId() : null;
 
-        return new PaymentResponse(
+        PaymentResponse response = new PaymentResponse(
                 payment.getId(),
                 payment.getUser().getId(),
                 payment.getUser().getFullName(),
@@ -172,5 +234,8 @@ public class DefaultPaymentService implements PaymentService {
                 payment.getCreatedAt(),
                 payment.getCompletedAt()
         );
+        response.setCustomerReference(payment.getCustomerReference());
+        return response;
     }
+
 }
