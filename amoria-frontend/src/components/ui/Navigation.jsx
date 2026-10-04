@@ -21,7 +21,7 @@ export const DesktopNav = ({
   unreadMessages = 1,
   pendingLikes = 4,
   mutualMatches = 2,
-  user = { name: 'Julian M.', avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80', verified: true },
+  user = { name: 'Member', avatarUrl: '', verified: false },
   onOpenFilters,
 }) => {
   const tabs = [

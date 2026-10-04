@@ -3,7 +3,7 @@
  * Connects to Spring Boot backend at http://localhost:8080/api
  */
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+const BASE_URL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
 class ApiClient {
   constructor() {
@@ -99,7 +99,18 @@ class ApiClient {
     }
 
     if (!response.ok) {
-      const errorMsg = data?.message || `Server returned HTTP ${response.status}`;
+      const STATUS_MESSAGES = {
+        400: 'Invalid request. Please check your input.',
+        401: 'Session expired. Please log in again.',
+        403: 'You are not allowed to perform this action.',
+        404: 'Resource unavailable.',
+        409: 'Already processed / conflict.',
+        422: 'Validation error. Please verify the provided details.',
+        429: 'Too many requests. Please wait a moment and retry.',
+        500: 'Something went wrong on the server. Please retry.',
+      };
+
+      const errorMsg = data?.message || STATUS_MESSAGES[response.status] || `Server returned HTTP ${response.status}`;
       return {
         success: false,
         status: response.status,

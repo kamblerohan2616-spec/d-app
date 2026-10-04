@@ -17,39 +17,14 @@ import { VerificationBadge, CompatibilityBadge, Badge } from './Badges';
 import { PrimaryButton, IconButton } from './Buttons';
 
 export const ProfileCard = ({
-  profile = {
-    id: 'elena-1',
-    name: 'Elena Rostova',
-    age: 29,
-    location: 'San Francisco, CA (4 km away)',
-    profession: 'Architectural Designer at Studio Arch',
-    education: 'M.Arch, UC Berkeley',
-    height: '5 ft 8 in',
-    languages: ['English', 'French'],
-    relationshipIntention: 'Committed Partnership leading to Marriage (1–2 yrs)',
-    compatibilityScore: 94,
-    compatibilityTier: 'Exceptional Resonance',
-    photoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1000&q=80',
-    additionalPhotos: [
-      'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=800&q=80'
-    ],
-    verified: true,
-    intro: '“Designing spaces that bring calm to chaotic cities. Looking for a partner who values thoughtful conversations over noisy bars, loves cooking Sunday dinners together, and is ready to build an enduring life.”',
-    whyConnect: [
-      'Both cherish deep, intentional conversations and emotional transparency.',
-      'Shared love for Scandinavian design, weekend mountain trails, and specialty pour-over coffee.',
-      'Complementary life rhythms: Early risers who prioritize work-life harmony and family ties.'
-    ],
-    interests: ['Modern Architecture', 'Trail Running', 'Specialty Coffee', 'Contemporary Art', 'Mindfulness', 'Acoustic Folk']
-  },
+  profile = {},
   onLike,
   onPass,
   onSpecialInterest,
   compact = false,
 }) => {
   const [currentPhotoIdx, setCurrentPhotoIdx] = useState(0);
-  const allPhotos = [profile.photoUrl, ...(profile.additionalPhotos || [])];
+  const allPhotos = [profile?.photoUrl, ...(profile?.additionalPhotos || [])].filter(Boolean);
 
   const handleNextPhoto = (e) => {
     e.stopPropagation();
@@ -338,14 +313,7 @@ export const ProfileCard = ({
 };
 
 export const MatchCard = ({
-  match = {
-    name: 'Elena Rostova',
-    age: 29,
-    profession: 'Architectural Designer',
-    photoUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-    compatibilityScore: 94,
-    matchedAt: '2 hours ago',
-  },
+  match = {},
   onMessage,
 }) => (
   <div
