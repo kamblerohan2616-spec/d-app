@@ -90,10 +90,10 @@ export const VerificationPage = () => {
     <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto', padding: '16px 16px 40px 16px' }}>
       <div style={{ textAlign: 'center', marginBottom: '32px' }}>
         <h1 style={{ fontSize: '26px', fontWeight: '800' }}>
-          Identity & Trust Dossier
+          Identity Verification
         </h1>
         <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Amoria requires authenticated identities to ensure safety, authenticity, and respect across all introductions.
+          Amoria requires verified identities to ensure safety, authenticity, and respect across all members.
         </p>
       </div>
 
@@ -147,7 +147,7 @@ export const VerificationPage = () => {
               {isVerified
                 ? 'Identity Confirmed & Verified'
                 : isPending
-                ? 'Verification Under Manual Review'
+                ? 'Verification Under Review'
                 : isRejected
                 ? 'Verification Requires Resubmission'
                 : 'Identity Not Yet Verified'}
@@ -157,12 +157,12 @@ export const VerificationPage = () => {
 
           <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '6px', lineHeight: '1.5' }}>
             {isVerified
-              ? 'Your government identity credentials have been confirmed by our safety team. Your verified badge is visible on your introductions.'
+              ? 'Your identity credentials have been confirmed by our safety team. Your verified badge is visible on your profile.'
               : isPending
               ? 'Your submitted identification documents are currently under review by Amoria Member Safety. Decisions are finalized within 24 hours.'
               : isRejected
               ? `Previous submission could not be verified: ${statusData?.rejectionReason || 'Document details were unclear'}. Please submit clear identification below.`
-              : 'Submit your official identification document below to unlock your verified badge and elevate candidate resonance.'}
+              : 'Submit your official identification document below to unlock your verified badge and build trust with prospective matches.'}
           </p>
         </div>
       </div>

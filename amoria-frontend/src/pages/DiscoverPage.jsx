@@ -14,8 +14,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Send,
-  Loader2,
-  CheckCircle,
 } from 'lucide-react';
 import discoveryApi from '../api/discoveryApi';
 import safetyApi from '../api/safetyApi';
@@ -238,7 +236,7 @@ export const DiscoverPage = () => {
       ) : !currentCandidate ? (
         <EmptyState
           title="No Further Introductions Today"
-          description="You have reviewed all available high-resonance introductions for your current preferences. Check back this evening or broaden your filters."
+          description="You have reviewed all available recommendations for your current preferences. Check back later or broaden your filters."
           actionLabel="Adjust Preferences"
           onAction={() => setFiltersOpen(true)}
         />
@@ -270,7 +268,7 @@ export const DiscoverPage = () => {
               letterSpacing: '0.04em',
             }}
           >
-            <span>Verified Candidate Dossier</span>
+            <span>Verified Member Profile</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               {currentCandidate.isVerified && <VerificationBadge size="sm" />}
               <button
@@ -511,7 +509,7 @@ export const DiscoverPage = () => {
       <Modal
         isOpen={filtersOpen}
         onClose={() => setFiltersOpen(false)}
-        title="Candidate Preferences"
+        title="Discovery Preferences"
         subtitle="Filter your introductions to reflect intentional compatibility criteria."
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -645,7 +643,7 @@ export const DiscoverPage = () => {
       <Modal
         isOpen={reportModalOpen}
         onClose={() => setReportModalOpen(false)}
-        title="Report Member Dossier"
+        title="Report Member Profile"
         subtitle="Our Trust & Safety desk reviews every report with strict confidentiality."
       >
         <form onSubmit={handleReportSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -700,7 +698,7 @@ export const DiscoverPage = () => {
         onClose={() => setBlockDialogOpen(false)}
         onConfirm={handleBlockConfirm}
         title="Block this Member?"
-        description="You will no longer see each other's profiles, dossiers, or messages anywhere on Amoria. This action is private and irreversible."
+        description="You will no longer see each other's profiles or messages anywhere on Amoria. This action is private and irreversible."
         confirmText="Confirm Block"
         isDanger
       />
@@ -711,7 +709,7 @@ export const DiscoverPage = () => {
           isOpen={Boolean(matchModalData)}
           onClose={() => setMatchModalData(null)}
           title="It's a Mutual Match!"
-          subtitle="Both of you have expressed intentional resonance."
+          subtitle="Both of you have liked each other's profiles."
         >
           <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
             {/* Avatars Overlap */}

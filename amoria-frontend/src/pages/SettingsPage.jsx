@@ -98,7 +98,7 @@ export const SettingsPage = () => {
             <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
               <div>
                 <div style={{ fontSize: '14px', fontWeight: '600' }}>Mutual Match Notifications</div>
-                <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Receive an alert when another member likes your dossier in return.</div>
+                <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Receive an alert when another member likes your profile in return.</div>
               </div>
               <input
                 type="checkbox"

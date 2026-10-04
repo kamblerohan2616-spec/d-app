@@ -151,7 +151,7 @@ export const SafetyPage = () => {
             <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
               <Lock size={18} color="var(--color-primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
               <div>
-                <h4 style={{ fontSize: '14px', fontWeight: '600' }}>Confidential Dossier Storage</h4>
+                <h4 style={{ fontSize: '14px', fontWeight: '600' }}>Confidential Identity Storage</h4>
                 <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
                   Private verification documents are stored securely with strict role-based access. No sensitive ID document is ever exposed to third parties or other members.
                 </p>

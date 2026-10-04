@@ -336,7 +336,7 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <Shield size={16} />
-                      <span>Verification Dossier</span>
+                      <span>Identity Verification</span>
                     </button>
 
                     <button
@@ -419,7 +419,8 @@ export const AppLayout = () => {
           bottom: 0,
           left: 0,
           right: 0,
-          height: 'var(--bottom-nav-height)',
+          height: 'calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px))',
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
           backgroundColor: '#FFFFFF',
           borderTop: '1px solid var(--color-border)',
           display: 'flex',
@@ -493,7 +494,7 @@ export const AppLayout = () => {
 
       {/* Responsive Inline CSS */}
       <style>{`
-        @media (min-width: 768px) {
+        @media (min-width: 820px) {
           .desktop-nav {
             display: flex !important;
           }
@@ -505,6 +506,20 @@ export const AppLayout = () => {
           }
           .app-main {
             padding-bottom: 24px !important;
+          }
+        }
+        @media (max-width: 819px) {
+          .desktop-nav {
+            display: none !important;
+          }
+          .user-name-text {
+            display: none !important;
+          }
+          .mobile-bottom-nav {
+            display: flex !important;
+          }
+          .app-main {
+            padding-bottom: calc(var(--bottom-nav-height) + 16px + env(safe-area-inset-bottom, 0px)) !important;
           }
         }
         .menu-btn {
@@ -530,7 +545,7 @@ export const AppLayout = () => {
           display: flex;
           flex-direction: column;
           align-items: center;
-          justifyContent: center;
+          justify-content: center;
           gap: 3px;
           color: var(--color-text-tertiary);
           font-size: 11px;
@@ -538,6 +553,8 @@ export const AppLayout = () => {
           font-weight: 500;
           text-decoration: none;
           padding: 6px 12px;
+          min-width: 44px;
+          min-height: 44px;
           transition: color var(--transition-fast);
         }
         .bottom-nav-item.active {

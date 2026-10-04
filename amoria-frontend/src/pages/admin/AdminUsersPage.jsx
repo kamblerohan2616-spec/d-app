@@ -1,19 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Users,
-  Search,
-  CheckCircle,
-  XCircle,
-  Shield,
-  ShieldCheck,
-  ChevronLeft,
-  ChevronRight,
-  Filter,
-} from 'lucide-react';
+import { Search, CheckCircle } from 'lucide-react';
 import adminApi from '../../api/adminApi';
 import { useToast } from '../../context/ToastContext';
-import { VerificationBadge } from '../../components/ui/Badges';
-import { PrimaryButton, SecondaryButton } from '../../components/ui/Buttons';
+import { SecondaryButton } from '../../components/ui/Buttons';
 import { SkeletonLoader, ErrorState } from '../../components/ui/Feedback';
 
 export const AdminUsersPage = () => {
@@ -133,7 +122,8 @@ export const AdminUsersPage = () => {
             overflow: 'hidden',
           }}
         >
-          <div style={{ overflowX: 'auto' }}>
+          {/* Desktop Table View */}
+          <div className="admin-users-desktop" style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
                 <tr style={{ backgroundColor: 'var(--color-canvas)', borderBottom: '1px solid var(--color-border)' }}>
@@ -208,6 +198,86 @@ export const AdminUsersPage = () => {
               </tbody>
             </table>
           </div>
+
+          {/* Mobile Card View */}
+          <div className="admin-users-mobile" style={{ padding: '12px', display: 'none', flexDirection: 'column', gap: '12px' }}>
+            {users.length === 0 ? (
+              <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-text-tertiary)', fontSize: '13px' }}>
+                No members matched criteria.
+              </div>
+            ) : (
+              users.map((u) => {
+                const userId = u.id || u.userId;
+                const name = u.firstName ? `${u.firstName} ${u.lastName || ''}`.trim() : u.email;
+                const isActive = u.status === 'ACTIVE';
+
+                return (
+                  <div
+                    key={userId}
+                    style={{
+                      padding: '14px',
+                      backgroundColor: 'var(--color-canvas)',
+                      borderRadius: 'var(--radius-lg)',
+                      border: '1px solid var(--color-border)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <div>
+                        <div style={{ fontWeight: '700', fontSize: '14px', color: 'var(--color-text-primary)' }}>{name}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{u.email}</div>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          padding: '2px 8px',
+                          borderRadius: 'var(--radius-full)',
+                          backgroundColor: isActive ? 'var(--color-success-soft)' : 'var(--color-danger-soft)',
+                          color: isActive ? 'var(--color-success)' : 'var(--color-danger)',
+                        }}
+                      >
+                        {u.status || 'ACTIVE'}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+                      <span>Role: <strong>{u.role?.replace('ROLE_', '') || 'MEMBER'}</strong></span>
+                      <span>
+                        {u.isVerified ? (
+                          <span style={{ color: 'var(--color-accent-gold)', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            <CheckCircle size={13} /> Verified
+                          </span>
+                        ) : (
+                          <span style={{ color: 'var(--color-text-tertiary)' }}>Unverified</span>
+                        )}
+                      </span>
+                    </div>
+
+                    <div style={{ marginTop: '6px' }}>
+                      <SecondaryButton
+                        onClick={() => handleToggleStatus(u)}
+                        disabled={updatingId === userId}
+                        size="sm"
+                        style={{ width: '100%', ...(isActive ? { color: 'var(--color-danger)' } : { color: 'var(--color-success)' }) }}
+                      >
+                        {isActive ? 'Suspend Member Account' : 'Activate Member Account'}
+                      </SecondaryButton>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <style>{`
+            @media (max-width: 768px) {
+              .admin-users-desktop { display: none !important; }
+              .admin-users-mobile { display: flex !important; }
+            }
+          `}</style>
 
           {/* Pagination */}
           {totalPages > 1 && (

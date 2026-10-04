@@ -10,6 +10,25 @@ class WebSocketService {
     this.connected = false;
     this.token = null;
     this.subscriptions = new Map();
+    this.statusListeners = new Set();
+    this.connectionState = 'disconnected'; // 'connected' | 'connecting' | 'disconnected'
+  }
+
+  notifyStatus(status) {
+    this.connectionState = status;
+    this.statusListeners.forEach((listener) => {
+      try {
+        listener(status);
+      } catch (err) {
+        console.error('Error in WS status listener:', err);
+      }
+    });
+  }
+
+  addStatusListener(callback) {
+    this.statusListeners.add(callback);
+    callback(this.connected ? 'connected' : this.connectionState);
+    return () => this.statusListeners.delete(callback);
   }
 
   connect(token, onConnectCallback) {
@@ -24,6 +43,7 @@ class WebSocketService {
     }
 
     this.token = token;
+    this.notifyStatus('connecting');
     const socketUrl = import.meta.env.VITE_WS_URL || 'http://localhost:8080/ws';
 
     this.client = new Client({
@@ -39,6 +59,7 @@ class WebSocketService {
 
     this.client.onConnect = () => {
       this.connected = true;
+      this.notifyStatus('connected');
       if (onConnectCallback) onConnectCallback();
     };
 
@@ -48,6 +69,7 @@ class WebSocketService {
 
     this.client.onWebSocketClose = () => {
       this.connected = false;
+      this.notifyStatus('disconnected');
     };
 
     this.client.activate();

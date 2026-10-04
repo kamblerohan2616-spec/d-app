@@ -1,18 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import {
-  CreditCard,
-  Check,
-  X,
-  Clock,
-  ShieldCheck,
-  AlertCircle,
-  DollarSign,
-} from 'lucide-react';
 import adminApi from '../../api/adminApi';
 import { useToast } from '../../context/ToastContext';
 import { PrimaryButton, SecondaryButton } from '../../components/ui/Buttons';
 import { Modal } from '../../components/ui/Overlays';
 import { SkeletonLoader, ErrorState } from '../../components/ui/Feedback';
+import { formatCurrency } from '../../utils/formatters';
 
 export const AdminPaymentsPage = () => {
   const toast = useToast();
@@ -108,9 +100,9 @@ export const AdminPaymentsPage = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div>
-        <h1 style={{ fontSize: '24px', fontWeight: '800' }}>Payment Authorization Desk</h1>
+        <h1 style={{ fontSize: '24px', fontWeight: '800' }}>Payment Verification Desk</h1>
         <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Super Administrator authorization required for payment verification and subscription activation.
+          Super Administrator review required for payment verification and subscription activation.
         </p>
       </div>
 
@@ -128,7 +120,8 @@ export const AdminPaymentsPage = () => {
             overflow: 'hidden',
           }}
         >
-          <div style={{ overflowX: 'auto' }}>
+          {/* Desktop / Tablet Table View */}
+          <div className="admin-payments-desktop" style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
                 <tr style={{ backgroundColor: 'var(--color-canvas)', borderBottom: '1px solid var(--color-border)' }}>
@@ -152,15 +145,16 @@ export const AdminPaymentsPage = () => {
                     const paymentId = p.id || p.paymentId;
                     const isPending = p.status === 'PENDING';
                     const isSuccess = p.status === 'SUCCESS' || p.status === 'VERIFIED';
-                    const isFailed = p.status === 'FAILED' || p.status === 'REJECTED';
 
                     return (
                       <tr key={paymentId} style={{ borderBottom: '1px solid var(--color-border)' }}>
                         <td style={{ padding: '12px 16px', fontWeight: '600' }}>#{paymentId}</td>
                         <td style={{ padding: '12px 16px' }}>{p.user?.email || p.userEmail || `User #${p.userId}`}</td>
-                        <td style={{ padding: '12px 16px', fontWeight: '700' }}>${p.amount}</td>
+                        <td style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-primary)' }}>
+                          {formatCurrency(p.amount, p.currency || 'INR')}
+                        </td>
                         <td style={{ padding: '12px 16px' }}>
-                          <span style={{ fontFamily: 'var(--mono)', fontSize: '12px' }}>
+                          <span style={{ fontFamily: 'var(--font-family-body)', fontSize: '12px', fontWeight: '500' }}>
                             {p.customerReference || '—'}
                           </span>
                         </td>
@@ -225,6 +219,135 @@ export const AdminPaymentsPage = () => {
               </tbody>
             </table>
           </div>
+
+          {/* Mobile Card View (<= 768px) */}
+          <div className="admin-payments-mobile" style={{ padding: '12px', display: 'none', flexDirection: 'column', gap: '12px' }}>
+            {payments.length === 0 ? (
+              <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-text-tertiary)', fontSize: '13px' }}>
+                No payment orders in queue.
+              </div>
+            ) : (
+              payments.map((p) => {
+                const paymentId = p.id || p.paymentId;
+                const isPending = p.status === 'PENDING';
+                const isSuccess = p.status === 'SUCCESS' || p.status === 'VERIFIED';
+
+                return (
+                  <div
+                    key={paymentId}
+                    style={{
+                      padding: '14px',
+                      backgroundColor: 'var(--color-canvas)',
+                      borderRadius: 'var(--radius-lg)',
+                      border: '1px solid var(--color-border)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontWeight: '700', fontSize: '13px' }}>Order #{paymentId}</span>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          padding: '2px 8px',
+                          borderRadius: 'var(--radius-full)',
+                          backgroundColor: isSuccess
+                            ? 'var(--color-success-soft)'
+                            : isPending
+                            ? 'var(--color-warning-soft)'
+                            : 'var(--color-danger-soft)',
+                          color: isSuccess
+                            ? 'var(--color-success)'
+                            : isPending
+                            ? 'var(--color-warning)'
+                            : 'var(--color-danger)',
+                        }}
+                      >
+                        {p.status}
+                      </span>
+                    </div>
+
+                    <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                      <strong>Member:</strong> {p.user?.email || p.userEmail || `User #${p.userId}`}
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
+                      <span>Amount:</span>
+                      <span style={{ fontWeight: '700', color: 'var(--color-primary)' }}>
+                        {formatCurrency(p.amount, p.currency || 'INR')}
+                      </span>
+                    </div>
+
+                    <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                      <strong>Reference:</strong>{' '}
+                      <span style={{ fontFamily: 'var(--font-family-body)', wordBreak: 'break-all' }}>
+                        {p.customerReference || '—'}
+                      </span>
+                    </div>
+
+                    {isPending && (
+                      <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+                        <PrimaryButton
+                          onClick={() => {
+                            setSelectedPayment(p);
+                            setVerifyModalOpen(true);
+                          }}
+                          disabled={processingId === paymentId}
+                          size="sm"
+                          style={{ flex: 1, backgroundColor: 'var(--color-success)' }}
+                        >
+                          Verify
+                        </PrimaryButton>
+                        <SecondaryButton
+                          onClick={() => {
+                            setSelectedPayment(p);
+                            setRejectModalOpen(true);
+                          }}
+                          disabled={processingId === paymentId}
+                          size="sm"
+                          style={{ flex: 1, color: 'var(--color-danger)' }}
+                        >
+                          Reject
+                        </SecondaryButton>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', padding: '14px', borderTop: '1px solid var(--color-border)' }}>
+              <button
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+                style={{ padding: '6px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', background: '#FFFFFF', cursor: 'pointer' }}
+              >
+                Previous
+              </button>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                Page {page + 1} of {totalPages}
+              </span>
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                disabled={page >= totalPages - 1}
+                style={{ padding: '6px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', background: '#FFFFFF', cursor: 'pointer' }}
+              >
+                Next
+              </button>
+            </div>
+          )}
+
+          <style>{`
+            @media (max-width: 768px) {
+              .admin-payments-desktop { display: none !important; }
+              .admin-payments-mobile { display: flex !important; }
+            }
+          `}</style>
         </div>
       )}
 

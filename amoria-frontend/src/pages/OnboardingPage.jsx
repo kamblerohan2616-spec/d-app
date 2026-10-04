@@ -415,9 +415,8 @@ export const OnboardingPage = () => {
               Your Profile is Ready
             </h2>
 
-            {/* Truthful copy requirement 8 */}
             <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
-              Your member dossier has been saved. Complete identity verification to unlock your verified badge and elevate your introduction ranking.
+              Your profile has been saved. Complete identity verification to unlock your verified badge and build trust with matches.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', marginTop: '12px' }}>

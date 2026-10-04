@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FileText, Shield, Clock } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import api from '../../api/client';
 import { SkeletonLoader, ErrorState } from '../../components/ui/Feedback';
 
@@ -68,7 +68,8 @@ export const AdminAuditLogsPage = () => {
             overflow: 'hidden',
           }}
         >
-          <div style={{ overflowX: 'auto' }}>
+          {/* Desktop Table */}
+          <div className="admin-audit-desktop" style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
                 <tr style={{ backgroundColor: 'var(--color-canvas)', borderBottom: '1px solid var(--color-border)' }}>
@@ -113,6 +114,63 @@ export const AdminAuditLogsPage = () => {
               </tbody>
             </table>
           </div>
+
+          {/* Mobile Card View */}
+          <div className="admin-audit-mobile" style={{ padding: '12px', display: 'none', flexDirection: 'column', gap: '12px' }}>
+            {logs.map((log, idx) => (
+              <div
+                key={log.id || idx}
+                style={{
+                  padding: '14px',
+                  backgroundColor: 'var(--color-canvas)',
+                  borderRadius: 'var(--radius-lg)',
+                  border: '1px solid var(--color-border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      padding: '2px 8px',
+                      borderRadius: 'var(--radius-full)',
+                      backgroundColor: 'var(--color-primary-soft)',
+                      color: 'var(--color-primary)',
+                    }}
+                  >
+                    {log.action}
+                  </span>
+                  <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>
+                    {log.createdAt ? new Date(log.createdAt).toLocaleString() : 'Recent'}
+                  </span>
+                </div>
+
+                <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                  <strong>Admin:</strong> {log.adminEmail || log.actor || 'System'}
+                </div>
+
+                <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                  <strong>Target:</strong> {log.targetType} #{log.targetId}
+                </div>
+
+                {log.details && (
+                  <div style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', fontStyle: 'italic', marginTop: '2px' }}>
+                    {log.details || log.notes}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <style>{`
+            @media (max-width: 768px) {
+              .admin-audit-desktop { display: none !important; }
+              .admin-audit-mobile { display: flex !important; }
+            }
+          `}</style>
         </div>
       )}
     </div>

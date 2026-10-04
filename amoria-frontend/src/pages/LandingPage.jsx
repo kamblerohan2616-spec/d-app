@@ -169,7 +169,7 @@ export const LandingPage = () => {
           }}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <ShieldCheck size={16} color="var(--color-accent-gold)" /> Verified Member Dossiers
+            <ShieldCheck size={16} color="var(--color-accent-gold)" /> Verified Member Profiles
           </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <Lock size={16} color="var(--color-primary)" /> Photo Shield Privacy
@@ -345,7 +345,7 @@ export const LandingPage = () => {
             </div>
             <div>
               <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '4px' }}>
-                Curate Your Intentional Dossier
+                Create Your Thoughtful Profile
               </h4>
               <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
                 Complete your profile with authentic relationship intentions, life values, and lifestyle preferences. Submit your verification credentials for reviewer approval.
@@ -386,7 +386,7 @@ export const LandingPage = () => {
                 Receive Daily Curated Introductions
               </h4>
               <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
-                Review high-resonance candidates filtered to exclude dealbreakers and ordered by genuine compatibility. Express interest with a personal note or pass with respect.
+                Review curated profiles filtered to match your preferences and values. Express interest with a personal note or pass with respect.
               </p>
             </div>
           </div>

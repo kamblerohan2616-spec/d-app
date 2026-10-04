@@ -78,7 +78,7 @@ export const ProfilePage = () => {
     try {
       const res = await profileApi.updateMyProfile(editForm);
       if (res.success) {
-        toast.success('Profile dossier updated successfully.');
+        toast.success('Profile updated successfully.');
         await refreshUser();
         loadProfile();
       } else {
@@ -160,9 +160,9 @@ export const ProfilePage = () => {
   return (
     <div style={{ maxWidth: '780px', width: '100%', margin: '0 auto', padding: '16px 16px 40px 16px' }}>
       <div style={{ marginBottom: '20px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: '700' }}>Your Member Dossier</h1>
+        <h1 style={{ fontSize: '24px', fontWeight: '700' }}>Your Profile</h1>
         <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Manage your verified credentials, gallery portraits, and intentional profile details.
+          Manage your verified credentials, gallery portraits, and personal details.
         </p>
       </div>
 
@@ -495,7 +495,7 @@ export const ProfilePage = () => {
                 icon={Save}
                 size="md"
               >
-                Save Dossier
+                Save Profile
               </PrimaryButton>
             </div>
           </form>

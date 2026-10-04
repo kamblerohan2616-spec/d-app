@@ -104,7 +104,7 @@ export const AdminVerificationsPage = () => {
           <ShieldCheck size={36} color="var(--color-success)" style={{ margin: '0 auto 12px auto' }} />
           <h3 style={{ fontSize: '18px', fontWeight: '700' }}>Queue Clean</h3>
           <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-            There are no pending identity verification dossiers requiring administrative review.
+            There are no pending identity verification requests requiring review.
           </p>
         </div>
       ) : (

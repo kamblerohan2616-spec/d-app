@@ -46,7 +46,7 @@ export const UserProfilePage = () => {
         if (res.success && res.data) {
           setProfile(res.data);
         } else {
-          setError(res.message || 'Member dossier unavailable.');
+          setError(res.message || 'Member profile unavailable.');
         }
       } catch {
         setError('Failed to load profile.');
@@ -202,7 +202,7 @@ export const UserProfilePage = () => {
         </div>
       </div>
 
-      {/* Main Dossier Card */}
+      {/* Main Profile Card */}
       <div
         style={{
           backgroundColor: '#FFFFFF',
@@ -280,7 +280,7 @@ export const UserProfilePage = () => {
           )}
         </div>
 
-        {/* Dossier Information */}
+        {/* Profile Information */}
         <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -393,7 +393,7 @@ export const UserProfilePage = () => {
         onClose={() => setBlockDialogOpen(false)}
         onConfirm={handleBlock}
         title="Block this Member?"
-        description="You will no longer see each other's dossiers or communicate."
+        description="You will no longer see each other's profiles or communicate."
         confirmText="Confirm Block"
         isDanger
       />
@@ -402,7 +402,7 @@ export const UserProfilePage = () => {
       <Modal
         isOpen={reportModalOpen}
         onClose={() => setReportModalOpen(false)}
-        title="Report Member Dossier"
+        title="Report Member Profile"
         subtitle="Confidential safety review by Amoria Trust team."
       >
         <form onSubmit={handleReport} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>

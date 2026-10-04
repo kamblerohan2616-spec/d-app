@@ -52,7 +52,7 @@ export const ProfileCard = ({
         margin: '0 auto',
       }}
     >
-      {/* Dossier Header Tag */}
+      {/* Profile Header Tag */}
       <div
         style={{
           display: 'flex',
@@ -69,7 +69,7 @@ export const ProfileCard = ({
           textTransform: 'uppercase',
         }}
       >
-        <span>Curated Dossier • Daily Recommendation</span>
+        <span>Curated Profile • Daily Recommendation</span>
         {profile.verified && <VerificationBadge size="sm" label="Identity Verified" />}
       </div>
 

@@ -1,8 +1,8 @@
 import api from './client';
 
 export const chatApi = {
-  getMessages: async (matchId) => {
-    return api.get(`/chats/${matchId}/messages`);
+  getMessages: async (matchId, page = 0, size = 50) => {
+    return api.get(`/chats/${matchId}/messages?page=${page}&size=${size}`);
   },
 
   sendMessage: async (matchId, content, messageType = 'TEXT') => {

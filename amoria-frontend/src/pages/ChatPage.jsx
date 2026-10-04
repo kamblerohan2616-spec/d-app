@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { VerificationBadge } from '../components/ui/Badges';
 import { SkeletonLoader, ErrorState } from '../components/ui/Feedback';
+import { formatMessageTime } from '../utils/formatters';
 
 export const ChatPage = () => {
   const { matchId } = useParams();
@@ -29,25 +30,48 @@ export const ChatPage = () => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
 
+  // Pagination & infinite scroll
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+
+  // WebSocket connection status
+  const [wsStatus, setWsStatus] = useState('disconnected');
+
+  const messagesContainerRef = useRef(null);
   const messagesEndRef = useRef(null);
   const subscriptionRef = useRef(null);
+  const shouldScrollToBottomRef = useRef(true);
 
   // Auto scroll to bottom
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const scrollToBottom = (smooth = true) => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
+    }
   };
 
-  // Load match details and initial message history
+  // Subscribe to WS connection status
+  useEffect(() => {
+    const unsubscribe = wsService.addStatusListener((status) => {
+      setWsStatus(status);
+    });
+    return unsubscribe;
+  }, []);
+
+  // Load match details and initial message history (page 0)
   useEffect(() => {
     let isMounted = true;
 
     const loadChat = async () => {
       setLoading(true);
       setError(null);
+      setPage(0);
+      setHasMore(true);
+
       try {
         const [matchRes, msgsRes] = await Promise.all([
           matchApi.getMatchById(matchId),
-          chatApi.getMessages(matchId, 0, 50),
+          chatApi.getMessages(matchId, 0, 30),
         ]);
 
         if (!isMounted) return;
@@ -66,16 +90,21 @@ export const ChatPage = () => {
             (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
           );
           setMessages(sorted);
+          if (msgsRes.data.length < 30) {
+            setHasMore(false);
+          }
+        } else {
+          setHasMore(false);
         }
 
         // Mark as read
         chatApi.markAsRead(matchId).catch(() => {});
-      } catch (err) {
+      } catch {
         if (isMounted) setError('Failed to connect to conversation.');
       } finally {
         if (isMounted) {
           setLoading(false);
-          setTimeout(scrollToBottom, 100);
+          setTimeout(() => scrollToBottom(false), 80);
         }
       }
     };
@@ -108,7 +137,7 @@ export const ChatPage = () => {
         return [...prevMessages, incomingMessage];
       });
 
-      setTimeout(scrollToBottom, 50);
+      setTimeout(() => scrollToBottom(true), 50);
     });
 
     subscriptionRef.current = sub;
@@ -122,6 +151,68 @@ export const ChatPage = () => {
       }
     };
   }, [matchId]);
+
+  // Load older messages when scrolling upwards (pagination)
+  const loadOlderMessages = async () => {
+    if (!hasMore || loadingOlder || loading) return;
+
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const prevScrollHeight = container.scrollHeight;
+    const prevScrollTop = container.scrollTop;
+
+    setLoadingOlder(true);
+    const nextPage = page + 1;
+
+    try {
+      const res = await chatApi.getMessages(matchId, nextPage, 30);
+      if (res.success && Array.isArray(res.data)) {
+        if (res.data.length === 0) {
+          setHasMore(false);
+        } else {
+          const olderSorted = [...res.data].sort(
+            (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
+          );
+
+          setMessages((prev) => {
+            const existingIds = new Set(prev.map((m) => m.id));
+            const freshOlder = olderSorted.filter((m) => !existingIds.has(m.id));
+            if (freshOlder.length === 0) {
+              setHasMore(false);
+              return prev;
+            }
+            return [...freshOlder, ...prev];
+          });
+
+          setPage(nextPage);
+          if (res.data.length < 30) {
+            setHasMore(false);
+          }
+
+          // Preserve exact scroll position after prepend
+          requestAnimationFrame(() => {
+            if (container) {
+              container.scrollTop = container.scrollHeight - prevScrollHeight + prevScrollTop;
+            }
+          });
+        }
+      } else {
+        setHasMore(false);
+      }
+    } catch {
+      toast.error('Unable to load older messages.');
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
+  const handleScroll = (e) => {
+    const { scrollTop } = e.currentTarget;
+    if (scrollTop < 50 && hasMore && !loadingOlder && !loading) {
+      loadOlderMessages();
+    }
+  };
 
   // Authoritative REST Send Message Handler (NO STOMP dual-send!)
   const handleSendMessage = async (textToSend = inputText) => {
@@ -144,10 +235,10 @@ export const ChatPage = () => {
     setMessages((prev) => [...prev, optimisticMessage]);
     setInputText('');
     setSending(true);
-    setTimeout(scrollToBottom, 50);
+    setTimeout(() => scrollToBottom(true), 40);
 
     try {
-      // ONLY call the authoritative REST endpoint. Backend persists and broadcasts to WebSocket.
+      // ONLY call authoritative REST endpoint. Backend persists and broadcasts to WebSocket.
       const res = await chatApi.sendMessage(matchId, trimmed, 'TEXT');
 
       if (res.success && res.data?.id) {
@@ -200,44 +291,25 @@ export const ChatPage = () => {
   const partnerInitial = partnerName.charAt(0) || 'M';
 
   return (
-    <div
-      style={{
-        maxWidth: '840px',
-        width: '100%',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        height: 'calc(100vh - var(--header-height) - 16px)',
-        backgroundColor: '#FFFFFF',
-        borderRadius: 'var(--radius-xl)',
-        border: '1px solid var(--color-border)',
-        boxShadow: 'var(--shadow-card)',
-        overflow: 'hidden',
-      }}
-    >
+    <div className="chat-page-container">
       {/* Chat Top Header */}
-      <div
-        style={{
-          padding: '14px 20px',
-          borderBottom: '1px solid var(--color-border)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          backgroundColor: '#FFFFFF',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+      <div className="chat-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
           <button
             onClick={() => navigate('/matches')}
+            aria-label="Back to matches"
             style={{
               background: 'none',
               border: 'none',
               cursor: 'pointer',
               color: 'var(--color-text-secondary)',
-              padding: '6px',
+              padding: '8px',
               borderRadius: 'var(--radius-sm)',
               display: 'flex',
               alignItems: 'center',
+              justifyContent: 'center',
+              minWidth: '40px',
+              minHeight: '40px',
             }}
           >
             <ArrowLeft size={20} />
@@ -273,20 +345,47 @@ export const ChatPage = () => {
             )}
           </div>
 
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
+              <span
+                style={{
+                  fontSize: '15px',
+                  fontWeight: '700',
+                  color: 'var(--color-text-primary)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
                 {partnerName}
               </span>
               {partner?.isVerified && <VerificationBadge size="sm" showText={false} />}
             </div>
-            <span style={{ fontSize: '12px', color: 'var(--color-success)', fontWeight: '500' }}>
-              Authenticated Match Conversation
-            </span>
+
+            {/* Connection state & match status */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+              <span
+                style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '50%',
+                  backgroundColor:
+                    wsStatus === 'connected'
+                      ? 'var(--color-success)'
+                      : wsStatus === 'connecting'
+                      ? 'var(--color-warning)'
+                      : 'var(--color-text-tertiary)',
+                  display: 'inline-block',
+                }}
+              />
+              <span style={{ fontSize: '11px', color: 'var(--color-text-secondary)', fontWeight: '500' }}>
+                {wsStatus === 'connected' ? 'Connected' : wsStatus === 'connecting' ? 'Reconnecting...' : 'Direct Message'}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
           {partner?.userId && (
             <NavLink
               to={`/profile/${partner.userId}`}
@@ -294,30 +393,41 @@ export const ChatPage = () => {
                 fontSize: '12px',
                 color: 'var(--color-primary)',
                 fontWeight: '600',
-                padding: '6px 12px',
+                padding: '8px 12px',
                 borderRadius: 'var(--radius-md)',
                 backgroundColor: 'var(--color-primary-soft)',
                 textDecoration: 'none',
+                minHeight: '36px',
+                display: 'inline-flex',
+                alignItems: 'center',
               }}
             >
-              View Dossier
+              View Profile
             </NavLink>
           )}
         </div>
       </div>
 
-      {/* Messages Stream */}
+      {/* Messages Stream Container */}
       <div
-        style={{
-          flex: 1,
-          padding: '20px',
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px',
-          backgroundColor: 'var(--color-canvas)',
-        }}
+        ref={messagesContainerRef}
+        onScroll={handleScroll}
+        className="chat-messages-container"
       >
+        {/* Loading older spinner */}
+        {loadingOlder && (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', padding: '10px 0' }}>
+            <Loader2 size={16} className="animate-spin" color="var(--color-primary)" />
+            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Loading older messages...</span>
+          </div>
+        )}
+
+        {!hasMore && messages.length >= 30 && (
+          <div style={{ textAlign: 'center', fontSize: '11px', color: 'var(--color-text-tertiary)', padding: '8px 0' }}>
+            Beginning of conversation history
+          </div>
+        )}
+
         {loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <SkeletonLoader count={4} type="text" />
@@ -349,10 +459,10 @@ export const ChatPage = () => {
               <Send size={24} />
             </div>
             <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '6px' }}>
-              Beginning of Conversation
+              Connected with {partnerName}
             </h4>
             <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
-              You both connected intentionally. Break the ice with a thoughtful observation or sincere question.
+              You both connected! Say hello with a thoughtful observation or sincere question.
             </p>
           </div>
         ) : (
@@ -371,10 +481,8 @@ export const ChatPage = () => {
                 }}
               >
                 <div
+                  className="chat-bubble"
                   style={{
-                    maxWidth: '75%',
-                    padding: '12px 16px',
-                    borderRadius: isMe ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                     backgroundColor: isMe
                       ? isFailed
                         ? 'var(--color-danger-soft)'
@@ -386,11 +494,7 @@ export const ChatPage = () => {
                         ? '1px solid var(--color-danger-border)'
                         : 'none'
                       : '1px solid var(--color-border)',
-                    boxShadow: 'var(--shadow-subtle)',
-                    fontSize: '14px',
-                    lineHeight: '1.5',
-                    wordBreak: 'break-word',
-                    position: 'relative',
+                    borderRadius: isMe ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                   }}
                 >
                   {msg.content}
@@ -408,9 +512,7 @@ export const ChatPage = () => {
                   }}
                 >
                   <span>
-                    {msg.createdAt
-                      ? new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                      : ''}
+                    {formatMessageTime(msg.createdAt)}
                   </span>
 
                   {isMe && (
@@ -450,64 +552,171 @@ export const ChatPage = () => {
       </div>
 
       {/* Input Composer Bar */}
-      <div
-        style={{
-          padding: '16px 20px',
-          borderTop: '1px solid var(--color-border)',
-          backgroundColor: '#FFFFFF',
-          display: 'flex',
-          alignItems: 'flex-end',
-          gap: '12px',
-        }}
-      >
+      <div className="chat-composer">
         <textarea
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Type an intentional message... (Enter to send, Shift+Enter for newline)"
+          placeholder="Type a message... (Enter to send, Shift+Enter for newline)"
           rows={1}
           disabled={sending}
-          style={{
-            flex: 1,
-            maxHeight: '120px',
-            minHeight: '44px',
-            padding: '10px 14px',
-            fontSize: '14px',
-            border: '1.5px solid var(--color-border)',
-            borderRadius: 'var(--radius-lg)',
-            outline: 'none',
-            fontFamily: 'inherit',
-            resize: 'none',
-            color: 'var(--color-text-primary)',
-          }}
+          className="chat-textarea"
         />
 
         <button
           onClick={() => handleSendMessage()}
           disabled={sending || !inputText.trim()}
-          style={{
-            height: '44px',
-            padding: '0 20px',
-            backgroundColor: sending || !inputText.trim() ? '#E8E5DF' : 'var(--color-primary)',
-            color: sending || !inputText.trim() ? '#8C94A0' : '#FFFFFF',
-            border: 'none',
-            borderRadius: 'var(--radius-lg)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px',
-            fontWeight: '600',
-            fontFamily: 'var(--font-family-brand)',
-            fontSize: '14px',
-            cursor: sending || !inputText.trim() ? 'not-allowed' : 'pointer',
-            transition: 'all var(--transition-fast)',
-            flexShrink: 0,
-          }}
+          className="chat-send-btn"
+          aria-label="Send message"
         >
           {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-          <span>Send</span>
+          <span className="send-text">Send</span>
         </button>
       </div>
+
+      <style>{`
+        .chat-page-container {
+          max-width: 840px;
+          width: 100%;
+          margin: 0 auto;
+          display: flex;
+          flex-direction: column;
+          height: calc(100vh - var(--header-height) - 16px);
+          background-color: #FFFFFF;
+          border-radius: var(--radius-xl);
+          border: 1px solid var(--color-border);
+          box-shadow: var(--shadow-card);
+          overflow: hidden;
+        }
+
+        .chat-header {
+          padding: 14px 20px;
+          border-bottom: 1px solid var(--color-border);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          background-color: #FFFFFF;
+          flex-shrink: 0;
+        }
+
+        .chat-messages-container {
+          flex: 1;
+          padding: 20px;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          background-color: var(--color-canvas);
+          overscroll-behavior-y: contain;
+        }
+
+        .chat-bubble {
+          max-width: 75%;
+          padding: 12px 16px;
+          box-shadow: var(--shadow-subtle);
+          font-size: 14px;
+          line-height: 1.5;
+          word-break: break-word;
+          position: relative;
+        }
+
+        .chat-composer {
+          padding: 14px 20px;
+          border-top: 1px solid var(--color-border);
+          background-color: #FFFFFF;
+          display: flex;
+          align-items: flex-end;
+          gap: 12px;
+          flex-shrink: 0;
+        }
+
+        .chat-textarea {
+          flex: 1;
+          max-height: 120px;
+          min-height: 44px;
+          padding: 10px 14px;
+          font-size: 14px;
+          border: 1.5px solid var(--color-border);
+          border-radius: var(--radius-lg);
+          outline: none;
+          font-family: inherit;
+          resize: none;
+          color: var(--color-text-primary);
+          background-color: #FFFFFF;
+          line-height: 1.4;
+        }
+
+        .chat-textarea:focus {
+          border-color: var(--color-primary);
+        }
+
+        .chat-send-btn {
+          height: 44px;
+          min-width: 44px;
+          padding: 0 18px;
+          background-color: var(--color-primary);
+          color: #FFFFFF;
+          border: none;
+          border-radius: var(--radius-lg);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          font-weight: 600;
+          font-family: var(--font-family-brand);
+          font-size: 14px;
+          cursor: pointer;
+          transition: all var(--transition-fast);
+          flex-shrink: 0;
+        }
+
+        .chat-send-btn:disabled {
+          background-color: #E8E5DF;
+          color: #8C94A0;
+          cursor: not-allowed;
+        }
+
+        /* Responsive Mobile Styles */
+        @media (max-width: 768px) {
+          .chat-page-container {
+            height: calc(100dvh - var(--header-height));
+            border-radius: 0;
+            border-left: none;
+            border-right: none;
+            box-shadow: none;
+            margin: 0;
+            max-width: 100%;
+          }
+
+          .chat-header {
+            padding: 10px 14px;
+          }
+
+          .chat-messages-container {
+            padding: 14px 12px;
+          }
+
+          .chat-bubble {
+            max-width: 85%;
+            padding: 10px 14px;
+            font-size: 13.5px;
+          }
+
+          .chat-composer {
+            padding: 10px 12px;
+            padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+            gap: 8px;
+          }
+
+          .chat-send-btn {
+            padding: 0 12px;
+          }
+
+          .chat-send-btn .send-text {
+            display: none;
+          }
+        }
+      `}</style>
     </div>
   );
 };

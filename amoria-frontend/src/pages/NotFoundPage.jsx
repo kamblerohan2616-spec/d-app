@@ -33,14 +33,14 @@ export const NotFoundPage = () => {
       </div>
 
       <h1 style={{ fontSize: '32px', fontWeight: '800', marginBottom: '8px' }}>404</h1>
-      <h2 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '10px' }}>Dossier Unavailable</h2>
+      <h2 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '10px' }}>Page Not Found</h2>
       <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', maxWidth: '420px', lineHeight: '1.5', marginBottom: '24px' }}>
-        The destination you requested does not exist or may have been archived.
+        The destination you requested does not exist or may have been moved.
       </p>
 
       <NavLink to="/discover">
         <PrimaryButton size="md" icon={ArrowLeft}>
-          Return to Introductions
+          Return to Discover
         </PrimaryButton>
       </NavLink>
     </div>
