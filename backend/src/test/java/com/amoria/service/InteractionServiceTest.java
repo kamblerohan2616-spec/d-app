@@ -6,6 +6,7 @@ import com.amoria.entity.User;
 import com.amoria.entity.UserProfile;
 import com.amoria.entity.enums.ActionType;
 import com.amoria.exception.BadRequestException;
+import com.amoria.exception.ForbiddenException;
 import com.amoria.repository.BlockRepository;
 import com.amoria.repository.LikeRepository;
 import com.amoria.repository.MatchRepository;
@@ -15,7 +16,6 @@ import com.amoria.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
 import java.util.Collections;
 import java.util.Optional;
@@ -33,6 +33,7 @@ class InteractionServiceTest {
     private BlockRepository blockRepository;
     private NotificationRepository notificationRepository;
     private CompatibilityService compatibilityService;
+    private MembershipEntitlementService entitlementService;
     private InteractionService interactionService;
 
     @BeforeEach
@@ -44,6 +45,7 @@ class InteractionServiceTest {
         blockRepository = mock(BlockRepository.class);
         notificationRepository = mock(NotificationRepository.class);
         compatibilityService = mock(CompatibilityService.class);
+        entitlementService = mock(MembershipEntitlementService.class);
 
         interactionService = new InteractionService(
                 userRepository,
@@ -52,7 +54,8 @@ class InteractionServiceTest {
                 matchRepository,
                 blockRepository,
                 notificationRepository,
-                compatibilityService
+                compatibilityService,
+                entitlementService
         );
     }
 
@@ -60,6 +63,40 @@ class InteractionServiceTest {
     @DisplayName("Should prevent self-like")
     void testSelfLikeThrowsException() {
         assertThrows(BadRequestException.class, () -> interactionService.likeUser(1L, 1L, null));
+    }
+
+    @Test
+    @DisplayName("Should prevent self-pass")
+    void testSelfPassThrowsException() {
+        assertThrows(BadRequestException.class, () -> interactionService.passUser(1L, 1L));
+    }
+
+    @Test
+    @DisplayName("Should reject interaction when users are blocked in either direction")
+    void testBlockedInteractionThrowsException() {
+        when(blockRepository.isBlocked(1L, 2L)).thenReturn(true);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(new User()));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(new User()));
+
+        assertThrows(BadRequestException.class, () -> interactionService.likeUser(1L, 2L, null));
+        assertThrows(BadRequestException.class, () -> interactionService.passUser(1L, 2L));
+    }
+
+    @Test
+    @DisplayName("Should enforce server-side daily like limit when quota exceeded")
+    void testDailyLikeLimitExceededThrowsForbidden() {
+        User u1 = new User();
+        u1.setId(1L);
+        User u2 = new User();
+        u2.setId(2L);
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(u1));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(u2));
+        when(blockRepository.isBlocked(1L, 2L)).thenReturn(false);
+        doThrow(new ForbiddenException("Daily like quota reached (5 likes/day). Upgrade to Plus or Premium."))
+                .when(entitlementService).checkAndConsumeDailyLike(1L, 2L);
+
+        assertThrows(ForbiddenException.class, () -> interactionService.likeUser(1L, 2L, null));
     }
 
     @Test
@@ -95,6 +132,7 @@ class InteractionServiceTest {
         assertNotNull(result.getMatchDetails());
         assertEquals(100L, result.getMatchDetails().getMatchId());
 
+        verify(entitlementService, times(1)).checkAndConsumeDailyLike(1L, 2L);
         verify(matchRepository, times(1)).save(any(Match.class));
         verify(notificationRepository, times(2)).save(any());
     }

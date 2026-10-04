@@ -9,12 +9,15 @@ import com.amoria.entity.ProfileBoost;
 import com.amoria.entity.Subscription;
 import com.amoria.entity.SubscriptionPlan;
 import com.amoria.entity.User;
+import com.amoria.exception.BadRequestException;
+import com.amoria.exception.ForbiddenException;
 import com.amoria.repository.PaymentRepository;
 import com.amoria.repository.ProfileBoostRepository;
 import com.amoria.repository.SubscriptionPlanRepository;
 import com.amoria.repository.SubscriptionRepository;
 import com.amoria.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -22,6 +25,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -46,6 +50,8 @@ public class MembershipAndBoostTest {
     private ProfileBoostRepository boostRepository;
     @Mock
     private PaymentService paymentService;
+    @Mock
+    private MembershipEntitlementService entitlementService;
 
     @InjectMocks
     private MembershipService membershipService;
@@ -58,6 +64,7 @@ public class MembershipAndBoostTest {
         sampleUser = new User();
         sampleUser.setId(10L);
         sampleUser.setEmail("member@amoria.test");
+        sampleUser.setVerified(true);
 
         premiumPlan = new SubscriptionPlan("PREMIUM", "Concierge Match", new BigDecimal("59.00"), new BigDecimal("590.00"), 9999);
         premiumPlan.setId(2L);
@@ -111,23 +118,61 @@ public class MembershipAndBoostTest {
     }
 
     @Test
+    @DisplayName("applyBoost: Entitled verified user activates boost with server-enforced duration")
     void applyBoost_CreatesActiveBoostRecord() {
-        BoostService boostService = new BoostService(boostRepository, userRepository);
+        BoostService boostService = new BoostService(boostRepository, userRepository, entitlementService);
         when(userRepository.findById(10L)).thenReturn(Optional.of(sampleUser));
+        when(boostRepository.hasActiveBoost(eq(10L), any(Instant.class))).thenReturn(false);
+        when(entitlementService.canApplyBoost(10L, "SUPER_BOOST")).thenReturn(true);
         when(boostRepository.save(any(ProfileBoost.class))).thenAnswer(inv -> {
             ProfileBoost b = inv.getArgument(0);
             b.setId(55L);
             return b;
         });
 
-        BoostRequest req = new BoostRequest("SUPER_BOOST", 48);
+        BoostRequest req = new BoostRequest("SUPER_BOOST", 1000); // Attempt arbitrary 1000 hours
         BoostResponse res = boostService.applyBoost(10L, req);
 
         assertNotNull(res);
         assertEquals(55L, res.getId());
         assertEquals("SUPER_BOOST", res.getBoostType());
+        // Duration must be locked to server configuration (48h for SUPER_BOOST)
         assertEquals(48, res.getDurationHours());
         assertTrue(res.isActive());
         verify(boostRepository, times(1)).save(any(ProfileBoost.class));
+    }
+
+    @Test
+    @DisplayName("applyBoost: Unverified user cannot activate profile boost")
+    void applyBoost_UnverifiedUser_ThrowsForbidden() {
+        sampleUser.setVerified(false);
+        BoostService boostService = new BoostService(boostRepository, userRepository, entitlementService);
+        when(userRepository.findById(10L)).thenReturn(Optional.of(sampleUser));
+
+        BoostRequest req = new BoostRequest("STANDARD", 24);
+        assertThrows(ForbiddenException.class, () -> boostService.applyBoost(10L, req));
+    }
+
+    @Test
+    @DisplayName("applyBoost: Free tier user without boost entitlement is rejected")
+    void applyBoost_NotEntitled_ThrowsForbidden() {
+        BoostService boostService = new BoostService(boostRepository, userRepository, entitlementService);
+        when(userRepository.findById(10L)).thenReturn(Optional.of(sampleUser));
+        when(boostRepository.hasActiveBoost(eq(10L), any(Instant.class))).thenReturn(false);
+        when(entitlementService.canApplyBoost(10L, "STANDARD")).thenReturn(false);
+
+        BoostRequest req = new BoostRequest("STANDARD", 24);
+        assertThrows(ForbiddenException.class, () -> boostService.applyBoost(10L, req));
+    }
+
+    @Test
+    @DisplayName("applyBoost: Active boost already running prevents duplicate stacking")
+    void applyBoost_AlreadyActive_ThrowsBadRequest() {
+        BoostService boostService = new BoostService(boostRepository, userRepository, entitlementService);
+        when(userRepository.findById(10L)).thenReturn(Optional.of(sampleUser));
+        when(boostRepository.hasActiveBoost(eq(10L), any(Instant.class))).thenReturn(true);
+
+        BoostRequest req = new BoostRequest("STANDARD", 24);
+        assertThrows(BadRequestException.class, () -> boostService.applyBoost(10L, req));
     }
 }

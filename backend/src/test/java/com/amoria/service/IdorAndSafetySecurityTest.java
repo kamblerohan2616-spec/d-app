@@ -43,6 +43,10 @@ public class IdorAndSafetySecurityTest {
     private FileStorageService fileStorageService;
     @Mock
     private AuthService authService;
+    @Mock
+    private BlockRepository blockRepository;
+    @Mock
+    private MembershipEntitlementService entitlementService;
 
     @InjectMocks
     private UserProfileService profileService;

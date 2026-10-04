@@ -232,4 +232,9 @@ public class AdminService {
         auditLogRepository.save(new AuditLog(admin, "REPORT_RESOLVED", "Report", report.getId(),
                 "Resolved report ID " + report.getId() + " with action: " + action, Severity.HIGH));
     }
+
+    @Transactional(readOnly = true)
+    public Page<AuditLog> getAuditLogs(Pageable pageable) {
+        return auditLogRepository.findAllByOrderByCreatedAtDesc(pageable);
+    }
 }

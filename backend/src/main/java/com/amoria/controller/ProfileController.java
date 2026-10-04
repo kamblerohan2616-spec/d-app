@@ -112,7 +112,7 @@ public class ProfileController {
             @PathVariable String fileName
     ) {
         Long viewerId = userDetails != null ? userDetails.getId() : null;
-        Resource resource = profileService.getPhotoResourceForViewing(viewerId, fileName);
+        UserProfileService.PhotoViewResult result = profileService.getPhotoForViewing(viewerId, fileName);
 
         MediaType mediaType = MediaType.IMAGE_JPEG;
         if (fileName.toLowerCase().endsWith(".png")) {
@@ -121,10 +121,12 @@ public class ProfileController {
             mediaType = MediaType.parseMediaType("image/webp");
         }
 
+        String cacheControl = result.isPrivate() ? "private, no-store" : "public, max-age=86400";
+
         return ResponseEntity.ok()
                 .contentType(mediaType)
-                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=86400")
-                .body(resource);
+                .header(HttpHeaders.CACHE_CONTROL, cacheControl)
+                .body(result.getResource());
     }
 
     @DeleteMapping("/photos/{photoId}")

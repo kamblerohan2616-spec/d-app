@@ -22,6 +22,8 @@ import com.amoria.repository.ReportRepository;
 import com.amoria.repository.UserProfileRepository;
 import com.amoria.repository.UserRepository;
 import com.amoria.repository.UserVerificationRepository;
+import com.amoria.service.verification.IdentityVerificationProvider;
+import com.amoria.service.verification.VerificationProviderResult;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +43,7 @@ public class SafetyService {
     private final UserVerificationRepository verificationRepository;
     private final MatchRepository matchRepository;
     private final AuditLogRepository auditLogRepository;
+    private final IdentityVerificationProvider verificationProvider;
 
     public SafetyService(UserRepository userRepository,
                          UserProfileRepository profileRepository,
@@ -48,7 +51,8 @@ public class SafetyService {
                          ReportRepository reportRepository,
                          UserVerificationRepository verificationRepository,
                          MatchRepository matchRepository,
-                         AuditLogRepository auditLogRepository) {
+                         AuditLogRepository auditLogRepository,
+                         IdentityVerificationProvider verificationProvider) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.blockRepository = blockRepository;
@@ -56,6 +60,7 @@ public class SafetyService {
         this.verificationRepository = verificationRepository;
         this.matchRepository = matchRepository;
         this.auditLogRepository = auditLogRepository;
+        this.verificationProvider = verificationProvider;
     }
 
     @Transactional
@@ -138,14 +143,33 @@ public class SafetyService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
+        if (user.isVerified()) {
+            throw new BadRequestException("Member is already identity verified.");
+        }
+
+        // Delegate to pluggable verification provider
+        VerificationProviderResult docResult = verificationProvider.verifyDocument(
+                request.getDocumentUrl(), request.getVerificationType()
+        );
+
         UserVerification verification = new UserVerification(user, request.getVerificationType(), request.getDocumentUrl());
+        verification.setProviderName(verificationProvider.getProviderName());
+        verification.setProviderReference(docResult.getProviderReference());
+
+        // Liveness score is strictly from provider (never trusted from client input)
+        if (docResult.getConfidenceScore() != null) {
+            verification.setSelfieLivenessScore(docResult.getConfidenceScore());
+        }
+
+        // Status strictly remains PENDING for manual admin verification
+        verification.setStatus(VerificationStatus.PENDING);
         verificationRepository.save(verification);
 
         user.setStatus(UserStatus.PENDING_VERIFICATION);
         userRepository.save(user);
 
         auditLogRepository.save(new AuditLog(user, "VERIFICATION_SUBMITTED", "UserVerification",
-                verification.getId(), "Verification submitted: " + request.getVerificationType(), Severity.LOW));
+                verification.getId(), "Verification submitted: " + request.getVerificationType() + " Provider: " + verificationProvider.getProviderName(), Severity.LOW));
     }
 
     @Transactional(readOnly = true)
@@ -167,6 +191,7 @@ public class SafetyService {
             statusMap.put("submittedAt", latest.getCreatedAt());
             statusMap.put("reviewedAt", latest.getReviewedAt());
             statusMap.put("rejectionReason", latest.getRejectionReason());
+            statusMap.put("providerName", latest.getProviderName());
         } else {
             statusMap.put("latestStatus", user.isVerified() ? "VERIFIED" : "NONE");
         }

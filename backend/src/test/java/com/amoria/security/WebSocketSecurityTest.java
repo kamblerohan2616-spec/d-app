@@ -40,6 +40,8 @@ public class WebSocketSecurityTest {
     @Mock
     private com.amoria.repository.MatchRepository matchRepository;
     @Mock
+    private com.amoria.repository.BlockRepository blockRepository;
+    @Mock
     private org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
     @InjectMocks

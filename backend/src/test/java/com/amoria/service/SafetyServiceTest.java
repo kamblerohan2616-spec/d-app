@@ -5,8 +5,11 @@ import com.amoria.dto.request.VerificationSubmitRequest;
 import com.amoria.entity.*;
 import com.amoria.entity.enums.ReportCategory;
 import com.amoria.entity.enums.UserStatus;
+import com.amoria.entity.enums.VerificationStatus;
 import com.amoria.exception.BadRequestException;
 import com.amoria.repository.*;
+import com.amoria.service.verification.IdentityVerificationProvider;
+import com.amoria.service.verification.VerificationProviderResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,6 +40,8 @@ public class SafetyServiceTest {
     private MatchRepository matchRepository;
     @Mock
     private AuditLogRepository auditLogRepository;
+    @Mock
+    private IdentityVerificationProvider verificationProvider;
 
     @InjectMocks
     private SafetyService safetyService;
@@ -90,17 +95,31 @@ public class SafetyServiceTest {
     }
 
     @Test
-    void submitVerification_Success() {
-        VerificationSubmitRequest req = new VerificationSubmitRequest();
-        req.setVerificationType("PASSPORT");
-        req.setDocumentUrl("https://storage.amoria.com/docs/passport_123.jpg");
+    void submitVerification_Success_RemainsPendingWithoutFakeLiveness() {
+        VerificationSubmitRequest req = new VerificationSubmitRequest("PASSPORT", "https://storage.amoria.com/docs/passport_123.jpg");
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(userA));
+        when(verificationProvider.verifyDocument(any(), any()))
+                .thenReturn(VerificationProviderResult.manualReview("Queued for review"));
+        when(verificationProvider.getProviderName()).thenReturn("MANUAL");
 
         safetyService.submitVerification(1L, req);
 
-        verify(verificationRepository, times(1)).save(any(UserVerification.class));
+        verify(verificationRepository, times(1)).save(argThat(uv ->
+                uv.getStatus() == VerificationStatus.PENDING &&
+                "MANUAL".equals(uv.getProviderName()) &&
+                uv.getSelfieLivenessScore() == null
+        ));
         verify(userRepository, times(1)).save(userA);
         verify(auditLogRepository, times(1)).save(any(AuditLog.class));
+    }
+
+    @Test
+    void submitVerification_AlreadyVerified_ThrowsBadRequest() {
+        userA.setVerified(true);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(userA));
+
+        VerificationSubmitRequest req = new VerificationSubmitRequest("PASSPORT", "doc_123");
+        assertThrows(BadRequestException.class, () -> safetyService.submitVerification(1L, req));
     }
 }

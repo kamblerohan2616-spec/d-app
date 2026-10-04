@@ -31,6 +31,7 @@ public class InteractionService {
     private final BlockRepository blockRepository;
     private final NotificationRepository notificationRepository;
     private final CompatibilityService compatibilityService;
+    private final MembershipEntitlementService entitlementService;
 
     public InteractionService(UserRepository userRepository,
                               UserProfileRepository profileRepository,
@@ -38,7 +39,8 @@ public class InteractionService {
                               MatchRepository matchRepository,
                               BlockRepository blockRepository,
                               NotificationRepository notificationRepository,
-                              CompatibilityService compatibilityService) {
+                              CompatibilityService compatibilityService,
+                              MembershipEntitlementService entitlementService) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.likeRepository = likeRepository;
@@ -46,6 +48,7 @@ public class InteractionService {
         this.blockRepository = blockRepository;
         this.notificationRepository = notificationRepository;
         this.compatibilityService = compatibilityService;
+        this.entitlementService = entitlementService;
     }
 
     public static class InteractionResult {
@@ -75,6 +78,9 @@ public class InteractionService {
         if (blockRepository.isBlocked(currentUserId, targetUserId)) {
             throw new BadRequestException("Interaction is unavailable with this profile.");
         }
+
+        // Server-side daily like entitlement enforcement
+        entitlementService.checkAndConsumeDailyLike(currentUserId, targetUserId);
 
         Optional<Like> existingLike = likeRepository.findByUserIdAndTargetUserId(currentUserId, targetUserId);
         if (existingLike.isPresent()) {
@@ -133,6 +139,10 @@ public class InteractionService {
     public void passUser(Long currentUserId, Long targetUserId) {
         if (currentUserId.equals(targetUserId)) {
             throw new BadRequestException("Invalid operation.");
+        }
+
+        if (blockRepository.isBlocked(currentUserId, targetUserId)) {
+            throw new BadRequestException("Interaction is unavailable with this profile.");
         }
 
         User currentUser = userRepository.findById(currentUserId)

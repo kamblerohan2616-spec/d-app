@@ -14,6 +14,7 @@ import java.util.Optional;
 public interface UserPhotoRepository extends JpaRepository<UserPhoto, Long> {
     List<UserPhoto> findByUserId(Long userId);
     List<UserPhoto> findByUserIdOrderByDisplayOrderAsc(Long userId);
+    List<UserPhoto> findByUserIdIn(List<Long> userIds);
     Optional<UserPhoto> findByUserIdAndIsPrimaryTrue(Long userId);
     void deleteByUserIdAndId(Long userId, Long id);
 

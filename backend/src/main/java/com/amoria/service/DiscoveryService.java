@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -93,10 +94,13 @@ public class DiscoveryService {
             intentionFilter = currentPreference.getRelationshipIntention();
         }
 
+        int maxDistKm = (currentPreference != null && currentPreference.getMaxDistanceKm() != null)
+                ? currentPreference.getMaxDistanceKm() : 100;
+
         // 3. Query candidate profiles
         List<UserProfile> allCandidates = profileRepository.findAll();
-        List<DiscoveryProfileResponse> rankedCandidates = new ArrayList<>();
-        Instant now = Instant.now();
+        List<UserProfile> validCandidates = new ArrayList<>();
+        List<Long> validUserIds = new ArrayList<>();
 
         for (UserProfile candidateProfile : allCandidates) {
             User candidateUser = candidateProfile.getUser();
@@ -104,36 +108,72 @@ public class DiscoveryService {
                 continue;
             }
 
-            // Exclude banned or suspended users strictly
-            if (candidateUser.getStatus() == UserStatus.BANNED || candidateUser.getStatus() == UserStatus.SUSPENDED) {
+            // Strictly require ACTIVE status AND identity verified (unverified, banned, or suspended users are excluded)
+            if (candidateUser.getStatus() != UserStatus.ACTIVE || !candidateUser.isVerified()) {
                 continue;
             }
 
-            // Must be ACTIVE or PENDING_VERIFICATION
-            if (candidateUser.getStatus() != UserStatus.ACTIVE && candidateUser.getStatus() != UserStatus.PENDING_VERIFICATION) {
-                continue;
-            }
-
-            // Gender filter
+            // Gender hard filter
             if (targetGender != null && targetGender != Gender.OTHER && candidateProfile.getGender() != targetGender) {
                 continue;
             }
 
-            // Age filter
+            // Age hard filter
             Integer age = candidateProfile.getAge();
             if (age != null && (age < filterMinAge || age > filterMaxAge)) {
                 continue;
             }
 
-            // 4. Calculate real 5-pillar compatibility
-            CompatibilityService.CompatibilityResult result = compatibilityService.calculateCompatibility(currentProfile, candidateProfile);
-
-            // Active boost consideration: Boosted profiles get +5 prominence score bonus without destroying organic compatibility
-            boolean isBoosted = profileBoostRepository.hasActiveBoost(candidateUser.getId(), now);
-            int finalScore = result.getScore();
-            if (isBoosted) {
-                finalScore = Math.min(100, finalScore + 5);
+            // Relationship Intention hard filter
+            if (intentionFilter != null && candidateProfile.getRelationshipIntention() != null
+                    && candidateProfile.getRelationshipIntention() != intentionFilter) {
+                continue;
             }
+
+            // Hard Dealbreaker check
+            if (isDealbreakerViolated(currentPreference, candidateProfile)) {
+                continue;
+            }
+
+            // Distance hard filter (when coordinates exist on both profiles)
+            if (CompatibilityService.isValidCoordinate(currentProfile != null ? currentProfile.getLatitude() : null, currentProfile != null ? currentProfile.getLongitude() : null)
+                    && CompatibilityService.isValidCoordinate(candidateProfile.getLatitude(), candidateProfile.getLongitude())) {
+                double dist = CompatibilityService.calculateHaversineDistanceKm(
+                        currentProfile.getLatitude(), currentProfile.getLongitude(),
+                        candidateProfile.getLatitude(), candidateProfile.getLongitude());
+                if (dist > maxDistKm) {
+                    continue; // Exceeds user's configured maximum distance
+                }
+            }
+
+            validCandidates.add(candidateProfile);
+            validUserIds.add(candidateUser.getId());
+        }
+
+        // 4. Batch fetch photos to eliminate N+1 queries
+        java.util.Map<Long, List<UserPhoto>> photosByUser = new java.util.HashMap<>();
+        if (!validUserIds.isEmpty()) {
+            List<UserPhoto> allCandidatePhotos = photoRepository.findByUserIdIn(validUserIds);
+            for (UserPhoto p : allCandidatePhotos) {
+                if (p.getUser() != null) {
+                    photosByUser.computeIfAbsent(p.getUser().getId(), k -> new ArrayList<>()).add(p);
+                }
+            }
+        }
+
+        List<DiscoveryProfileResponse> rankedCandidates = new ArrayList<>();
+        Instant now = Instant.now();
+
+        for (UserProfile candidateProfile : validCandidates) {
+            User candidateUser = candidateProfile.getUser();
+
+            // Calculate organic 5-pillar compatibility
+            CompatibilityService.CompatibilityResult result = compatibilityService.calculateCompatibility(currentProfile, candidateProfile);
+            int organicScore = result.getScore();
+
+            // Prominence boost: boosts influence ranking score only, NOT the organic compatibility score
+            boolean isBoosted = profileBoostRepository.hasActiveBoost(candidateUser.getId(), now);
+            double rankingScore = (double) organicScore + (isBoosted ? 15.0 : 0.0);
 
             DiscoveryProfileResponse item = new DiscoveryProfileResponse();
             item.setId(candidateUser.getId());
@@ -150,16 +190,21 @@ public class DiscoveryService {
             item.setFamilyPlans(candidateProfile.getFamilyPlans());
             item.setLifestyle(candidateProfile.getLifestyle());
             item.setInterests(candidateProfile.getInterests());
-            List<UserPhoto> candPhotos = photoRepository.findByUserIdOrderByDisplayOrderAsc(candidateUser.getId());
+            item.setVerified(candidateUser.isVerified());
+            item.setCompatibilityScore(organicScore);
+            item.setDiscoveryRankingScore(rankingScore);
+            item.setDistanceKm(result.getDistanceKm());
+            item.setWhyConnect(result.getWhyConnect());
+
+            List<UserPhoto> candPhotos = photosByUser.getOrDefault(candidateUser.getId(), Collections.emptyList());
+            candPhotos.sort(Comparator.comparingInt(UserPhoto::getDisplayOrder));
+
             String primaryUrl = candPhotos.stream()
                     .filter(p -> Boolean.TRUE.equals(p.getIsPrimary()) && !p.isPrivate())
                     .map(UserPhoto::getPhotoUrl)
                     .findFirst()
                     .orElse(candPhotos.isEmpty() ? candidateProfile.getPrimaryPhotoUrl() : candPhotos.get(0).getPhotoUrl());
             item.setPrimaryPhotoUrl(primaryUrl);
-            item.setVerified(candidateUser.isVerified());
-            item.setCompatibilityScore(finalScore);
-            item.setWhyConnect(result.getWhyConnect());
 
             // Only expose public and approved photos in discovery (Photo Shield)
             List<String> photoUrls = candPhotos.stream()
@@ -174,9 +219,54 @@ public class DiscoveryService {
             rankedCandidates.add(item);
         }
 
-        // 5. Rank by compatibility score descending
-        rankedCandidates.sort(Comparator.comparingInt(DiscoveryProfileResponse::getCompatibilityScore).reversed());
+        // 5. Rank by discovery ranking score descending
+        rankedCandidates.sort(Comparator.comparingDouble(DiscoveryProfileResponse::getDiscoveryRankingScore).reversed());
 
         return rankedCandidates;
+    }
+
+    private boolean isDealbreakerViolated(UserPreference preference, UserProfile candidate) {
+        if (preference == null || preference.getDealbreakers() == null || preference.getDealbreakers().trim().isEmpty()) {
+            return false;
+        }
+
+        String dealbreakersLower = preference.getDealbreakers().toLowerCase();
+
+        // 1. Smoking dealbreaker
+        if ((dealbreakersLower.contains("smoking") || dealbreakersLower.contains("no_smoking") || dealbreakersLower.contains("non_smoker"))
+                && candidate.getLifestyleSmoking() != null) {
+            String smoking = candidate.getLifestyleSmoking().toUpperCase();
+            if (!smoking.equals("NEVER") && !smoking.equals("NO")) {
+                return true; // Candidate smokes, violating dealbreaker
+            }
+        }
+
+        // 2. Heavy drinking dealbreaker
+        if ((dealbreakersLower.contains("drinking") || dealbreakersLower.contains("no_drinking") || dealbreakersLower.contains("sober"))
+                && candidate.getLifestyleDrinking() != null) {
+            String drinking = candidate.getLifestyleDrinking().toUpperCase();
+            if (drinking.contains("HEAVY") || drinking.contains("FREQUENTLY") || drinking.contains("DAILY")) {
+                return true; // Candidate drinks heavily, violating dealbreaker
+            }
+        }
+
+        // 3. Family plans / children dealbreaker
+        if (dealbreakersLower.contains("no_children") || dealbreakersLower.contains("does_not_want_children")) {
+            if (candidate.getFamilyPlans() != null) {
+                String plans = candidate.getFamilyPlans().toUpperCase();
+                if (plans.contains("WANTS") || plans.contains("DEFINITELY") || plans.contains("HAVE_AND_WANT_MORE")) {
+                    return true;
+                }
+            }
+        } else if (dealbreakersLower.contains("wants_children") || dealbreakersLower.contains("must_want_children")) {
+            if (candidate.getFamilyPlans() != null) {
+                String plans = candidate.getFamilyPlans().toUpperCase();
+                if (plans.contains("NEVER") || plans.contains("DOES_NOT_WANT") || plans.contains("NO_CHILDREN")) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

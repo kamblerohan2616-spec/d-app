@@ -30,6 +30,9 @@ public class MembershipService {
     private final PaymentRepository paymentRepository;
     private final PaymentService paymentService;
 
+    @org.springframework.beans.factory.annotation.Value("${app.payment.currency:INR}")
+    private String paymentCurrency = "INR";
+
     public MembershipService(SubscriptionPlanRepository planRepository,
                              SubscriptionRepository subscriptionRepository,
                              UserRepository userRepository,
@@ -109,7 +112,8 @@ public class MembershipService {
         Subscription saved = subscriptionRepository.save(subscription);
 
         // Create PENDING payment record. Never fabricate SUCCESS or fake transaction IDs.
-        paymentService.createPendingPayment(user, saved, price, "USD", "MANUAL_CONCIERGE_VERIFICATION", null);
+        String currency = (paymentCurrency != null && !paymentCurrency.isBlank()) ? paymentCurrency : "INR";
+        paymentService.createPendingPayment(user, saved, price, currency, "MANUAL_CONCIERGE_VERIFICATION", null);
 
         return mapToSubscriptionResponse(saved);
     }

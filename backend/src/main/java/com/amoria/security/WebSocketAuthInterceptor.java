@@ -34,13 +34,16 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
     private final MatchRepository matchRepository;
+    private final com.amoria.repository.BlockRepository blockRepository;
 
     public WebSocketAuthInterceptor(JwtService jwtService,
                                     CustomUserDetailsService userDetailsService,
-                                    MatchRepository matchRepository) {
+                                    MatchRepository matchRepository,
+                                    com.amoria.repository.BlockRepository blockRepository) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
         this.matchRepository = matchRepository;
+        this.blockRepository = blockRepository;
     }
 
     @Override
@@ -146,6 +149,11 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
             if (!match.getUser1().getId().equals(userId) && !match.getUser2().getId().equals(userId)) {
                 log.warn("STOMP {} unauthorized attempt by user ID {} for match {}", command, userId, finalMatchId);
                 throw new AccessDeniedException("Unauthorized: You do not belong to match " + finalMatchId);
+            }
+
+            if (blockRepository != null && blockRepository.isBlocked(match.getUser1().getId(), match.getUser2().getId())) {
+                log.warn("STOMP {} rejected for match {}: Communication is blocked between participants", command, finalMatchId);
+                throw new AccessDeniedException("Communication is blocked with this user.");
             }
         }
     }

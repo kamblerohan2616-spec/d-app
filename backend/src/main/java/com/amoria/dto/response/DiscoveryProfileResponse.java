@@ -34,8 +34,16 @@ public class DiscoveryProfileResponse {
     private List<String> photos = new ArrayList<>();
     private boolean verified;
     private boolean photoShieldActive;
+    private Integer distanceKm;
+    private double discoveryRankingScore;
 
     public DiscoveryProfileResponse() {}
+
+    public Integer getDistanceKm() { return distanceKm; }
+    public void setDistanceKm(Integer distanceKm) { this.distanceKm = distanceKm; }
+
+    public double getDiscoveryRankingScore() { return discoveryRankingScore; }
+    public void setDiscoveryRankingScore(double discoveryRankingScore) { this.discoveryRankingScore = discoveryRankingScore; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

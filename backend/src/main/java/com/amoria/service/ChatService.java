@@ -32,17 +32,20 @@ public class ChatService {
     private final UserRepository userRepository;
     private final BlockRepository blockRepository;
     private final NotificationRepository notificationRepository;
+    private final MembershipEntitlementService entitlementService;
 
     public ChatService(MatchRepository matchRepository,
                        MessageRepository messageRepository,
                        UserRepository userRepository,
                        BlockRepository blockRepository,
-                       NotificationRepository notificationRepository) {
+                       NotificationRepository notificationRepository,
+                       MembershipEntitlementService entitlementService) {
         this.matchRepository = matchRepository;
         this.messageRepository = messageRepository;
         this.userRepository = userRepository;
         this.blockRepository = blockRepository;
         this.notificationRepository = notificationRepository;
+        this.entitlementService = entitlementService;
     }
 
     @Transactional(readOnly = true)
@@ -63,6 +66,13 @@ public class ChatService {
 
     @Transactional
     public MessageResponse sendMessage(Long senderId, Long matchId, SendMessageRequest request) {
+        if (request == null || request.getContent() == null || request.getContent().trim().isEmpty()) {
+            throw new com.amoria.exception.BadRequestException("Message content cannot be blank.");
+        }
+        if (request.getContent().length() > 2000) {
+            throw new com.amoria.exception.BadRequestException("Message content exceeds 2000 characters limit.");
+        }
+
         Match match = verifyMatchAccess(senderId, matchId);
 
         User otherUser = match.getUser1().getId().equals(senderId) ? match.getUser2() : match.getUser1();
@@ -76,7 +86,7 @@ public class ChatService {
 
         MessageType msgType = request.getMessageType() != null ? request.getMessageType() : MessageType.TEXT;
 
-        Message message = new Message(match, sender, request.getContent(), msgType);
+        Message message = new Message(match, sender, request.getContent().trim(), msgType);
         if (request.getAttachmentUrl() != null) {
             message.setAttachmentUrl(request.getAttachmentUrl());
         }
@@ -123,16 +133,21 @@ public class ChatService {
     }
 
     private MessageResponse mapToMessageResponse(Message msg, Long currentUserId) {
+        boolean isMe = msg.getSender().getId().equals(currentUserId);
+
         MessageResponse res = new MessageResponse();
         res.setId(msg.getId());
         res.setMatchId(msg.getMatch().getId());
         res.setSenderId(msg.getSender().getId());
         res.setSenderName(msg.getSender().getFullName());
-        res.setMe(msg.getSender().getId().equals(currentUserId));
+        res.setMe(isMe);
         res.setContent(msg.getContent());
         res.setMessageType(msg.getMessageType());
         res.setAttachmentUrl(msg.getAttachmentUrl());
-        res.setRead(msg.isRead());
+
+        // Read receipt entitlement: sender can only see read status if their plan includes read receipts
+        boolean canSeeReadStatus = !isMe || (entitlementService != null && entitlementService.hasReadReceipts(currentUserId));
+        res.setRead(canSeeReadStatus ? msg.isRead() : false);
         res.setTimestamp(msg.getCreatedAt());
 
         DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("hh:mm a");

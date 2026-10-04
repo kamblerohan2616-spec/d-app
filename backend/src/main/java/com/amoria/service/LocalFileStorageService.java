@@ -74,6 +74,17 @@ public class LocalFileStorageService implements FileStorageService {
             throw new BadRequestException("MIME type not recognized as a valid image.");
         }
 
+        // Verify magic bytes (file signature)
+        try (InputStream is = file.getInputStream()) {
+            byte[] header = new byte[12];
+            int read = is.read(header);
+            if (read < 4 || !isValidImageSignature(header, extension)) {
+                throw new BadRequestException("Uploaded file signature does not match expected image format.");
+            }
+        } catch (IOException e) {
+            throw new BadRequestException("Failed to inspect uploaded file signature: " + e.getMessage());
+        }
+
         // Verify image integrity and header data (prevents disguised executables)
         try (InputStream inputStream = file.getInputStream()) {
             BufferedImage image = ImageIO.read(inputStream);
@@ -138,5 +149,23 @@ public class LocalFileStorageService implements FileStorageService {
     public boolean photoExists(String fileName) {
         Path filePath = this.storageLocation.resolve(fileName).normalize();
         return Files.exists(filePath);
+    }
+
+    private boolean isValidImageSignature(byte[] header, String extension) {
+        if (header == null || header.length < 4) return false;
+        // JPEG: FF D8 FF
+        if (extension.equals("jpg") || extension.equals("jpeg")) {
+            return (header[0] & 0xFF) == 0xFF && (header[1] & 0xFF) == 0xD8 && (header[2] & 0xFF) == 0xFF;
+        }
+        // PNG: 89 50 4E 47
+        if (extension.equals("png")) {
+            return (header[0] & 0xFF) == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47;
+        }
+        // WEBP: RIFF .... WEBP
+        if (extension.equals("webp")) {
+            return header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F'
+                    && header.length >= 12 && header[8] == 'W' && header[9] == 'E' && header[10] == 'B' && header[11] == 'P';
+        }
+        return false;
     }
 }

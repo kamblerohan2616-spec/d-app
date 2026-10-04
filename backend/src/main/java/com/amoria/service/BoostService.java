@@ -4,6 +4,8 @@ import com.amoria.dto.request.BoostRequest;
 import com.amoria.dto.response.BoostResponse;
 import com.amoria.entity.ProfileBoost;
 import com.amoria.entity.User;
+import com.amoria.exception.BadRequestException;
+import com.amoria.exception.ForbiddenException;
 import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.repository.ProfileBoostRepository;
 import com.amoria.repository.UserRepository;
@@ -12,17 +14,24 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 public class BoostService {
 
+    private static final Set<String> ALLOWED_BOOST_TYPES = Set.of("STANDARD", "SUPER_BOOST", "SPOTLIGHT");
+
     private final ProfileBoostRepository boostRepository;
     private final UserRepository userRepository;
+    private final MembershipEntitlementService entitlementService;
 
-    public BoostService(ProfileBoostRepository boostRepository, UserRepository userRepository) {
+    public BoostService(ProfileBoostRepository boostRepository,
+                        UserRepository userRepository,
+                        MembershipEntitlementService entitlementService) {
         this.boostRepository = boostRepository;
         this.userRepository = userRepository;
+        this.entitlementService = entitlementService;
     }
 
     @Transactional
@@ -30,10 +39,41 @@ public class BoostService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        int hours = request.getDurationHours() > 0 ? request.getDurationHours() : 24;
-        String type = request.getBoostType() != null ? request.getBoostType() : "STANDARD";
+        if (!user.isVerified()) {
+            throw new ForbiddenException("Identity verification is required before activating profile visibility boosts.");
+        }
 
-        ProfileBoost boost = new ProfileBoost(user, type, hours);
+        String rawType = request.getBoostType() != null ? request.getBoostType().trim().toUpperCase() : "STANDARD";
+        if (!ALLOWED_BOOST_TYPES.contains(rawType)) {
+            throw new BadRequestException("Invalid boost type. Allowed types: " + ALLOWED_BOOST_TYPES);
+        }
+
+        // Prevent concurrent boost stacking / abuse
+        if (boostRepository.hasActiveBoost(userId, Instant.now())) {
+            throw new BadRequestException("An active profile boost is already running for your profile.");
+        }
+
+        // Server-side entitlement validation (requires Premium, Elite, or purchased entitlement)
+        if (!entitlementService.canApplyBoost(userId, rawType)) {
+            throw new ForbiddenException("Profile boosts require an active Amoria Premium or Elite membership.");
+        }
+
+        // Server enforces duration strictly based on boost type (prevents arbitrary client manipulation)
+        int hours;
+        switch (rawType) {
+            case "SUPER_BOOST":
+                hours = 48;
+                break;
+            case "SPOTLIGHT":
+                hours = 72;
+                break;
+            case "STANDARD":
+            default:
+                hours = 24;
+                break;
+        }
+
+        ProfileBoost boost = new ProfileBoost(user, rawType, hours);
         ProfileBoost saved = boostRepository.save(boost);
 
         return mapToBoostResponse(saved);

@@ -16,10 +16,16 @@ public class CompatibilityService {
     public static class CompatibilityResult {
         private final int score;
         private final List<String> whyConnect;
+        private final Integer distanceKm;
 
         public CompatibilityResult(int score, List<String> whyConnect) {
+            this(score, whyConnect, null);
+        }
+
+        public CompatibilityResult(int score, List<String> whyConnect, Integer distanceKm) {
             this.score = score;
             this.whyConnect = whyConnect;
+            this.distanceKm = distanceKm;
         }
 
         public int getScore() {
@@ -29,11 +35,32 @@ public class CompatibilityService {
         public List<String> getWhyConnect() {
             return whyConnect;
         }
+
+        public Integer getDistanceKm() {
+            return distanceKm;
+        }
+    }
+
+    public static double calculateHaversineDistanceKm(double lat1, double lon1, double lat2, double lon2) {
+        final int R = 6371; // Earth radius in km
+        double latDistance = Math.toRadians(lat2 - lat1);
+        double lonDistance = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(latDistance / 2) * Math.sin(latDistance / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(lonDistance / 2) * Math.sin(lonDistance / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    public static boolean isValidCoordinate(Double lat, Double lon) {
+        return lat != null && lon != null
+                && lat >= -90.0 && lat <= 90.0
+                && lon >= -180.0 && lon <= 180.0;
     }
 
     public CompatibilityResult calculateCompatibility(UserProfile userA, UserProfile userB) {
         if (userA == null || userB == null) {
-            return new CompatibilityResult(50, Collections.singletonList("New intentional connection"));
+            return new CompatibilityResult(50, Collections.singletonList("New intentional connection"), null);
         }
 
         double score = 0.0;
@@ -56,17 +83,42 @@ public class CompatibilityService {
         score += interestsScore;
 
         // 5. Pillar 5: Geographic Proximity (10%)
-        double locationScore = calculateLocationScore(userA, userB, reasons);
+        Integer distanceKm = null;
+        double locationScore;
+        if (isValidCoordinate(userA.getLatitude(), userA.getLongitude()) && isValidCoordinate(userB.getLatitude(), userB.getLongitude())) {
+            double dist = calculateHaversineDistanceKm(
+                    userA.getLatitude(), userA.getLongitude(),
+                    userB.getLatitude(), userB.getLongitude()
+            );
+            distanceKm = (int) Math.round(dist);
+
+            if (dist <= 10.0) {
+                locationScore = 10.0;
+                reasons.add("Local Proximity: Living within " + Math.max(1, distanceKm) + " km of each other");
+            } else if (dist <= 25.0) {
+                locationScore = 8.5;
+                reasons.add("Nearby Connection: Living within " + distanceKm + " km");
+            } else if (dist <= 50.0) {
+                locationScore = 7.0;
+                reasons.add("Metro Area: Within " + distanceKm + " km");
+            } else if (dist <= 100.0) {
+                locationScore = 5.0;
+            } else {
+                locationScore = 2.0;
+            }
+        } else {
+            locationScore = calculateLocationScore(userA, userB, reasons);
+        }
         score += locationScore;
 
         int finalScore = (int) Math.round(Math.min(100.0, Math.max(20.0, score)));
 
         if (reasons.isEmpty()) {
-            reasons.add("Shared commitment to mindful dating and honest communication");
+            reasons.add("Shared commitment to mindful dating and intentional partnership");
             reasons.add("Complementary life stages and mutual goals");
         }
 
-        return new CompatibilityResult(finalScore, reasons);
+        return new CompatibilityResult(finalScore, reasons, distanceKm);
     }
 
     private double calculateIntentionScore(RelationshipIntention a, RelationshipIntention b, List<String> reasons) {
@@ -127,7 +179,6 @@ public class CompatibilityService {
             return 12.0;
         }
 
-        // Check lifestyle compatibility
         Set<String> lifeA = parseCsv(a.getLifestyle());
         Set<String> lifeB = parseCsv(b.getLifestyle());
 

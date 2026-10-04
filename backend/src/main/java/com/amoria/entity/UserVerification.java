@@ -25,6 +25,12 @@ public class UserVerification {
     @Column(name = "selfie_liveness_score")
     private Double selfieLivenessScore;
 
+    @Column(name = "provider_name", length = 50)
+    private String providerName = "MANUAL";
+
+    @Column(name = "provider_reference", length = 150)
+    private String providerReference;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "review_status", length = 30)
     private VerificationStatus reviewStatus = VerificationStatus.PENDING;
@@ -43,6 +49,13 @@ public class UserVerification {
 
     public UserVerification() {}
 
+    public UserVerification(User user, String verificationType, String documentUrl) {
+        this.user = user;
+        this.idType = verificationType != null ? verificationType : "PASSPORT";
+        this.idHash = documentUrl != null ? documentUrl : "DOC_REF_" + System.currentTimeMillis();
+        this.reviewStatus = VerificationStatus.PENDING;
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -58,12 +71,11 @@ public class UserVerification {
     public Double getSelfieLivenessScore() { return selfieLivenessScore; }
     public void setSelfieLivenessScore(Double selfieLivenessScore) { this.selfieLivenessScore = selfieLivenessScore; }
 
-    public UserVerification(User user, String verificationType, String documentUrl) {
-        this.user = user;
-        this.idType = verificationType != null ? verificationType : "PASSPORT";
-        this.idHash = documentUrl != null ? documentUrl : "DOC_REF_" + System.currentTimeMillis();
-        this.reviewStatus = VerificationStatus.PENDING;
-    }
+    public String getProviderName() { return providerName; }
+    public void setProviderName(String providerName) { this.providerName = providerName; }
+
+    public String getProviderReference() { return providerReference; }
+    public void setProviderReference(String providerReference) { this.providerReference = providerReference; }
 
     public VerificationStatus getStatus() { return reviewStatus; }
     public void setStatus(VerificationStatus status) { this.reviewStatus = status; }

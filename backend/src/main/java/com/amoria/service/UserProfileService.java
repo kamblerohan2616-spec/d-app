@@ -9,8 +9,11 @@ import com.amoria.entity.UserPreference;
 import com.amoria.entity.UserProfile;
 import com.amoria.entity.enums.Gender;
 import com.amoria.entity.enums.RelationshipIntention;
+import com.amoria.entity.enums.UserStatus;
+import com.amoria.exception.BadRequestException;
 import com.amoria.exception.ForbiddenException;
 import com.amoria.exception.ResourceNotFoundException;
+import com.amoria.repository.BlockRepository;
 import com.amoria.repository.MatchRepository;
 import com.amoria.repository.UserPhotoRepository;
 import com.amoria.repository.UserPreferenceRepository;
@@ -32,38 +35,75 @@ public class UserProfileService {
     private final UserPreferenceRepository preferenceRepository;
     private final UserPhotoRepository photoRepository;
     private final MatchRepository matchRepository;
+    private final BlockRepository blockRepository;
     private final FileStorageService fileStorageService;
     private final AuthService authService;
+    private final MembershipEntitlementService entitlementService;
 
     public UserProfileService(UserRepository userRepository,
                               UserProfileRepository profileRepository,
                               UserPreferenceRepository preferenceRepository,
                               UserPhotoRepository photoRepository,
                               MatchRepository matchRepository,
+                              BlockRepository blockRepository,
                               FileStorageService fileStorageService,
-                              AuthService authService) {
+                              AuthService authService,
+                              MembershipEntitlementService entitlementService) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.preferenceRepository = preferenceRepository;
         this.photoRepository = photoRepository;
         this.matchRepository = matchRepository;
+        this.blockRepository = blockRepository;
         this.fileStorageService = fileStorageService;
         this.authService = authService;
+        this.entitlementService = entitlementService;
+    }
+
+    public static class PhotoViewResult {
+        private final Resource resource;
+        private final boolean isPrivate;
+
+        public PhotoViewResult(Resource resource, boolean isPrivate) {
+            this.resource = resource;
+            this.isPrivate = isPrivate;
+        }
+
+        public Resource getResource() { return resource; }
+        public boolean isPrivate() { return isPrivate; }
     }
 
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(Long viewerId, Long targetUserId) {
+        // Enforce bidirectional block privacy
+        if (viewerId != null && !viewerId.equals(targetUserId) && blockRepository != null && blockRepository.isBlocked(viewerId, targetUserId)) {
+            throw new ResourceNotFoundException("Profile not available.");
+        }
+
         User user = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + targetUserId));
+
+        // Unrelated users cannot inspect suspended or banned dossiers
+        if (viewerId != null && !viewerId.equals(targetUserId)
+                && (user.getStatus() == UserStatus.BANNED || user.getStatus() == UserStatus.SUSPENDED)) {
+            throw new ResourceNotFoundException("Profile not available.");
+        }
+
         UserProfile profile = profileRepository.findByUserId(targetUserId).orElse(null);
         UserPreference preference = preferenceRepository.findByUserId(targetUserId).orElse(null);
 
         UserProfileResponse res = authService.mapToUserProfileResponse(user, profile, preference);
 
-        // Photo Shield filtering: if viewer is NOT the owner and NOT an active mutual match, remove private photos
         boolean isOwner = viewerId != null && viewerId.equals(targetUserId);
         boolean isMatched = viewerId != null && matchRepository.findActiveMatchBetweenUsers(viewerId, targetUserId).isPresent();
 
+        // Data Privacy: Never expose private contact and sensitive identity details to other users
+        if (!isOwner) {
+            res.setEmail(null);
+            res.setDateOfBirth(null);
+        }
+
+        // Photo Shield filtering: if viewer is NOT the owner and NOT an active mutual match, remove private photos
         if (!isOwner && !isMatched && res.getPhotos() != null) {
             res.setPhotos(res.getPhotos().stream().filter(p -> !p.isPrivate()).toList());
         }
@@ -78,8 +118,17 @@ public class UserProfileService {
 
         if (request.getFullName() != null && !request.getFullName().trim().isEmpty()) {
             user.setFullName(request.getFullName().trim());
-            userRepository.save(user);
         }
+
+        if (request.getPhotoShieldEnabled() != null) {
+            if (Boolean.TRUE.equals(request.getPhotoShieldEnabled())) {
+                if (entitlementService != null && !entitlementService.hasPhotoShield(userId)) {
+                    throw new ForbiddenException("Photo Shield is an exclusive feature for Amoria Plus/Premium members. Please upgrade your plan to enable Photo Shield.");
+                }
+            }
+            user.setPhotoShieldEnabled(request.getPhotoShieldEnabled());
+        }
+        userRepository.save(user);
 
         UserProfile profile = profileRepository.findByUserId(userId)
                 .orElseGet(() -> profileRepository.save(new UserProfile(user)));
@@ -125,16 +174,20 @@ public class UserProfileService {
         if (request.getPreferredFamilyPlans() != null) preference.setPreferredFamilyPlans(request.getPreferredFamilyPlans());
         if (request.getDealbreakers() != null) preference.setDealbreakers(request.getDealbreakers());
 
-        if (request.getPreferredGender() != null) {
+        if (request.getPreferredGender() != null && !request.getPreferredGender().isBlank()) {
             try {
                 preference.setPreferredGender(Gender.valueOf(request.getPreferredGender().toUpperCase()));
-            } catch (Exception ignored) {}
+            } catch (IllegalArgumentException e) {
+                throw new BadRequestException("Invalid preferred gender: " + request.getPreferredGender());
+            }
         }
 
-        if (request.getRelationshipIntention() != null) {
+        if (request.getRelationshipIntention() != null && !request.getRelationshipIntention().isBlank()) {
             try {
                 preference.setRelationshipIntention(RelationshipIntention.valueOf(request.getRelationshipIntention().toUpperCase()));
-            } catch (Exception ignored) {}
+            } catch (IllegalArgumentException e) {
+                throw new BadRequestException("Invalid relationship intention: " + request.getRelationshipIntention());
+            }
         }
 
         UserPreference savedPreference = preferenceRepository.save(preference);
@@ -224,25 +277,40 @@ public class UserProfileService {
     }
 
     @Transactional(readOnly = true)
-    public Resource getPhotoResourceForViewing(Long callerUserId, String fileName) {
-        Optional<UserPhoto> photoOpt = photoRepository.findByFileName(fileName);
+    public PhotoViewResult getPhotoForViewing(Long callerUserId, String fileName) {
+        UserPhoto photo = photoRepository.findByFileName(fileName)
+                .orElseThrow(() -> new ResourceNotFoundException("Photo not found: " + fileName));
 
-        if (photoOpt.isPresent()) {
-            UserPhoto photo = photoOpt.get();
-            if (photo.isPrivate()) {
-                if (callerUserId == null) {
-                    throw new ForbiddenException("Authentication required to view this private photo");
-                }
-                boolean isOwner = photo.getUser() != null && photo.getUser().getId().equals(callerUserId);
-                boolean isMatched = photo.getUser() != null && matchRepository.findActiveMatchBetweenUsers(callerUserId, photo.getUser().getId()).isPresent();
+        boolean isPrivate = photo.isPrivate();
 
-                if (!isOwner && !isMatched) {
-                    throw new ForbiddenException("Private Photo Shield Active: Only approved mutual matches may view this photo.");
-                }
+        if (isPrivate) {
+            if (callerUserId == null) {
+                throw new ForbiddenException("Authentication required to view this private photo");
+            }
+            Long ownerId = photo.getUser() != null ? photo.getUser().getId() : null;
+            if (ownerId == null) {
+                throw new ResourceNotFoundException("Photo owner not found.");
+            }
+
+            if (blockRepository != null && blockRepository.isBlocked(callerUserId, ownerId)) {
+                throw new ForbiddenException("Photo is unavailable.");
+            }
+
+            boolean isOwner = ownerId.equals(callerUserId);
+            boolean isMatched = matchRepository.findActiveMatchBetweenUsers(callerUserId, ownerId).isPresent();
+
+            if (!isOwner && !isMatched) {
+                throw new ForbiddenException("Private Photo Shield Active: Only approved mutual matches may view this photo.");
             }
         }
 
-        return fileStorageService.loadPhotoAsResource(fileName);
+        Resource resource = fileStorageService.loadPhotoAsResource(fileName);
+        return new PhotoViewResult(resource, isPrivate);
+    }
+
+    @Transactional(readOnly = true)
+    public Resource getPhotoResourceForViewing(Long callerUserId, String fileName) {
+        return getPhotoForViewing(callerUserId, fileName).getResource();
     }
 
     private int calculateCompletion(UserProfile profile, User user) {

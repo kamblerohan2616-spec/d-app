@@ -6,6 +6,7 @@ import com.amoria.dto.response.ApiResponse;
 import com.amoria.dto.response.ReportResponse;
 import com.amoria.dto.response.UserProfileResponse;
 import com.amoria.dto.response.VerificationQueueResponse;
+import com.amoria.entity.AuditLog;
 import com.amoria.entity.enums.ReportStatus;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.entity.enums.VerificationStatus;
@@ -16,6 +17,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -47,6 +49,12 @@ public class AdminController {
         this.paymentService = paymentService;
     }
 
+    private Pageable safePage(int page, int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, size), 100);
+        return PageRequest.of(safePage, safeSize);
+    }
+
     @GetMapping("/dashboard")
     @Operation(summary = "Get aggregated real-time platform metrics and KPIs")
     public ResponseEntity<ApiResponse<AdminDashboardResponse>> getDashboardStats() {
@@ -60,7 +68,7 @@ public class AdminController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Page<UserProfileResponse> users = adminService.getUsers(PageRequest.of(page, size));
+        Page<UserProfileResponse> users = adminService.getUsers(safePage(page, size));
         return ResponseEntity.ok(ApiResponse.success(users));
     }
 
@@ -94,7 +102,7 @@ public class AdminController {
         if (status != null && !status.trim().isEmpty()) {
             try { vStatus = VerificationStatus.valueOf(status.toUpperCase()); } catch (Exception ignored) {}
         }
-        List<VerificationQueueResponse> list = adminService.getVerificationQueue(vStatus, PageRequest.of(page, size));
+        List<VerificationQueueResponse> list = adminService.getVerificationQueue(vStatus, safePage(page, size));
         return ResponseEntity.ok(ApiResponse.success(list));
     }
 
@@ -131,7 +139,7 @@ public class AdminController {
         if (status != null && !status.trim().isEmpty()) {
             try { rStatus = ReportStatus.valueOf(status.toUpperCase()); } catch (Exception ignored) {}
         }
-        List<ReportResponse> list = adminService.getReports(rStatus, PageRequest.of(page, size));
+        List<ReportResponse> list = adminService.getReports(rStatus, safePage(page, size));
         return ResponseEntity.ok(ApiResponse.success(list));
     }
 
@@ -149,17 +157,19 @@ public class AdminController {
     }
 
     @GetMapping("/payments")
-    @Operation(summary = "Get paginated transaction records and pending concierge payment submissions")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Financial controls: Get paginated transaction records and pending concierge payment submissions")
     public ResponseEntity<ApiResponse<Page<PaymentResponse>>> getPayments(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Page<PaymentResponse> payments = paymentService.getAllPayments(PageRequest.of(page, size));
+        Page<PaymentResponse> payments = paymentService.getAllPayments(safePage(page, size));
         return ResponseEntity.ok(ApiResponse.success(payments));
     }
 
     @PutMapping("/payments/{id}/verify")
-    @Operation(summary = "Verify member payment and activate their subscription tier")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Financial controls: Verify member payment and activate their subscription tier")
     public ResponseEntity<ApiResponse<PaymentResponse>> verifyPayment(
             @AuthenticationPrincipal CustomUserDetails adminDetails,
             @PathVariable Long id,
@@ -171,7 +181,8 @@ public class AdminController {
     }
 
     @PutMapping("/payments/{id}/reject")
-    @Operation(summary = "Reject member payment and cancel pending subscription")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Financial controls: Reject member payment and cancel pending subscription")
     public ResponseEntity<ApiResponse<PaymentResponse>> rejectPayment(
             @AuthenticationPrincipal CustomUserDetails adminDetails,
             @PathVariable Long id,
@@ -180,5 +191,16 @@ public class AdminController {
         String reason = body != null && body.containsKey("reason") ? body.get("reason") : "Payment verification failed";
         PaymentResponse response = paymentService.rejectPayment(id, reason, adminDetails.getId());
         return ResponseEntity.ok(ApiResponse.success("Payment marked as failed.", response));
+    }
+
+    @GetMapping("/audit-logs")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Super Admin only: inspect security and operational audit logs")
+    public ResponseEntity<ApiResponse<Page<AuditLog>>> getAuditLogs(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        Page<AuditLog> logs = adminService.getAuditLogs(safePage(page, size));
+        return ResponseEntity.ok(ApiResponse.success(logs));
     }
 }
