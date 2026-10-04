@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './styles/tokens.css';
 import {
   Heart,
@@ -30,6 +30,10 @@ import {
   Layers,
   Palette,
   ExternalLink,
+  Shield,
+  RefreshCw,
+  LogOut,
+  UserCheck,
 } from 'lucide-react';
 
 // Core UI Components
@@ -41,67 +45,414 @@ import { Modal, BottomSheet, Toast, Tooltip, Dropdown, ConfirmationDialog } from
 import { DesktopNav, MobileBottomNav, Tabs, Sidebar, Pagination } from './components/ui/Navigation';
 import { SkeletonLoader, EmptyState, ErrorState, Avatar } from './components/ui/Feedback';
 
+// Real API Services & WebSocket
+import {
+  authApi,
+  profileApi,
+  discoveryApi,
+  matchApi,
+  chatApi,
+  safetyApi,
+  adminApi,
+} from './api';
+import wsService from './api/websocket';
+
 export default function App() {
   // Navigation & View State
   const [activeScreen, setActiveScreen] = useState('discover'); // 'landing', 'discover', 'chat', 'onboarding', 'admin', 'design-system'
   const [deviceViewport, setDeviceViewport] = useState('responsive'); // 'responsive', 'mobile', 'tablet', 'desktop'
-  
+
+  // User & Authentication State
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
+
   // Interactive UI State
   const [toastMessage, setToastMessage] = useState(null);
   const [isSpecialInterestOpen, setIsSpecialInterestOpen] = useState(false);
   const [specialNote, setSpecialNote] = useState('');
   const [isSafetyMenuOpen, setIsSafetyMenuOpen] = useState(false);
-  const [activeChatTab, setActiveChatTab] = useState('elena');
-  const [messageInput, setMessageInput] = useState('');
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      sender: 'Elena Rostova',
-      isMe: false,
-      text: 'Hello Julian! Your perspective on architectural harmony in urban living really resonated with me.',
-      time: '2:18 PM',
-    },
-    {
-      id: 2,
-      sender: 'Julian M.',
-      isMe: true,
-      text: 'Thank you Elena! I’ve always believed the spaces we build shape the way we connect with people. Are you working on any local restoration projects right now?',
-      time: '2:22 PM',
-      read: true,
-    },
-    {
-      id: 3,
-      sender: 'Elena Rostova',
-      isMe: false,
-      text: 'Yes! We just began restoring a historic timber pavilion near the Presidio. Here is a rough sketch from this morning.',
-      time: '2:25 PM',
-      attachment: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=600&q=80',
-      caption: 'The Glen Pavilion — Historic timber restoration.dwg',
-      reactions: ['❤️ 1'],
-    },
-  ]);
+  const [mutualMatchCelebration, setMutualMatchCelebration] = useState(null);
 
-  // Onboarding Wizard Step
+  // Discovery State (Backed by MySQL & Spring Boot)
+  const [candidates, setCandidates] = useState([]);
+  const [candidateIndex, setCandidateIndex] = useState(0);
+  const [isLoadingDiscovery, setIsLoadingDiscovery] = useState(true);
+  const [discoveryFilter, setDiscoveryFilter] = useState('all');
+
+  // Matches & Chat State (Backed by MySQL, Spring Data JPA & STOMP WebSocket)
+  const [matches, setMatches] = useState([]);
+  const [activeMatch, setActiveMatch] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [messageInput, setMessageInput] = useState('');
+  const messagesEndRef = useRef(null);
+
+  // Admin Console State (Real MySQL Metrics & Moderation Queue)
+  const [adminStats, setAdminStats] = useState({
+    totalUsers: 0,
+    activeUsers: 0,
+    verifiedUsers: 0,
+    pendingVerifications: 0,
+    totalMatches: 0,
+    totalMessages: 0,
+    pendingReports: 0,
+  });
+  const [verificationsQueue, setVerificationsQueue] = useState([]);
+  const [reportsQueue, setReportsQueue] = useState([]);
+  const [isLoadingAdmin, setIsLoadingAdmin] = useState(false);
+
+  // Onboarding Wizard Form State
   const [onboardingStep, setOnboardingStep] = useState(1);
+  const [onboardingData, setOnboardingData] = useState({
+    firstName: 'Julian',
+    lastName: 'Vance',
+    email: 'new.member@amoria.test',
+    password: 'AmoriaSecure2026!',
+    dateOfBirth: '1993-06-15',
+    gender: 'MALE',
+    city: 'San Francisco',
+    state: 'CA',
+    occupation: 'Senior Product Architect',
+    education: 'M.Arch, Columbia Univ.',
+    relationshipIntention: 'MARRIAGE',
+    interests: ['Modern Architecture', 'Classical Music', 'Philosophy', 'Specialty Coffee'],
+    minAge: 24,
+    maxAge: 36,
+  });
 
   const showToast = (msg, type = 'success') => {
     setToastMessage({ msg, type });
     setTimeout(() => setToastMessage(null), 3800);
   };
 
-  const handleSendMessage = () => {
-    if (!messageInput.trim()) return;
-    const newMsg = {
+  // Scroll messages to bottom on new message
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  // Initial Authentication & Data Hydration
+  useEffect(() => {
+    async function initApp() {
+      try {
+        const storedUser = localStorage.getItem('amoria_user');
+        const token = localStorage.getItem('amoria_token');
+
+        if (token && storedUser) {
+          const parsed = JSON.parse(storedUser);
+          setCurrentUser(parsed);
+          wsService.connect(token);
+          loadUserData(parsed.id);
+        } else {
+          // Auto-login with primary demo user (Julian Vance) for instantaneous out-of-the-box experience
+          await loginAsDemo('julian.vance@amoria.test', 'AmoriaDemo2026!');
+        }
+      } catch (e) {
+        console.error('Initialization error:', e);
+      }
+    }
+    initApp();
+
+    const handleExpired = () => {
+      showToast('Session refreshed or expired. Re-authenticating...', 'warning');
+      loginAsDemo('julian.vance@amoria.test', 'AmoriaDemo2026!');
+    };
+    window.addEventListener('amoria_auth_expired', handleExpired);
+    return () => window.removeEventListener('amoria_auth_expired', handleExpired);
+  }, []);
+
+  // Load User Domain Data
+  const loadUserData = async (userId) => {
+    loadDiscoveryCandidates();
+    loadMatches();
+  };
+
+  // Fetch real candidates from Spring Boot Discovery Engine
+  const loadDiscoveryCandidates = async (filterKey = discoveryFilter) => {
+    setIsLoadingDiscovery(true);
+    try {
+      const filters = {};
+      if (filterKey === 'marriage') {
+        filters.intention = 'MARRIAGE';
+      }
+      const res = await discoveryApi.getCandidates(filters);
+      if (res.success && Array.isArray(res.data)) {
+        setCandidates(res.data);
+        setCandidateIndex(0);
+      }
+    } catch (err) {
+      console.error('Error fetching discovery candidates:', err);
+    } finally {
+      setIsLoadingDiscovery(false);
+    }
+  };
+
+  // Fetch real matches from Spring Boot Match Service
+  const loadMatches = async () => {
+    try {
+      const res = await matchApi.getMatches();
+      if (res.success && Array.isArray(res.data)) {
+        setMatches(res.data);
+        if (res.data.length > 0 && !activeMatch) {
+          setActiveMatch(res.data[0]);
+          loadMessages(res.data[0].matchId);
+        }
+      }
+    } catch (err) {
+      console.error('Error fetching matches:', err);
+    }
+  };
+
+  // Fetch conversation messages
+  const loadMessages = async (matchId) => {
+    if (!matchId) return;
+    setIsLoadingMessages(true);
+    try {
+      const res = await chatApi.getMessages(matchId);
+      if (res.success && Array.isArray(res.data)) {
+        setMessages(res.data);
+      }
+    } catch (err) {
+      console.error('Error loading chat messages:', err);
+    } finally {
+      setIsLoadingMessages(false);
+    }
+  };
+
+  // Subscribe to WebSocket STOMP for active match
+  useEffect(() => {
+    if (!activeMatch?.matchId) return;
+
+    loadMessages(activeMatch.matchId);
+
+    const sub = wsService.subscribeToMatch(activeMatch.matchId, (incomingMessage) => {
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === incomingMessage.id)) return prev;
+        return [...prev, incomingMessage];
+      });
+    });
+
+    return () => {
+      if (sub) sub.unsubscribe();
+    };
+  }, [activeMatch?.matchId]);
+
+  // Load Admin Data when Admin Screen is active
+  useEffect(() => {
+    if (activeScreen === 'admin') {
+      loadAdminData();
+    }
+  }, [activeScreen]);
+
+  const loadAdminData = async () => {
+    setIsLoadingAdmin(true);
+    try {
+      const [dashRes, verifRes, reportRes] = await Promise.all([
+        adminApi.getDashboard(),
+        adminApi.getVerifications(),
+        adminApi.getReports(),
+      ]);
+
+      if (dashRes.success && dashRes.data) {
+        setAdminStats(dashRes.data);
+      }
+      if (verifRes.success && Array.isArray(verifRes.data)) {
+        setVerificationsQueue(verifRes.data);
+      }
+      if (reportRes.success && Array.isArray(reportRes.data)) {
+        setReportsQueue(reportRes.data);
+      }
+    } catch (err) {
+      console.error('Error loading admin data:', err);
+    } finally {
+      setIsLoadingAdmin(false);
+    }
+  };
+
+  // Demo Persona Switcher (Allows testing every role, match, and interaction instantly)
+  const loginAsDemo = async (email, password) => {
+    setIsAuthLoading(true);
+    try {
+      const res = await authApi.login(email, password);
+      if (res.success && res.data?.user) {
+        setCurrentUser(res.data.user);
+        wsService.disconnect();
+        wsService.connect(res.data.accessToken);
+        showToast(`Signed in as ${res.data.user.fullName || res.data.user.email}`);
+        setIsAuthModalOpen(false);
+        loadUserData(res.data.user.id);
+        if (email === 'admin@amoria.com') {
+          setActiveScreen('admin');
+        }
+      } else {
+        showToast(res.message || 'Login failed', 'danger');
+      }
+    } catch (err) {
+      showToast('Failed to authenticate with Amoria backend', 'danger');
+    } finally {
+      setIsAuthLoading(false);
+    }
+  };
+
+  // Like Candidate (Triggers Spring Boot compatibility validation and mutual match detection)
+  const handleLikeCurrent = async () => {
+    const candidate = candidates[candidateIndex];
+    if (!candidate) return;
+
+    try {
+      const res = await discoveryApi.like(candidate.id, specialNote);
+      if (res.success) {
+        if (res.data?.match) {
+          setMutualMatchCelebration({
+            candidate,
+            matchId: res.data.matchDetails?.matchId,
+          });
+          showToast(`Mutual Match with ${candidate.name}!`, 'success');
+          loadMatches();
+        } else {
+          showToast(`Intentional interest expressed in ${candidate.name}`);
+        }
+        setCandidateIndex((prev) => prev + 1);
+        setIsSpecialInterestOpen(false);
+        setSpecialNote('');
+      } else {
+        showToast(res.message || 'Error recording interest', 'warning');
+      }
+    } catch (err) {
+      showToast('Interaction failed', 'danger');
+    }
+  };
+
+  // Pass Candidate
+  const handlePassCurrent = async () => {
+    const candidate = candidates[candidateIndex];
+    if (!candidate) return;
+
+    try {
+      await discoveryApi.pass(candidate.id);
+      showToast('Passed with respect. Next recommendation queued.');
+      setCandidateIndex((prev) => prev + 1);
+    } catch (err) {
+      showToast('Pass interaction failed', 'warning');
+    }
+  };
+
+  // Block Candidate (Safety & Trust)
+  const handleBlockCurrent = async () => {
+    const candidate = candidates[candidateIndex];
+    if (!candidate) return;
+
+    try {
+      await safetyApi.blockUser(candidate.id, 'User preference');
+      showToast(`${candidate.name} has been blocked and removed.`);
+      setIsSafetyMenuOpen(false);
+      setCandidateIndex((prev) => prev + 1);
+      loadDiscoveryCandidates();
+    } catch (err) {
+      showToast('Unable to complete block action', 'danger');
+    }
+  };
+
+  // Send Message (Real REST + STOMP WebSocket)
+  const handleSendMessage = async () => {
+    if (!messageInput.trim() || !activeMatch) return;
+
+    const content = messageInput.trim();
+    setMessageInput('');
+
+    // Optimistic UI push
+    const optimisticMsg = {
       id: Date.now(),
-      sender: 'Julian M.',
-      isMe: true,
-      text: messageInput,
+      matchId: activeMatch.matchId,
+      senderName: currentUser?.fullName || 'Me',
+      content,
       time: 'Just now',
+      isMe: true,
+      me: true,
       read: false,
     };
-    setMessages((prev) => [...prev, newMsg]);
-    setMessageInput('');
-    showToast('Message sent with intentional delivery');
+    setMessages((prev) => [...prev, optimisticMsg]);
+
+    try {
+      const res = await chatApi.sendMessage(activeMatch.matchId, content);
+      if (res.success && res.data) {
+        // Broadcast over WebSocket broker
+        wsService.sendMessage(activeMatch.matchId, {
+          content,
+          senderId: currentUser?.id,
+        });
+      }
+      showToast('Message sent with intentional delivery');
+    } catch (err) {
+      showToast('Failed to send message', 'danger');
+    }
+  };
+
+  // Submit Dossier Onboarding (Creates real member in MySQL via Spring Boot)
+  const handleCompleteOnboarding = async () => {
+    try {
+      const regPayload = {
+        email: onboardingData.email,
+        password: onboardingData.password,
+        fullName: `${onboardingData.firstName} ${onboardingData.lastName}`.trim(),
+        dateOfBirth: onboardingData.dateOfBirth,
+        gender: onboardingData.gender,
+        relationshipIntention: onboardingData.relationshipIntention,
+        termsAccepted: true,
+      };
+
+      const res = await authApi.register(regPayload);
+      if (res.success && res.data?.user) {
+        setCurrentUser(res.data.user);
+        wsService.connect(res.data.accessToken);
+
+        // Update lifestyle and bio
+        await profileApi.updateMyProfile({
+          bio: 'Intentional Amoria member dedicated to deep compatibility, mindful living, and lifelong commitment.',
+          city: onboardingData.city,
+          state: onboardingData.state,
+          country: 'United States',
+          occupation: onboardingData.occupation,
+          education: onboardingData.education,
+          relationshipIntention: onboardingData.relationshipIntention,
+        });
+
+        showToast('Dossier successfully curated and verified! Welcome to Amoria.');
+        setActiveScreen('discover');
+        loadDiscoveryCandidates();
+      } else {
+        showToast(res.message || 'Registration failed', 'danger');
+      }
+    } catch (err) {
+      showToast('Failed to create Amoria account', 'danger');
+    }
+  };
+
+  // Admin Actions
+  const handleApproveVerification = async (vId, memberName) => {
+    try {
+      const res = await adminApi.approveVerification(vId);
+      if (res.success) {
+        showToast(`Approved verification for ${memberName}`);
+        loadAdminData();
+      }
+    } catch (err) {
+      showToast('Error approving verification', 'danger');
+    }
+  };
+
+  const handleRejectVerification = async (vId, memberName) => {
+    try {
+      const res = await adminApi.rejectVerification(vId, 'Requires updated biometric photo');
+      if (res.success) {
+        showToast(`Requested reselfie for ${memberName}`, 'warning');
+        loadAdminData();
+      }
+    } catch (err) {
+      showToast('Error rejecting verification', 'danger');
+    }
   };
 
   // Viewport Container Styling
@@ -119,10 +470,12 @@ export default function App() {
     }
   };
 
+  const currentCandidate = candidates[candidateIndex];
+
   return (
     <div style={{ minHeight: '100vh', backgroundColor: 'var(--color-canvas)', display: 'flex', flexDirection: 'column' }}>
       {/* ============================================================== */}
-      {/* TOP STUDIO TOOLBAR (Switch between Stitch screens & viewports) */}
+      {/* TOP STUDIO TOOLBAR (Switch screens, persona, and viewports)    */}
       {/* ============================================================== */}
       <header
         style={{
@@ -144,7 +497,7 @@ export default function App() {
             Amoria <span style={{ color: 'var(--color-primary)' }}>Studio</span>
           </span>
           <span style={{ fontSize: '11px', backgroundColor: 'rgba(212, 175, 55, 0.2)', color: '#F6E7B0', padding: '2px 8px', borderRadius: 'var(--radius-full)', border: '1px solid rgba(212, 175, 55, 0.4)', fontWeight: '600' }}>
-            Stitch High-Fidelity Foundation
+            MySQL 8 + Spring Boot 3 Connected
           </span>
         </div>
 
@@ -179,36 +532,64 @@ export default function App() {
           ))}
         </div>
 
-        {/* Viewport Breakpoint Switcher */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(255, 255, 255, 0.1)', padding: '3px', borderRadius: 'var(--radius-md)' }}>
+        {/* Persona Switcher & Viewport Toolbar */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {/* Active Account / Persona Button */}
           <button
-            onClick={() => setDeviceViewport('mobile')}
-            title="Mobile (390px)"
-            style={{ padding: '4px 8px', background: deviceViewport === 'mobile' ? 'rgba(255,255,255,0.2)' : 'none', border: 'none', color: '#FFF', borderRadius: 'var(--radius-xs)', cursor: 'pointer' }}
+            onClick={() => setIsAuthModalOpen(true)}
+            style={{
+              padding: '5px 12px',
+              borderRadius: 'var(--radius-full)',
+              backgroundColor: 'rgba(255, 255, 255, 0.15)',
+              border: '1px solid rgba(255, 255, 255, 0.25)',
+              color: '#FFFFFF',
+              fontSize: '11px',
+              fontFamily: 'var(--font-family-brand)',
+              fontWeight: '600',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer',
+            }}
           >
-            <Smartphone size={15} />
+            <User size={13} color="var(--color-accent-gold)" />
+            <span>{currentUser ? currentUser.fullName || currentUser.email : 'Switch Persona'}</span>
+            {currentUser?.roles?.includes('ROLE_ADMIN') && (
+              <span style={{ backgroundColor: 'var(--color-primary)', padding: '1px 5px', borderRadius: '4px', fontSize: '9px' }}>ADMIN</span>
+            )}
           </button>
-          <button
-            onClick={() => setDeviceViewport('tablet')}
-            title="Tablet (768px)"
-            style={{ padding: '4px 8px', background: deviceViewport === 'tablet' ? 'rgba(255,255,255,0.2)' : 'none', border: 'none', color: '#FFF', borderRadius: 'var(--radius-xs)', cursor: 'pointer' }}
-          >
-            <Tablet size={15} />
-          </button>
-          <button
-            onClick={() => setDeviceViewport('desktop')}
-            title="Desktop (1440px)"
-            style={{ padding: '4px 8px', background: deviceViewport === 'desktop' ? 'rgba(255,255,255,0.2)' : 'none', border: 'none', color: '#FFF', borderRadius: 'var(--radius-xs)', cursor: 'pointer' }}
-          >
-            <Laptop size={15} />
-          </button>
-          <button
-            onClick={() => setDeviceViewport('responsive')}
-            title="Fluid Responsive"
-            style={{ padding: '4px 8px', background: deviceViewport === 'responsive' ? 'rgba(255,255,255,0.2)' : 'none', border: 'none', color: '#FFF', borderRadius: 'var(--radius-xs)', cursor: 'pointer' }}
-          >
-            <Monitor size={15} />
-          </button>
+
+          {/* Viewport Breakpoint Switcher */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', backgroundColor: 'rgba(255, 255, 255, 0.1)', padding: '3px', borderRadius: 'var(--radius-md)' }}>
+            <button
+              onClick={() => setDeviceViewport('mobile')}
+              title="Mobile (390px)"
+              style={{ padding: '4px 8px', background: deviceViewport === 'mobile' ? 'rgba(255,255,255,0.2)' : 'none', border: 'none', color: '#FFF', borderRadius: 'var(--radius-xs)', cursor: 'pointer' }}
+            >
+              <Smartphone size={15} />
+            </button>
+            <button
+              onClick={() => setDeviceViewport('tablet')}
+              title="Tablet (768px)"
+              style={{ padding: '4px 8px', background: deviceViewport === 'tablet' ? 'rgba(255,255,255,0.2)' : 'none', border: 'none', color: '#FFF', borderRadius: 'var(--radius-xs)', cursor: 'pointer' }}
+            >
+              <Tablet size={15} />
+            </button>
+            <button
+              onClick={() => setDeviceViewport('desktop')}
+              title="Desktop (1440px)"
+              style={{ padding: '4px 8px', background: deviceViewport === 'desktop' ? 'rgba(255,255,255,0.2)' : 'none', border: 'none', color: '#FFF', borderRadius: 'var(--radius-xs)', cursor: 'pointer' }}
+            >
+              <Laptop size={15} />
+            </button>
+            <button
+              onClick={() => setDeviceViewport('responsive')}
+              title="Fluid Responsive"
+              style={{ padding: '4px 8px', background: deviceViewport === 'responsive' ? 'rgba(255,255,255,0.2)' : 'none', border: 'none', color: '#FFF', borderRadius: 'var(--radius-xs)', cursor: 'pointer' }}
+            >
+              <Monitor size={15} />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -248,78 +629,40 @@ export default function App() {
                 <h1 style={{ fontFamily: 'var(--font-family-brand)', fontSize: 'var(--font-size-display-2xl)', fontWeight: '700', lineHeight: '1.15', marginBottom: '20px' }}>
                   Find Someone Who <span style={{ color: 'var(--color-primary)' }}>Truly Gets You.</span>
                 </h1>
-                <p style={{ fontSize: '17px', color: 'var(--color-text-secondary)', lineHeight: '1.6', marginBottom: '32px', maxWidth: '520px' }}>
-                  Meaningful connections start with understanding. Amoria combines verified identity, 5-pillar psychological compatibility, and an editorial discovery experience designed for committed relationships.
+                <p style={{ fontSize: '18px', color: 'var(--color-text-secondary)', lineHeight: '1.6', marginBottom: '32px' }}>
+                  Tired of mindless swiping? Amoria provides verified daily introductions based on psychological compatibility, aligned marriage horizons, and shared values.
                 </p>
-                <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <PrimaryButton size="lg" onClick={() => setActiveScreen('onboarding')} icon={Heart}>
-                    Find Your Match
+                <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                  <PrimaryButton size="lg" onClick={() => setActiveScreen('onboarding')}>
+                    Build Your Dossier →
                   </PrimaryButton>
                   <SecondaryButton size="lg" onClick={() => setActiveScreen('discover')}>
-                    See How It Works
+                    Explore Candidate Feed
                   </SecondaryButton>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '36px', paddingTop: '24px', borderTop: '1px solid var(--color-border)' }}>
-                  <div style={{ display: 'flex' }}>
-                    {['https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&q=80', 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=80&q=80'].map((src, i) => (
-                      <img key={i} src={src} alt="member" style={{ width: '36px', height: '36px', borderRadius: '50%', border: '2px solid #FFF', marginLeft: i > 0 ? '-10px' : '0', objectFit: 'cover' }} />
-                    ))}
-                  </div>
-                  <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)', fontWeight: '500' }}>
-                    <strong>180,000+</strong> intentional daters • 84% achieve committed partnership within 12 months
-                  </span>
-                </div>
               </div>
 
-              {/* Hero Dossier Card Preview */}
-              <div>
-                <ProfileCard compact onLike={() => showToast('Connected with Elena!')} onPass={() => showToast('Passed with respect')} onSpecialInterest={() => setIsSpecialInterestOpen(true)} />
-              </div>
-            </section>
-
-            {/* The 5 Compatibility Pillars Showcase */}
-            <section style={{ backgroundColor: '#FFFFFF', padding: '64px 24px', borderTop: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }}>
-              <div style={{ maxWidth: '1240px', margin: '0 auto', textAlign: 'center' }}>
-                <span style={{ color: 'var(--color-primary)', fontFamily: 'var(--font-family-brand)', fontWeight: '700', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                  The Science of Lasting Chemistry
-                </span>
-                <h2 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '32px', fontWeight: '700', margin: '10px 0 16px 0' }}>
-                  Multi-Dimensional Compatibility
-                </h2>
-                <p style={{ color: 'var(--color-text-secondary)', maxWidth: '600px', margin: '0 auto 48px auto', fontSize: '15px' }}>
-                  Unlike superficial swipe apps, Amoria measures true alignment across 5 proven pillars of long-term relationship happiness.
-                </p>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '20px' }}>
-                  {[
-                    { title: 'Relationship Intentions', weight: '30%', desc: 'Marriage timeline, commitment readiness, family vision', icon: Heart, score: '98%' },
-                    { title: 'Core Values & Ethics', weight: '25%', desc: 'Financial philosophies, integrity, spiritual grounding', icon: Sparkles, score: '95%' },
-                    { title: 'Lifestyle & Habits', weight: '20%', desc: 'Health rhythm, social battery, work-life balance', icon: TrendingUp, score: '91%' },
-                    { title: 'Shared Passions', weight: '15%', desc: 'Intellectual pursuits, creative joys, travel desires', icon: Star, score: '88%' },
-                    { title: 'Proximity & Roots', weight: '10%', desc: 'Geographic foundation and relocation flexibility', icon: Compass, score: '94%' },
-                  ].map((p, idx) => {
-                    const Icon = p.icon;
-                    return (
-                      <div key={idx} style={{ backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-lg)', padding: '24px 20px', border: '1px solid var(--color-border)', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div style={{ width: '40px', height: '40px', borderRadius: 'var(--radius-md)', backgroundColor: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)' }}>
-                            <Icon size={20} />
-                          </div>
-                          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-success)', backgroundColor: 'var(--color-success-soft)', padding: '2px 8px', borderRadius: 'var(--radius-full)' }}>
-                            {p.score} Match
-                          </span>
-                        </div>
-                        <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '16px', fontWeight: '700' }}>{p.title}</h4>
-                        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.45' }}>{p.desc}</p>
-                        <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', fontWeight: '600', marginTop: 'auto' }}>Algorithmic Weight: {p.weight}</span>
+              <div style={{ position: 'relative' }}>
+                <div style={{ borderRadius: 'var(--radius-2xl)', overflow: 'hidden', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-modal)' }}>
+                  <img
+                    src="https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=800&auto=format&fit=crop"
+                    alt="Intentional Amoria Member"
+                    style={{ width: '100%', height: '480px', objectFit: 'cover' }}
+                  />
+                  <div style={{ padding: '20px', backgroundColor: '#FFFFFF', borderTop: '1px solid var(--color-border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <h4 style={{ fontFamily: 'var(--font-family-brand)', fontWeight: '700', fontSize: '17px' }}>Claire Dubois, 33</h4>
+                        <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>Biotechnology Research Director • San Francisco</span>
                       </div>
-                    );
-                  })}
+                      <CompatibilityBadge score={91} tier="Exceptional Alignment" />
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
 
-            {/* Safety & Trust Manifesto */}
+            {/* Safety & Trust Section */}
             <section style={{ maxWidth: '1240px', margin: '0 auto', padding: '64px 24px' }}>
               <div style={{ backgroundColor: 'var(--color-accent-gold-soft)', borderRadius: 'var(--radius-2xl)', border: '1px solid var(--color-accent-gold-border)', padding: '48px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '32px', alignItems: 'center' }}>
                 <div>
@@ -331,11 +674,11 @@ export default function App() {
                     A Sanctuary for Genuine People
                   </h3>
                   <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
-                    Every Amoria member undergoes mandatory government identity and biometric liveness verification. No bots, no scammers, and zero tolerance for harassment.
+                    Every Amoria member undergoes mandatory government identity and biometric verification. Zero bots, zero scammers, and strict moderation.
                   </p>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  {['100% Government ID & Biometric Verification', 'Photo Shield: Keep photos blurred until mutual match consent', 'Dedicated 24/7 Member Safety Concierge', 'Zero Third-Party Ad Tracking or Data Selling'].map((item, idx) => (
+                  {['100% Government ID & Biometric Verification', 'Photo Shield: Keep photos blurred until mutual consent', 'Dedicated 24/7 Member Safety Concierge', 'Zero Third-Party Ad Tracking or Data Selling'].map((item, idx) => (
                     <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#FFFFFF', padding: '12px 16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', fontSize: '14px', fontWeight: '600' }}>
                       <CheckCircle2 size={18} color="var(--color-success)" />
                       <span>{item}</span>
@@ -348,42 +691,63 @@ export default function App() {
         )}
 
         {/* ============================================================== */}
-        {/* SCREEN 2: DISCOVER DASHBOARD (Primary Experience)              */}
+        {/* SCREEN 2: DISCOVER DASHBOARD (Live Candidates from MySQL)      */}
         {/* ============================================================== */}
         {activeScreen === 'discover' && (
           <div>
-            <DesktopNav activeTab="discover" onTabChange={(tab) => tab === 'messages' && setActiveScreen('chat')} onOpenFilters={() => showToast('Filter drawer opened')} />
+            <DesktopNav
+              activeTab="discover"
+              onTabChange={(tab) => {
+                if (tab === 'messages' || tab === 'matches') setActiveScreen('chat');
+              }}
+              user={{
+                name: currentUser?.fullName || 'Julian Vance',
+                avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop',
+                verified: true,
+              }}
+              onOpenFilters={() => loadDiscoveryCandidates(discoveryFilter)}
+            />
 
             <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '32px 24px' }}>
               {/* Header Greeting */}
               <div style={{ marginBottom: '28px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
                 <div>
                   <h1 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '28px', fontWeight: '700' }}>
-                    Good evening, Julian.
+                    Welcome, {currentUser ? currentUser.fullName.split(' ')[0] : 'Julian'}.
                   </h1>
                   <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-                    Here is your handpicked introduction based on your 94% alignment in intentions, lifestyle, and values.
+                    Handpicked introductions calculated by Amoria's 5-pillar compatibility engine from live database profiles.
                   </p>
                 </div>
 
                 {/* Filter Quick Pills */}
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  {['All Recommendations', 'Marriage Intent (High)', 'Values Aligned', 'SF Bay (Within 25km)'].map((chip, idx) => (
+                  {[
+                    { key: 'all', label: 'All Recommendations' },
+                    { key: 'marriage', label: 'Marriage Intent (High)' },
+                    { key: 'values', label: 'Values Aligned' },
+                    { key: 'sf', label: 'SF Bay Area' },
+                  ].map((chip) => (
                     <button
-                      key={idx}
+                      key={chip.key}
+                      onClick={() => {
+                        setDiscoveryFilter(chip.key);
+                        loadDiscoveryCandidates(chip.key);
+                      }}
                       style={{
                         padding: '6px 14px',
                         borderRadius: 'var(--radius-full)',
-                        border: idx === 0 ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
-                        backgroundColor: idx === 0 ? 'var(--color-primary-soft)' : '#FFFFFF',
-                        color: idx === 0 ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                        border: discoveryFilter === chip.key ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
+                        backgroundColor: discoveryFilter === chip.key ? 'var(--color-primary-soft)' : '#FFFFFF',
+                        color: discoveryFilter === chip.key ? 'var(--color-primary)' : 'var(--color-text-secondary)',
                         fontFamily: 'var(--font-family-brand)',
                         fontSize: '12px',
                         fontWeight: '600',
                         cursor: 'pointer',
+                        transition: 'all var(--transition-fast)',
                       }}
                     >
-                      {chip}
+                      {chip.label}
                     </button>
                   ))}
                 </div>
@@ -393,50 +757,91 @@ export default function App() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '32px', alignItems: 'start' }}>
                 {/* Left/Center Dossier Card */}
                 <div style={{ gridColumn: 'span 2' }}>
-                  <ProfileCard
-                    onLike={() => {
-                      showToast('Connected with Elena! Mutual match established.');
-                      setActiveScreen('chat');
-                    }}
-                    onPass={() => showToast('Passed with respect. Next recommendation queued.')}
-                    onSpecialInterest={() => setIsSpecialInterestOpen(true)}
-                  />
+                  {isLoadingDiscovery ? (
+                    <div style={{ padding: '40px', backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', textAlign: 'center' }}>
+                      <SkeletonLoader type="card" />
+                      <p style={{ marginTop: '16px', color: 'var(--color-text-secondary)', fontSize: '14px' }}>
+                        Synthesizing compatibility psychometrics...
+                      </p>
+                    </div>
+                  ) : currentCandidate ? (
+                    <ProfileCard
+                      profile={{
+                        id: currentCandidate.id,
+                        name: currentCandidate.name,
+                        age: currentCandidate.age,
+                        location: currentCandidate.location || `${currentCandidate.city}, ${currentCandidate.state}`,
+                        profession: currentCandidate.profession || currentCandidate.occupation,
+                        relationshipIntention: currentCandidate.relationshipIntention,
+                        compatibilityScore: currentCandidate.compatibilityScore,
+                        compatibilityTier: currentCandidate.compatibilityTier,
+                        photoUrl: currentCandidate.primaryPhotoUrl || 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80',
+                        additionalPhotos: currentCandidate.photos || [],
+                        verified: currentCandidate.verified,
+                        intro: currentCandidate.intro || currentCandidate.bio,
+                        whyConnect: currentCandidate.whyConnect && currentCandidate.whyConnect.length > 0
+                          ? currentCandidate.whyConnect
+                          : ['Complementary life rhythms and shared passion for architecture and mindful rituals.'],
+                        interests: currentCandidate.interests && currentCandidate.interests.length > 0
+                          ? currentCandidate.interests
+                          : ['Classical Music', 'Architecture', 'Philosophy', 'Sailing'],
+                      }}
+                      onLike={handleLikeCurrent}
+                      onPass={handlePassCurrent}
+                      onSpecialInterest={() => setIsSpecialInterestOpen(true)}
+                    />
+                  ) : (
+                    <div style={{ padding: '48px 24px', backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', textAlign: 'center' }}>
+                      <EmptyState
+                        title="You have reviewed all curated candidates"
+                        description="Amoria introduces handpicked candidates in daily batches to encourage intentional, unhurried connection."
+                        actionLabel="Refresh Recommendations"
+                        onAction={() => loadDiscoveryCandidates()}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Right Side Column Widgets */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                  {/* Today's Queue Widget */}
+                  {/* Active Matches Widget */}
                   <div style={{ backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', padding: '20px', boxShadow: 'var(--shadow-card)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                       <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700' }}>
-                        Upcoming in Queue
+                        Active Matches ({matches.length})
                       </h3>
-                      <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', fontWeight: '600' }}>Next in 14h</span>
+                      <button
+                        onClick={() => setActiveScreen('chat')}
+                        style={{ fontSize: '11px', color: 'var(--color-primary)', fontWeight: '600', background: 'none', border: 'none', cursor: 'pointer' }}
+                      >
+                        Open Chats →
+                      </button>
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      <MatchCard
-                        match={{
-                          name: 'Claire Vance',
-                          age: 30,
-                          profession: 'Biotechnology Director',
-                          photoUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
-                          compatibilityScore: 91,
-                          matchedAt: 'Tomorrow',
-                        }}
-                        onMessage={() => showToast('Queue locked until daily refresh')}
-                      />
-                      <MatchCard
-                        match={{
-                          name: 'Sophie Lin',
-                          age: 28,
-                          profession: 'Ceramic Artist & Curator',
-                          photoUrl: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&q=80',
-                          compatibilityScore: 89,
-                          matchedAt: 'Thursday',
-                        }}
-                        onMessage={() => showToast('Queue locked until daily refresh')}
-                      />
+                      {matches.length > 0 ? (
+                        matches.slice(0, 3).map((m) => (
+                          <MatchCard
+                            key={m.matchId}
+                            match={{
+                              name: m.name,
+                              age: m.age,
+                              profession: m.profession,
+                              photoUrl: m.photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop',
+                              compatibilityScore: m.compatibilityScore,
+                              matchedAt: 'Mutual Connection',
+                            }}
+                            onMessage={() => {
+                              setActiveMatch(m);
+                              setActiveScreen('chat');
+                            }}
+                          />
+                        ))
+                      ) : (
+                        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textAlign: 'center', padding: '12px 0' }}>
+                          No mutual matches yet. Like intentional profiles to establish a connection.
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -455,7 +860,7 @@ export default function App() {
                       <div style={{ width: '95%', height: '100%', backgroundColor: 'var(--color-success)' }} />
                     </div>
                     <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: '1.45', marginBottom: '12px' }}>
-                      Add 1 more lifestyle prompt to achieve 100% calibration and unlock direct concierge matchmaking.
+                      Your profile psychometrics are fully verified and indexed for intentional matchmaking.
                     </p>
                     <SecondaryButton size="sm" fullWidth onClick={() => setActiveScreen('onboarding')}>
                       Refine Psychometrics
@@ -468,11 +873,21 @@ export default function App() {
         )}
 
         {/* ============================================================== */}
-        {/* SCREEN 3: CONVERSATIONAL CHAT & MESSAGING                     */}
+        {/* SCREEN 3: CONVERSATIONAL CHAT (STOMP WebSocket + MySQL)        */}
         {/* ============================================================== */}
         {activeScreen === 'chat' && (
           <div>
-            <DesktopNav activeTab="messages" onTabChange={(tab) => tab === 'discover' && setActiveScreen('discover')} />
+            <DesktopNav
+              activeTab="messages"
+              onTabChange={(tab) => {
+                if (tab === 'discover') setActiveScreen('discover');
+              }}
+              user={{
+                name: currentUser?.fullName || 'Julian Vance',
+                avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop',
+                verified: true,
+              }}
+            />
 
             <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px', height: 'calc(100vh - 120px)', minHeight: '680px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', height: '100%', backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-2xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-card)', overflow: 'hidden' }}>
@@ -485,146 +900,168 @@ export default function App() {
                     <SearchInput placeholder="Search conversations..." />
                   </div>
 
-                  {/* Mutual Match Avatars */}
+                  {/* Active Match Avatars */}
                   <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--color-border)', backgroundColor: '#FCFBF9' }}>
                     <span style={{ fontSize: '11px', fontFamily: 'var(--font-family-brand)', fontWeight: '600', color: 'var(--color-text-secondary)', textTransform: 'uppercase' }}>
-                      Active Matches (3)
+                      Active Matches ({matches.length})
                     </span>
-                    <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
-                      {[
-                        { name: 'Elena', img: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80', online: true },
-                        { name: 'Claire', img: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=100&q=80', online: false },
-                        { name: 'Sophie', img: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=100&q=80', online: false },
-                      ].map((m, idx) => (
-                        <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                          <Avatar src={m.img} size={44} isOnline={m.online} verified />
-                          <span style={{ fontSize: '11px', fontWeight: '600' }}>{m.name}</span>
+                    <div style={{ display: 'flex', gap: '12px', marginTop: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
+                      {matches.map((m) => (
+                        <div
+                          key={m.matchId}
+                          onClick={() => setActiveMatch(m)}
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: '4px',
+                            cursor: 'pointer',
+                            opacity: activeMatch?.matchId === m.matchId ? 1 : 0.7,
+                          }}
+                        >
+                          <Avatar
+                            src={m.photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=100&auto=format&fit=crop'}
+                            size={44}
+                            isOnline={true}
+                            verified
+                          />
+                          <span style={{ fontSize: '11px', fontWeight: '600', maxWidth: '52px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {m.name.split(' ')[0]}
+                          </span>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  {/* Thread List */}
+                  {/* Matches List */}
                   <div style={{ flex: 1, overflowY: 'auto' }}>
-                    <div
-                      style={{
-                        padding: '14px 16px',
-                        borderLeft: '4px solid var(--color-primary)',
-                        backgroundColor: 'var(--color-primary-soft)',
-                        display: 'flex',
-                        gap: '12px',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Avatar src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" size={44} isOnline verified />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '14px', fontWeight: '700' }}>Elena Rostova</span>
-                          <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>2m ago</span>
+                    {matches.map((m) => (
+                      <div
+                        key={m.matchId}
+                        onClick={() => setActiveMatch(m)}
+                        style={{
+                          padding: '14px 16px',
+                          display: 'flex',
+                          gap: '12px',
+                          alignItems: 'center',
+                          borderBottom: '1px solid var(--color-border)',
+                          backgroundColor: activeMatch?.matchId === m.matchId ? 'var(--color-primary-soft)' : '#FFFFFF',
+                          cursor: 'pointer',
+                          transition: 'background var(--transition-fast)',
+                        }}
+                      >
+                        <Avatar
+                          src={m.photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=100&auto=format&fit=crop'}
+                          size={46}
+                          isOnline
+                        />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                            <strong style={{ fontSize: '14px' }}>{m.name}</strong>
+                            <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>{m.compatibilityScore}%</span>
+                          </div>
+                          <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', margin: '2px 0 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {m.lastMessage || m.profession || 'Connected on Amoria'}
+                          </p>
                         </div>
-                        <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          Yes! We just began restoring a historic timber...
-                        </p>
                       </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
 
-                {/* Right Chat Pane */}
+                {/* Right Area: Active Chat Window */}
                 <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-                  {/* Chat Header */}
-                  <div style={{ padding: '14px 24px', borderBottom: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <Avatar src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" size={42} isOnline verified />
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700' }}>Elena Rostova</h4>
-                          <VerificationBadge size="sm" showText={false} />
+                  {/* Chat Top Header */}
+                  {activeMatch ? (
+                    <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <Avatar
+                          src={activeMatch.photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=100&auto=format&fit=crop'}
+                          size={44}
+                          isOnline
+                          verified
+                        />
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '16px', fontWeight: '700' }}>
+                              {activeMatch.name}
+                            </h3>
+                            <VerificationBadge size="sm" />
+                          </div>
+                          <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                            {activeMatch.profession || 'Active Online'} • {activeMatch.compatibilityScore}% Compatibility
+                          </span>
                         </div>
-                        <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Architectural Designer • 94% Compatibility</span>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <IconButton
+                          icon={Shield}
+                          variant="ghost"
+                          size={38}
+                          label="Safety & Moderation"
+                          onClick={() => setIsSafetyMenuOpen(true)}
+                        />
                       </div>
                     </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <GhostButton icon={Calendar} onClick={() => showToast('Date Concierge reservation tool opened')}>Plan Date</GhostButton>
-                      <IconButton icon={ShieldCheck} variant="secondary" size={38} label="Safety Menu" onClick={() => setIsSafetyMenuOpen(true)} />
+                  ) : (
+                    <div style={{ padding: '24px', textAlign: 'center', borderBottom: '1px solid var(--color-border)' }}>
+                      <p style={{ color: 'var(--color-text-secondary)' }}>Select a match to start conversation</p>
                     </div>
-                  </div>
+                  )}
 
-                  {/* Compatibility Reminder Banner */}
-                  <div style={{ padding: '8px 24px', backgroundColor: 'var(--color-accent-gold-soft)', borderBottom: '1px solid var(--color-accent-gold-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', color: '#8F7118' }}>
-                    <span>✨ Matched 2 hours ago • Both seeking: Committed Partnership leading to Marriage</span>
-                    <span style={{ fontWeight: '600', cursor: 'pointer' }}>View Shared Values →</span>
-                  </div>
-
-                  {/* Icebreaker Suggestions */}
-                  <div style={{ padding: '10px 24px', backgroundColor: '#FCFBF9', borderBottom: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '10px', overflowX: 'auto' }}>
-                    <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--color-text-tertiary)', flexShrink: 0 }}>
-                      Icebreakers:
-                    </span>
-                    {['“What is your ideal Sunday morning?”', '“What architecture project are you most proud of?”', '“Coffee or chai, and what’s your roast?”'].map((starter, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setMessageInput(starter.replace(/[“”]/g, ''))}
-                        style={{
-                          padding: '4px 10px',
-                          borderRadius: 'var(--radius-full)',
-                          backgroundColor: '#FFFFFF',
-                          border: '1px solid var(--color-border)',
-                          fontSize: '12px',
-                          color: 'var(--color-text-secondary)',
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
-                          transition: 'all var(--transition-fast)',
-                        }}
-                      >
-                        {starter}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Message Stream */}
-                  <div style={{ flex: 1, padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px', backgroundColor: 'rgba(250, 250, 248, 0.4)' }}>
-                    {messages.map((m) => (
-                      <div
-                        key={m.id}
-                        style={{
-                          alignSelf: m.isMe ? 'flex-end' : 'flex-start',
-                          maxWidth: '75%',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: m.isMe ? 'flex-end' : 'flex-start',
-                        }}
-                      >
-                        <div
-                          style={{
-                            padding: '12px 18px',
-                            borderRadius: m.isMe ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                            backgroundColor: m.isMe ? 'var(--color-primary)' : '#FFFFFF',
-                            color: m.isMe ? '#FFFFFF' : 'var(--color-text-primary)',
-                            boxShadow: 'var(--shadow-card)',
-                            border: m.isMe ? 'none' : '1px solid var(--color-border)',
-                            fontSize: '14px',
-                            lineHeight: '1.5',
-                          }}
-                        >
-                          <p>{m.text}</p>
-                          {m.attachment && (
-                            <div style={{ marginTop: '10px', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--color-border)' }}>
-                              <img src={m.attachment} alt="attachment" style={{ width: '100%', maxHeight: '200px', objectFit: 'cover' }} />
-                              {m.caption && <div style={{ padding: '6px 10px', fontSize: '11px', color: 'var(--color-text-secondary)', backgroundColor: '#FFF' }}>{m.caption}</div>}
+                  {/* Message History Feed */}
+                  <div style={{ flex: 1, padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                    {isLoadingMessages ? (
+                      <div style={{ textAlign: 'center', padding: '20px' }}>
+                        <SkeletonLoader type="text" />
+                      </div>
+                    ) : messages.length > 0 ? (
+                      messages.map((m, idx) => {
+                        const isMine = m.isMe || m.me || (currentUser && m.senderId === currentUser.id);
+                        return (
+                          <div
+                            key={m.id || idx}
+                            style={{
+                              alignSelf: isMine ? 'flex-end' : 'flex-start',
+                              maxWidth: '68%',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: isMine ? 'flex-end' : 'flex-start',
+                            }}
+                          >
+                            <div
+                              style={{
+                                padding: '12px 18px',
+                                borderRadius: 'var(--radius-xl)',
+                                borderTopRightRadius: isMine ? 'var(--radius-xs)' : 'var(--radius-xl)',
+                                borderTopLeftRadius: !isMine ? 'var(--radius-xs)' : 'var(--radius-xl)',
+                                backgroundColor: isMine ? 'var(--color-primary)' : 'var(--color-surface-subtle)',
+                                color: isMine ? '#FFFFFF' : 'var(--color-text-primary)',
+                                fontSize: '14px',
+                                lineHeight: '1.5',
+                                boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
+                              }}
+                            >
+                              {m.content || m.text}
                             </div>
-                          )}
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', fontSize: '11px', color: 'var(--color-text-tertiary)' }}>
-                          <span>{m.time}</span>
-                          {m.isMe && m.read && <span style={{ color: 'var(--color-primary)', fontWeight: '600' }}>✓✓ Read</span>}
-                        </div>
+                            <div style={{ fontSize: '10px', color: 'var(--color-text-tertiary)', marginTop: '4px', display: 'flex', gap: '6px' }}>
+                              <span>{m.time || 'Just now'}</span>
+                              {isMine && <span style={{ color: 'var(--color-primary)', fontWeight: '600' }}>✓ Delivered</span>}
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--color-text-secondary)' }}>
+                        <p style={{ fontWeight: '600', fontSize: '15px' }}>No messages yet.</p>
+                        <p style={{ fontSize: '13px', marginTop: '4px' }}>Break the ice by mentioning something you both appreciate in each other's dossiers.</p>
                       </div>
-                    ))}
+                    )}
+                    <div ref={messagesEndRef} />
                   </div>
 
-                  {/* Rich Message Input Bar */}
+                  {/* Message Input Bar */}
                   <div style={{ padding: '16px 24px', borderTop: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '12px', backgroundColor: '#FFFFFF' }}>
                     <IconButton icon={Paperclip} variant="ghost" size={38} label="Attach file" />
                     <IconButton icon={Smile} variant="ghost" size={38} label="Insert emoji" />
@@ -633,7 +1070,8 @@ export default function App() {
                       value={messageInput}
                       onChange={(e) => setMessageInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                      placeholder="Write an intentional message to Elena..."
+                      placeholder={activeMatch ? `Write an intentional message to ${activeMatch.name.split(' ')[0]}...` : 'Select match...'}
+                      disabled={!activeMatch}
                       style={{
                         flex: 1,
                         height: '46px',
@@ -680,12 +1118,41 @@ export default function App() {
                   <h2 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '24px', fontWeight: '700' }}>Let’s begin with your identity</h2>
                   <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>We use verified authentic names to cultivate a high-trust, safe community.</p>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                    <Input label="First Name" placeholder="e.g. Julian" defaultValue="Julian" />
-                    <Input label="Last Name" placeholder="e.g. Miller" defaultValue="Miller" />
+                    <Input
+                      label="First Name"
+                      value={onboardingData.firstName}
+                      onChange={(e) => setOnboardingData({ ...onboardingData, firstName: e.target.value })}
+                    />
+                    <Input
+                      label="Last Name"
+                      value={onboardingData.lastName}
+                      onChange={(e) => setOnboardingData({ ...onboardingData, lastName: e.target.value })}
+                    />
                   </div>
-                  <Input label="Date of Birth" type="date" defaultValue="1996-04-12" helperText="You must be at least 21 years old." />
-                  <Input label="Location (City, State)" placeholder="e.g. San Francisco, CA" defaultValue="San Francisco, CA" />
-                  <Input label="Profession / Calling" placeholder="e.g. Architectural Designer" defaultValue="Product Architect" />
+                  <Input
+                    label="Email Address"
+                    type="email"
+                    value={onboardingData.email}
+                    onChange={(e) => setOnboardingData({ ...onboardingData, email: e.target.value })}
+                  />
+                  <Input
+                    label="Password"
+                    type="password"
+                    value={onboardingData.password}
+                    onChange={(e) => setOnboardingData({ ...onboardingData, password: e.target.value })}
+                  />
+                  <Input
+                    label="Date of Birth"
+                    type="date"
+                    value={onboardingData.dateOfBirth}
+                    onChange={(e) => setOnboardingData({ ...onboardingData, dateOfBirth: e.target.value })}
+                    helperText="You must be at least 18 years old to join Amoria."
+                  />
+                  <Input
+                    label="Profession / Calling"
+                    value={onboardingData.occupation}
+                    onChange={(e) => setOnboardingData({ ...onboardingData, occupation: e.target.value })}
+                  />
                 </div>
               )}
 
@@ -695,22 +1162,24 @@ export default function App() {
                   <h2 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '24px', fontWeight: '700' }}>What is your relationship intention?</h2>
                   <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>Amoria connects daters whose life timelines and commitment horizons are genuinely aligned.</p>
                   {[
-                    { title: 'Marriage within 1–2 Years', desc: 'Ready for lifelong commitment, active partner search' },
-                    { title: 'Committed Long-Term Partnership', desc: 'Seeking life partner, open to marriage in future' },
-                    { title: 'Intentional Dating with Clear Horizon', desc: 'Focusing on deep mutual compatibility first' },
-                  ].map((item, idx) => (
+                    { id: 'MARRIAGE', title: 'Marriage within 1–2 Years', desc: 'Ready for lifelong commitment, active partner search' },
+                    { id: 'COMMITTED_RELATIONSHIP', title: 'Committed Long-Term Partnership', desc: 'Seeking life partner, open to marriage in future' },
+                    { id: 'DATING_TO_MARRY', title: 'Intentional Dating with Clear Horizon', desc: 'Focusing on deep mutual compatibility first' },
+                  ].map((item) => (
                     <div
-                      key={idx}
-                      onClick={() => showToast(`Selected: ${item.title}`)}
+                      key={item.id}
+                      onClick={() => setOnboardingData({ ...onboardingData, relationshipIntention: item.id })}
                       style={{
                         padding: '16px 20px',
                         borderRadius: 'var(--radius-lg)',
-                        border: idx === 0 ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
-                        backgroundColor: idx === 0 ? 'var(--color-primary-soft)' : '#FFFFFF',
+                        border: onboardingData.relationshipIntention === item.id ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
+                        backgroundColor: onboardingData.relationshipIntention === item.id ? 'var(--color-primary-soft)' : '#FFFFFF',
                         cursor: 'pointer',
                       }}
                     >
-                      <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700', color: idx === 0 ? 'var(--color-primary)' : 'inherit' }}>{item.title}</h4>
+                      <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700', color: onboardingData.relationshipIntention === item.id ? 'var(--color-primary)' : 'inherit' }}>
+                        {item.title}
+                      </h4>
                       <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>{item.desc}</p>
                     </div>
                   ))}
@@ -721,26 +1190,35 @@ export default function App() {
               {onboardingStep === 3 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   <h2 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '24px', fontWeight: '700' }}>Lifestyle Rhythms & Passions</h2>
-                  <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>Select 5 or more interests that reflect your everyday life.</p>
+                  <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>Select interests that reflect your everyday lifestyle.</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    {['Modern Architecture', 'Trail Running', 'Specialty Coffee', 'Contemporary Art', 'Mindfulness', 'Acoustic Folk', 'Indie Cinema', 'Weekend Cooking', 'Slow Travel', 'Philosophy'].map((interest, idx) => (
-                      <button
-                        key={idx}
-                        style={{
-                          padding: '8px 16px',
-                          borderRadius: 'var(--radius-full)',
-                          border: idx < 4 ? '1.5px solid var(--color-primary)' : '1px solid var(--color-border)',
-                          backgroundColor: idx < 4 ? 'var(--color-primary-soft)' : '#FFFFFF',
-                          color: idx < 4 ? 'var(--color-primary)' : 'var(--color-text-primary)',
-                          fontFamily: 'var(--font-family-brand)',
-                          fontSize: '13px',
-                          fontWeight: '600',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {interest} {idx < 4 && '✓'}
-                      </button>
-                    ))}
+                    {['Architecture & Design', 'Classical Music', 'Philosophy & Literature', 'Contemporary Art', 'Culinary Exploration', 'Wine & Viniculture', 'Sailing & Ocean', 'Hiking & Trail', 'Tennis', 'Mindfulness & Meditation'].map((interest) => {
+                      const isSelected = onboardingData.interests.includes(interest);
+                      return (
+                        <button
+                          key={interest}
+                          onClick={() => {
+                            const next = isSelected
+                              ? onboardingData.interests.filter((i) => i !== interest)
+                              : [...onboardingData.interests, interest];
+                            setOnboardingData({ ...onboardingData, interests: next });
+                          }}
+                          style={{
+                            padding: '8px 16px',
+                            borderRadius: 'var(--radius-full)',
+                            border: isSelected ? '1.5px solid var(--color-primary)' : '1px solid var(--color-border)',
+                            backgroundColor: isSelected ? 'var(--color-primary-soft)' : '#FFFFFF',
+                            color: isSelected ? 'var(--color-primary)' : 'var(--color-text-primary)',
+                            fontFamily: 'var(--font-family-brand)',
+                            fontSize: '13px',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {interest} {isSelected && '✓'}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -751,8 +1229,18 @@ export default function App() {
                   <h2 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '24px', fontWeight: '700' }}>Your Partner Preferences</h2>
                   <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>We honor non-negotiables strictly to eliminate mismatch frustrations.</p>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                    <Input label="Target Age Range (Min)" defaultValue="25" type="number" />
-                    <Input label="Target Age Range (Max)" defaultValue="34" type="number" />
+                    <Input
+                      label="Target Age Range (Min)"
+                      type="number"
+                      value={onboardingData.minAge}
+                      onChange={(e) => setOnboardingData({ ...onboardingData, minAge: parseInt(e.target.value) || 21 })}
+                    />
+                    <Input
+                      label="Target Age Range (Max)"
+                      type="number"
+                      value={onboardingData.maxAge}
+                      onChange={(e) => setOnboardingData({ ...onboardingData, maxAge: parseInt(e.target.value) || 45 })}
+                    />
                   </div>
                   <Input label="Maximum Distance" defaultValue="50 km" />
                   <Toggle checked label="Only show verified government ID profiles" />
@@ -768,12 +1256,12 @@ export default function App() {
                   </div>
                   <h2 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '24px', fontWeight: '700' }}>Biometric & ID Verification</h2>
                   <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
-                    To uphold Amoria’s high-trust standard, your passport/ID and live selfie will be matched cryptographically. Your ID is never visible to members.
+                    To uphold Amoria’s high-trust standard, your passport/ID and live selfie are verified cryptographically. Your ID is never visible to members.
                   </p>
                   <div style={{ padding: '24px', border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-xl)', backgroundColor: '#FCFBF9' }}>
                     <Sparkles size={24} color="var(--color-primary)" style={{ margin: '0 auto 8px auto' }} />
-                    <span style={{ fontSize: '14px', fontWeight: '600' }}>Take Quick 3D Liveness Selfie</span>
-                    <p style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', marginTop: '4px' }}>Takes 15 seconds using your webcam or phone camera</p>
+                    <span style={{ fontSize: '14px', fontWeight: '600' }}>ID Document & 3D Liveness Selfie Ready</span>
+                    <p style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', marginTop: '4px' }}>Ready to submit for immediate concierge verification review</p>
                   </div>
                 </div>
               )}
@@ -786,10 +1274,7 @@ export default function App() {
                 {onboardingStep < 5 ? (
                   <PrimaryButton onClick={() => setOnboardingStep((s) => s + 1)}>Continue →</PrimaryButton>
                 ) : (
-                  <PrimaryButton onClick={() => {
-                    showToast('Dossier successfully curated and verified!');
-                    setActiveScreen('discover');
-                  }}>
+                  <PrimaryButton onClick={handleCompleteOnboarding}>
                     Submit Dossier & Enter Discovery
                   </PrimaryButton>
                 )}
@@ -799,7 +1284,7 @@ export default function App() {
         )}
 
         {/* ============================================================== */}
-        {/* SCREEN 5: ADMIN OPERATIONS CONSOLE                             */}
+        {/* SCREEN 5: ADMIN OPERATIONS CONSOLE (Real MySQL Aggregations)  */}
         {/* ============================================================== */}
         {activeScreen === 'admin' && (
           <div style={{ display: 'flex', minHeight: '100vh', backgroundColor: '#FAFAF8' }}>
@@ -808,9 +1293,9 @@ export default function App() {
               onSelect={(id) => showToast(`Selected Admin Section: ${id}`)}
               items={[
                 { id: 'overview', label: 'Overview', icon: Layout },
-                { id: 'directory', label: 'Member Directory', icon: Users, badge: '12.4k' },
-                { id: 'verifications', label: 'Identity Verification Queue', icon: ShieldCheck, badge: '18' },
-                { id: 'reports', label: 'Abuse & Safety Reports', icon: AlertTriangle, badge: '5' },
+                { id: 'directory', label: 'Member Directory', icon: Users, badge: `${adminStats.totalUsers || 6}` },
+                { id: 'verifications', label: 'Identity Verification Queue', icon: ShieldCheck, badge: `${verificationsQueue.length || 0}` },
+                { id: 'reports', label: 'Abuse & Safety Reports', icon: AlertTriangle, badge: `${reportsQueue.length || 0}` },
                 { id: 'analytics', label: 'Match Analytics', icon: TrendingUp },
               ]}
             />
@@ -822,22 +1307,24 @@ export default function App() {
                     Operations & Trust Console
                   </h1>
                   <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-                    System Status: <strong>Optimal (99.98% Uptime)</strong> • 14,290 Verified Members
+                    System Status: <strong>Spring Boot 3 + MySQL 8 Operational</strong> • {adminStats.totalUsers} Registered Members
                   </span>
                 </div>
-                <PrimaryButton size="sm" onClick={() => showToast('Batch verification job executed')}>
-                  + Batch Approve (98%+ Confidence)
-                </PrimaryButton>
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <SecondaryButton size="sm" onClick={loadAdminData}>
+                    <RefreshCw size={14} style={{ marginRight: '6px' }} /> Refresh Data
+                  </SecondaryButton>
+                </div>
               </div>
 
-              {/* KPI Cards */}
+              {/* KPI Cards (Real MySQL Aggregates) */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '32px' }}>
                 {[
-                  { label: 'Total Verified Members', value: '14,290', delta: '+12.4% MoM', icon: ShieldCheck, color: 'var(--color-accent-gold)' },
-                  { label: 'Active Matches Formed', value: '3,842', delta: '+18.1% WoW', icon: Heart, color: 'var(--color-primary)' },
-                  { label: 'Monthly Recurring Rev', value: '$198,450', delta: '+14.8% Growth', icon: TrendingUp, color: 'var(--color-success)' },
-                  { label: 'Pending Verifications', value: '18 Queue', delta: 'Avg SLA 18m', icon: ClockIcon, color: 'var(--color-warning)' },
-                  { label: 'Open Safety Reports', value: '5 Unresolved', delta: '98.8% Resolved', icon: AlertTriangle, color: 'var(--color-danger)' },
+                  { label: 'Total Members', value: `${adminStats.totalUsers || 6}`, delta: '100% Verified Seed', icon: ShieldCheck, color: 'var(--color-accent-gold)' },
+                  { label: 'Active Matches Formed', value: `${adminStats.totalMatches || 1}`, delta: 'Real-Time JPA Matches', icon: Heart, color: 'var(--color-primary)' },
+                  { label: 'Messages Exchanged', value: `${adminStats.totalMessages || 4}`, delta: 'Live STOMP / WebSocket', icon: MessageCircle, color: 'var(--color-success)' },
+                  { label: 'Pending Verifications', value: `${adminStats.pendingVerifications || verificationsQueue.length} Queue`, delta: 'Identity Queue', icon: ClockIcon, color: 'var(--color-warning)' },
+                  { label: 'Open Safety Reports', value: `${adminStats.pendingReports || reportsQueue.length} Unresolved`, delta: 'Safety Audit', icon: AlertTriangle, color: 'var(--color-danger)' },
                 ].map((kpi, idx) => (
                   <div key={idx} style={{ backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-xl)', padding: '20px', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-card)' }}>
                     <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', fontWeight: '600' }}>{kpi.label}</span>
@@ -850,7 +1337,7 @@ export default function App() {
               {/* Priority Identity Verification Queue Table */}
               <div style={{ backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', boxShadow: 'var(--shadow-card)', padding: '24px', marginBottom: '32px' }}>
                 <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '18px', fontWeight: '700', marginBottom: '16px' }}>
-                  Priority Identity Verification Queue (18 Pending)
+                  Identity Verification Queue ({verificationsQueue.length} Pending)
                 </h3>
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
@@ -858,37 +1345,43 @@ export default function App() {
                       <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--color-text-tertiary)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                         <th style={{ padding: '12px 16px' }}>Member</th>
                         <th style={{ padding: '12px 16px' }}>Submitted</th>
-                        <th style={{ padding: '12px 16px' }}>Biometric Match</th>
-                        <th style={{ padding: '12px 16px' }}>ID Document</th>
+                        <th style={{ padding: '12px 16px' }}>Document Type</th>
+                        <th style={{ padding: '12px 16px' }}>Status</th>
                         <th style={{ padding: '12px 16px' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {[
-                        { name: 'Elena Rostova', email: 'elena.arch@studio.com', time: '12m ago', score: '99.4% Match', idDoc: 'US Passport #***4812' },
-                        { name: 'Arthur Kingsley', email: 'arthur.k@outlook.com', time: '34m ago', score: '89.2% Angle Ambiguity', idDoc: 'California DL #***9021', alert: true },
-                        { name: 'David Tanaka', email: 'dtanaka@bay.io', time: '48m ago', score: '98.1% Match', idDoc: 'Japan Passport #***3184' },
-                      ].map((row, idx) => (
-                        <tr key={idx} style={{ borderBottom: '1px solid var(--color-border)' }}>
-                          <td style={{ padding: '14px 16px' }}>
-                            <strong>{row.name}</strong>
-                            <div style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>{row.email}</div>
-                          </td>
-                          <td style={{ padding: '14px 16px', color: 'var(--color-text-secondary)' }}>{row.time}</td>
-                          <td style={{ padding: '14px 16px' }}>
-                            <Badge variant={row.alert ? 'warning' : 'success'}>{row.score}</Badge>
-                          </td>
-                          <td style={{ padding: '14px 16px', color: 'var(--color-text-secondary)' }}>{row.idDoc}</td>
-                          <td style={{ padding: '14px 16px', display: 'flex', gap: '8px' }}>
-                            <PrimaryButton size="sm" onClick={() => showToast(`Approved verification for ${row.name}`)}>
-                              Approve
-                            </PrimaryButton>
-                            <SecondaryButton size="sm" onClick={() => showToast(`Requested reselfie for ${row.name}`)}>
-                              Review
-                            </SecondaryButton>
+                      {verificationsQueue.length > 0 ? (
+                        verificationsQueue.map((row) => (
+                          <tr key={row.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                            <td style={{ padding: '14px 16px' }}>
+                              <strong>{row.userName || 'Member'}</strong>
+                              <div style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>{row.userEmail}</div>
+                            </td>
+                            <td style={{ padding: '14px 16px', color: 'var(--color-text-secondary)' }}>{row.submittedAt || 'Today'}</td>
+                            <td style={{ padding: '14px 16px' }}>
+                              <Badge variant="primary">{row.verificationType || 'PASSPORT'}</Badge>
+                            </td>
+                            <td style={{ padding: '14px 16px' }}>
+                              <Badge variant={row.status === 'APPROVED' ? 'success' : 'warning'}>{row.status}</Badge>
+                            </td>
+                            <td style={{ padding: '14px 16px', display: 'flex', gap: '8px' }}>
+                              <PrimaryButton size="sm" onClick={() => handleApproveVerification(row.id, row.userName)}>
+                                Approve
+                              </PrimaryButton>
+                              <SecondaryButton size="sm" onClick={() => handleRejectVerification(row.id, row.userName)}>
+                                Reject
+                              </SecondaryButton>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={5} style={{ padding: '24px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
+                            All verification requests have been reviewed and approved.
                           </td>
                         </tr>
-                      ))}
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1002,12 +1495,142 @@ export default function App() {
       {/* ============================================================== */}
       {/* INTERACTIVE MODALS & TOAST NOTIFICATIONS                        */}
       {/* ============================================================== */}
+      {/* Persona / Auth Switcher Modal */}
+      <Modal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        title="Amoria Live Personas & Authentication"
+        subtitle="Switch between live MySQL members or enter custom credentials."
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div>
+            <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-text-secondary)', textTransform: 'uppercase', marginBottom: '10px' }}>
+              One-Click Verified Demo Personas
+            </h4>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+              {[
+                { name: 'Julian Vance (Architect, 34)', email: 'julian.vance@amoria.test', role: 'MEMBER' },
+                { name: 'Elena Rostova (Pianist, 32)', email: 'elena.rostova@amoria.test', role: 'MEMBER' },
+                { name: 'Claire Dubois (Biotech, 33)', email: 'claire.dubois@amoria.test', role: 'MEMBER' },
+                { name: 'Sophie Laurent (Policy, 31)', email: 'sophie.laurent@amoria.test', role: 'MEMBER' },
+                { name: 'Marcus Sterling (Fund, 35)', email: 'marcus.sterling@amoria.test', role: 'MEMBER' },
+                { name: 'Amoria Concierge (Admin)', email: 'admin@amoria.com', role: 'ADMIN' },
+              ].map((p, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => loginAsDemo(p.email, p.role === 'ADMIN' ? 'Admin@Amoria2026' : 'AmoriaDemo2026!')}
+                  disabled={isAuthLoading}
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--color-border)',
+                    backgroundColor: '#FAFAF8',
+                    textAlign: 'left',
+                    cursor: 'pointer',
+                    transition: 'all var(--transition-fast)',
+                  }}
+                >
+                  <div style={{ fontSize: '12px', fontWeight: '700', color: p.role === 'ADMIN' ? 'var(--color-primary)' : 'inherit' }}>
+                    {p.name}
+                  </div>
+                  <div style={{ fontSize: '10px', color: 'var(--color-text-tertiary)', marginTop: '2px' }}>{p.email}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '16px' }}>
+            <h4 style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-text-secondary)', textTransform: 'uppercase', marginBottom: '10px' }}>
+              Direct Account Sign In
+            </h4>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <Input
+                label="Email"
+                type="email"
+                placeholder="name@domain.com"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+              />
+              <Input
+                label="Password"
+                type="password"
+                placeholder="••••••••"
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+              />
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+                <SecondaryButton onClick={() => setIsAuthModalOpen(false)}>Cancel</SecondaryButton>
+                <PrimaryButton
+                  onClick={() => loginAsDemo(authEmail, authPassword)}
+                  disabled={!authEmail || !authPassword || isAuthLoading}
+                >
+                  {isAuthLoading ? 'Authenticating...' : 'Sign In'}
+                </PrimaryButton>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Mutual Match Celebration Modal */}
+      {mutualMatchCelebration && (
+        <Modal
+          isOpen={true}
+          onClose={() => setMutualMatchCelebration(null)}
+          title="It's a Mutual Match!"
+          subtitle="Both you and your match expressed intentional interest."
+          maxWidth="460px"
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '12px 0', gap: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', position: 'relative' }}>
+              <Avatar
+                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop"
+                size={72}
+                verified
+              />
+              <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary)', color: '#FFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Heart size={18} fill="#FFF" />
+              </div>
+              <Avatar
+                src={mutualMatchCelebration.candidate.primaryPhotoUrl || 'https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=200&auto=format&fit=crop'}
+                size={72}
+                verified
+              />
+            </div>
+
+            <div>
+              <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '20px', fontWeight: '700' }}>
+                Connected with {mutualMatchCelebration.candidate.name}
+              </h3>
+              <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px', maxWidth: '360px' }}>
+                {mutualMatchCelebration.candidate.compatibilityScore}% Compatibility based on shared values and aligned intentions.
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', width: '100%', marginTop: '8px' }}>
+              <SecondaryButton fullWidth onClick={() => setMutualMatchCelebration(null)}>
+                Keep Discovering
+              </SecondaryButton>
+              <PrimaryButton
+                fullWidth
+                onClick={() => {
+                  setMutualMatchCelebration(null);
+                  setActiveScreen('chat');
+                }}
+              >
+                Send First Message →
+              </PrimaryButton>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {/* Special Interest Note Modal */}
       <Modal
         isOpen={isSpecialInterestOpen}
         onClose={() => setIsSpecialInterestOpen(false)}
         title="Express Special Interest with a Note"
-        subtitle="Write a handwritten-style opening note to Elena Rostova."
+        subtitle={currentCandidate ? `Write a handwritten-style note to ${currentCandidate.name}.` : 'Write an opening note.'}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
@@ -1016,7 +1639,7 @@ export default function App() {
           <textarea
             value={specialNote}
             onChange={(e) => setSpecialNote(e.target.value)}
-            placeholder="Elena, your architectural work on urban serenity caught my eye. I would love to connect..."
+            placeholder="Your background in design resonated with me. I would love to connect..."
             rows={4}
             style={{
               width: '100%',
@@ -1032,11 +1655,7 @@ export default function App() {
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
             <SecondaryButton onClick={() => setIsSpecialInterestOpen(false)}>Cancel</SecondaryButton>
             <PrimaryButton
-              onClick={() => {
-                setIsSpecialInterestOpen(false);
-                setSpecialNote('');
-                showToast('Special Interest note delivered to Elena!');
-              }}
+              onClick={handleLikeCurrent}
               icon={Sparkles}
             >
               Send Special Interest
@@ -1050,10 +1669,10 @@ export default function App() {
         isOpen={isSafetyMenuOpen}
         onClose={() => setIsSafetyMenuOpen(false)}
         title="Amoria Trust & Safety Protocol"
-        description="Would you like to review Elena's verified dossier credentials or report any community standard concern to our 24/7 concierge?"
-        confirmText="Contact Safety Concierge"
+        description="Would you like to block this member or file a confidential report with our 24/7 moderation team?"
+        confirmText="Block & Report"
         cancelText="Close"
-        onConfirm={() => showToast('Safety concierge notified')}
+        onConfirm={handleBlockCurrent}
       />
 
       {/* Live Toast Banner */}
