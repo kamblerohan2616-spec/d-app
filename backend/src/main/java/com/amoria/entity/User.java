@@ -142,6 +142,7 @@ public class User {
     public void setLastLoginAt(LocalDateTime lastLoginAt) { this.lastLoginAt = lastLoginAt; }
 
     public Boolean getIsDeleted() { return isDeleted; }
+    public boolean isDeleted() { return Boolean.TRUE.equals(isDeleted); }
     public void setIsDeleted(Boolean isDeleted) { this.isDeleted = isDeleted; }
 
     public LocalDateTime getDeletedAt() { return deletedAt; }

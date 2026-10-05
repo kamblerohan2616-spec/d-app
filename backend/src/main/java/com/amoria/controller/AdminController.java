@@ -203,4 +203,23 @@ public class AdminController {
         Page<AuditLog> logs = adminService.getAuditLogs(safePage(page, size));
         return ResponseEntity.ok(ApiResponse.success(logs));
     }
+
+    @GetMapping("/settings")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Get platform operational configurations and system settings")
+    public ResponseEntity<ApiResponse<Map<String, String>>> getSettings() {
+        Map<String, String> settings = adminService.getPlatformSettings();
+        return ResponseEntity.ok(ApiResponse.success(settings));
+    }
+
+    @PutMapping("/settings")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Super Admin only: update platform operational parameters")
+    public ResponseEntity<ApiResponse<Map<String, String>>> updateSettings(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @RequestBody Map<String, String> newSettings
+    ) {
+        Map<String, String> updated = adminService.updatePlatformSettings(adminDetails.getId(), newSettings);
+        return ResponseEntity.ok(ApiResponse.success("Platform settings updated successfully", updated));
+    }
 }

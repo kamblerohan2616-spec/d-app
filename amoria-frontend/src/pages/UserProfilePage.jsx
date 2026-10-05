@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -17,6 +17,9 @@ import profileApi from '../api/profileApi';
 import discoveryApi from '../api/discoveryApi';
 import safetyApi from '../api/safetyApi';
 import compatibilityApi from '../api/compatibilityApi';
+import favoriteApi from '../api/favoriteApi';
+import photoAccessApi from '../api/photoAccessApi';
+import { Bookmark, Lock } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { VerificationBadge, CompatibilityBadge, Badge } from '../components/ui/Badges';
 import { PrimaryButton, SecondaryButton, IconButton } from '../components/ui/Buttons';
@@ -38,6 +41,9 @@ export const UserProfilePage = () => {
   const [reportReason, setReportReason] = useState('HARASSMENT');
   const [reportDescription, setReportDescription] = useState('');
   const [compatibility, setCompatibility] = useState(null);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [hasPhotoAccess, setHasPhotoAccess] = useState(false);
+  const [requestingPhotoAccess, setRequestingPhotoAccess] = useState(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -175,6 +181,26 @@ export const UserProfilePage = () => {
 
         <div style={{ display: 'flex', gap: '8px' }}>
           <button
+            onClick={handleToggleFavorite}
+            title={isFavorite ? "Remove from favorites" : "Add to favorites"}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '6px 12px',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--color-border)',
+              backgroundColor: isFavorite ? 'var(--color-primary-soft)' : '#FFFFFF',
+              color: isFavorite ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+              fontSize: '12px',
+              cursor: 'pointer',
+              fontWeight: isFavorite ? '600' : '400',
+            }}
+          >
+            <Bookmark size={14} fill={isFavorite ? 'var(--color-primary)' : 'none'} />
+            {isFavorite ? 'Favorited' : 'Bookmark'}
+          </button>
+          <button
             onClick={() => setReportModalOpen(true)}
             title="Report member"
             style={{
@@ -298,7 +324,7 @@ export const UserProfilePage = () => {
               <h2 style={{ fontSize: '24px', fontWeight: '700' }}>
                 {displayName}{profile.age ? `, ${profile.age}` : ''}
               </h2>
-              {profile.isVerified && <VerificationBadge size="md" />}
+              {(profile.verified || profile.isVerified) && <VerificationBadge size="md" />}
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px', color: 'var(--color-text-secondary)', fontSize: '13px' }}>

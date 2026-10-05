@@ -9,6 +9,10 @@ export const profileApi = {
     return api.put('/profile/me', profileData);
   },
 
+  deleteAccount: async () => {
+    return api.delete('/profile/me');
+  },
+
   getUserProfile: async (userId) => {
     return api.get(`/profile/${userId}`);
   },

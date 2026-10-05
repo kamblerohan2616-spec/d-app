@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { LanguageProvider } from './i18n';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ProtectedRoute, GuestRoute, AdminRoute, SuperAdminRoute } from './routes/RouteGuards';
@@ -30,6 +31,10 @@ import VerificationPage from './pages/VerificationPage';
 import SafetyPage from './pages/SafetyPage';
 import NotificationsPage from './pages/NotificationsPage';
 import SettingsPage from './pages/SettingsPage';
+import FavoritesPage from './pages/FavoritesPage';
+import VisitorsPage from './pages/VisitorsPage';
+import QuestionnairePage from './pages/QuestionnairePage';
+import DatesPage from './pages/DatesPage';
 
 // Admin Console Pages
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -38,6 +43,7 @@ import AdminVerificationsPage from './pages/admin/AdminVerificationsPage';
 import AdminReportsPage from './pages/admin/AdminReportsPage';
 import AdminPaymentsPage from './pages/admin/AdminPaymentsPage';
 import AdminAuditLogsPage from './pages/admin/AdminAuditLogsPage';
+import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 
 // Error Pages
 import NotFoundPage from './pages/NotFoundPage';
@@ -46,7 +52,8 @@ import UnauthorizedPage from './pages/UnauthorizedPage';
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
         <ToastProvider>
           <Routes>
             {/* Landing Page */}
@@ -112,6 +119,10 @@ function App() {
               <Route path="/safety" element={<SafetyPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/favorites" element={<FavoritesPage />} />
+              <Route path="/visitors" element={<VisitorsPage />} />
+              <Route path="/questionnaire" element={<QuestionnairePage />} />
+              <Route path="/dates" element={<DatesPage />} />
             </Route>
 
             {/* Admin Console Routes (Inside AdminLayout) */}
@@ -143,7 +154,7 @@ function App() {
                   </SuperAdminRoute>
                 }
               />
-              <Route path="settings" element={<Navigate to="/admin" replace />} />
+              <Route path="settings" element={<AdminSettingsPage />} />
             </Route>
 
             {/* Errors & Fallbacks */}
@@ -151,7 +162,8 @@ function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </ToastProvider>
-      </AuthProvider>
+              </AuthProvider>
+      </LanguageProvider>
     </BrowserRouter>
   );
 }

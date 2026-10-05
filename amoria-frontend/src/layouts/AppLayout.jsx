@@ -14,6 +14,10 @@ import {
   ShieldAlert,
   Bell,
   CheckCircle,
+  Bookmark,
+  Eye,
+  Sparkles,
+  Calendar,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -326,6 +330,50 @@ export const AppLayout = () => {
                     >
                       <User size={16} />
                       <span>My Profile</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        navigate('/favorites');
+                      }}
+                      className="menu-btn"
+                    >
+                      <Bookmark size={16} />
+                      <span>Curated Favorites</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        navigate('/visitors');
+                      }}
+                      className="menu-btn"
+                    >
+                      <Eye size={16} />
+                      <span>Profile Visitors</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        navigate('/questionnaire');
+                      }}
+                      className="menu-btn"
+                    >
+                      <Sparkles size={16} />
+                      <span>Compatibility Questionnaire</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        navigate('/dates');
+                      }}
+                      className="menu-btn"
+                    >
+                      <Calendar size={16} />
+                      <span>First Date Journey</span>
                     </button>
 
                     <button

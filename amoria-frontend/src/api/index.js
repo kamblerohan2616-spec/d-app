@@ -9,3 +9,7 @@ export { default as safetyApi } from './safetyApi';
 export { default as adminApi } from './adminApi';
 export { default as subscriptionApi } from './subscriptionApi';
 export { default as compatibilityApi } from './compatibilityApi';
+export { default as favoriteApi } from './favoriteApi';
+export { default as visitorApi } from './visitorApi';
+export { default as photoAccessApi } from './photoAccessApi';
+export { default as datePlanApi } from './datePlanApi';

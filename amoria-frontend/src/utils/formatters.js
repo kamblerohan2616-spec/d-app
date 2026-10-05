@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Currency & Text Formatters for Amoria Platform
  */
 

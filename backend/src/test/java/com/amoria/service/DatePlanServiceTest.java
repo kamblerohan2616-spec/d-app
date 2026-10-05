@@ -1,0 +1,146 @@
+package com.amoria.service;
+
+import com.amoria.dto.request.DateFeedbackRequest;
+import com.amoria.dto.request.ProposeDateRequest;
+import com.amoria.dto.request.RespondDateRequest;
+import com.amoria.dto.response.DatePlanResponse;
+import com.amoria.entity.DatePlan;
+import com.amoria.entity.Match;
+import com.amoria.entity.User;
+import com.amoria.entity.enums.UserStatus;
+import com.amoria.exception.ForbiddenException;
+import com.amoria.repository.BlockRepository;
+import com.amoria.repository.DatePlanRepository;
+import com.amoria.repository.MatchRepository;
+import com.amoria.repository.NotificationRepository;
+import com.amoria.repository.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+public class DatePlanServiceTest {
+
+    @Mock
+    private DatePlanRepository datePlanRepository;
+
+    @Mock
+    private MatchRepository matchRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private BlockRepository blockRepository;
+
+    @Mock
+    private NotificationRepository notificationRepository;
+
+    @InjectMocks
+    private DatePlanService datePlanService;
+
+    private User user1;
+    private User user2;
+    private Match match;
+
+    @BeforeEach
+    void setUp() {
+        user1 = new User("alice@amoria.test", "hash");
+        user1.setId(100L);
+        user1.setStatus(UserStatus.ACTIVE);
+
+        user2 = new User("bob@amoria.test", "hash");
+        user2.setId(200L);
+        user2.setStatus(UserStatus.ACTIVE);
+
+        match = new Match(user1, user2, 85);
+        match.setId(500L);
+    }
+
+    @Test
+    @DisplayName("Non-participant cannot propose a date for a match")
+    void proposeDate_NonParticipant_ThrowsForbidden() {
+        ProposeDateRequest req = new ProposeDateRequest();
+        req.setMatchId(500L);
+        req.setProposedDate(LocalDate.now().plusDays(2));
+
+        when(matchRepository.findById(500L)).thenReturn(Optional.of(match));
+
+        assertThrows(ForbiddenException.class, () -> datePlanService.proposeDate(999L, req));
+        verify(datePlanRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Proposing a date to a blocked member throws ForbiddenException")
+    void proposeDate_BlockedPartner_ThrowsForbidden() {
+        ProposeDateRequest req = new ProposeDateRequest();
+        req.setMatchId(500L);
+        req.setProposedDate(LocalDate.now().plusDays(2));
+
+        when(matchRepository.findById(500L)).thenReturn(Optional.of(match));
+        when(blockRepository.isBlocked(100L, 200L)).thenReturn(true);
+
+        assertThrows(ForbiddenException.class, () -> datePlanService.proposeDate(100L, req));
+    }
+
+    @Test
+    @DisplayName("Valid date proposition succeeds and sets PENDING status")
+    void proposeDate_Valid_Success() {
+        ProposeDateRequest req = new ProposeDateRequest();
+        req.setMatchId(500L);
+        req.setProposedDate(LocalDate.now().plusDays(3));
+        req.setProposedTime("19:00");
+        req.setLocation("Cafe Central");
+        req.setDateType("COFFEE");
+
+        when(matchRepository.findById(500L)).thenReturn(Optional.of(match));
+        when(blockRepository.isBlocked(100L, 200L)).thenReturn(false);
+        when(blockRepository.isBlocked(200L, 100L)).thenReturn(false);
+        when(datePlanRepository.save(any(DatePlan.class))).thenAnswer(invocation -> {
+            DatePlan p = invocation.getArgument(0);
+            p.setId(1000L);
+            return p;
+        });
+
+        DatePlanResponse resp = datePlanService.proposeDate(100L, req);
+
+        assertNotNull(resp);
+        assertEquals("PENDING", resp.getStatus());
+        assertEquals("Cafe Central", resp.getLocation());
+        verify(datePlanRepository, times(1)).save(any(DatePlan.class));
+    }
+
+    @Test
+    @DisplayName("Feedback isolation: private feedback is only returned to the author")
+    void submitFeedback_FeedbackIsolation() {
+        DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().minusDays(1), "19:00", "Bistro", "DINNER", null);
+        plan.setId(1000L);
+
+        when(datePlanRepository.findById(1000L)).thenReturn(Optional.of(plan));
+        when(datePlanRepository.save(any(DatePlan.class))).thenAnswer(i -> i.getArgument(0));
+
+        DateFeedbackRequest feedbackReq = new DateFeedbackRequest();
+        feedbackReq.setFeedback("WOULD_MEET_AGAIN");
+        feedbackReq.setPrivateNotes("Wonderful conversation");
+
+        DatePlanResponse proposerResp = datePlanService.submitFeedback(100L, 1000L, feedbackReq);
+        assertEquals("WOULD_MEET_AGAIN", proposerResp.getMyFeedback());
+        assertEquals("Wonderful conversation", proposerResp.getMyPrivateNotes());
+
+        // Now view from recipient's perspective: proposer's private notes must NOT be revealed in recipient's response
+        DatePlanResponse recipientResp = DatePlanResponse.fromEntity(plan, 200L);
+        assertNull(recipientResp.getMyFeedback());
+        assertNull(recipientResp.getMyPrivateNotes());
+    }
+}

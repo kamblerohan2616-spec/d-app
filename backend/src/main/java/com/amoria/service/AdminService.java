@@ -26,6 +26,10 @@ import com.amoria.repository.UserPreferenceRepository;
 import com.amoria.repository.UserProfileRepository;
 import com.amoria.repository.UserRepository;
 import com.amoria.repository.UserVerificationRepository;
+import com.amoria.entity.PlatformSetting;
+import com.amoria.repository.PlatformSettingRepository;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -52,6 +56,13 @@ public class AdminService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final AuditLogRepository auditLogRepository;
     private final AuthService authService;
+    private PlatformSettingRepository platformSettingRepository;
+
+    
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setPlatformSettingRepository(PlatformSettingRepository platformSettingRepository) {
+        this.platformSettingRepository = platformSettingRepository;
+    }
 
     public AdminService(UserRepository userRepository,
                         UserProfileRepository profileRepository,
@@ -77,6 +88,7 @@ public class AdminService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.auditLogRepository = auditLogRepository;
         this.authService = authService;
+        this.platformSettingRepository = null;
     }
 
     @Transactional(readOnly = true)
@@ -236,5 +248,44 @@ public class AdminService {
     @Transactional(readOnly = true)
     public Page<AuditLog> getAuditLogs(Pageable pageable) {
         return auditLogRepository.findAllByOrderByCreatedAtDesc(pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, String> getPlatformSettings() {
+        Map<String, String> map = new LinkedHashMap<>();
+        map.put("platform_name", "Amoria");
+        map.put("currency", "INR");
+        map.put("currency_symbol", "₹");
+        map.put("min_member_age", "21");
+        map.put("daily_free_likes", "10");
+        map.put("require_identity_verification", "false");
+        map.put("maintenance_mode", "false");
+        map.put("concierge_email", "concierge@amoria.com");
+        map.put("safety_auto_moderation", "ACTIVE");
+
+        if (platformSettingRepository != null) {
+            List<PlatformSetting> list = platformSettingRepository.findAll();
+            for (PlatformSetting s : list) {
+                map.put(s.getSettingKey(), s.getSettingValue());
+            }
+        }
+        return map;
+    }
+
+    @Transactional
+    public Map<String, String> updatePlatformSettings(Long adminId, Map<String, String> newSettings) {
+        if (platformSettingRepository != null && newSettings != null) {
+            for (Map.Entry<String, String> entry : newSettings.entrySet()) {
+                PlatformSetting s = platformSettingRepository.findBySettingKey(entry.getKey())
+                        .orElseGet(() -> new PlatformSetting(entry.getKey(), entry.getValue(), "PLATFORM", "Configured platform setting"));
+                s.setSettingValue(entry.getValue());
+                platformSettingRepository.save(s);
+            }
+
+            User admin = userRepository.findById(adminId).orElse(null);
+            auditLogRepository.save(new AuditLog(admin, "PLATFORM_SETTINGS_UPDATED", "PlatformSetting", 0L,
+                    "Updated platform configuration parameters: " + newSettings.keySet(), Severity.HIGH));
+        }
+        return getPlatformSettings();
     }
 }

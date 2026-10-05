@@ -1,0 +1,17 @@
+{
+  "name": "Amoria — Intentional Dating & Committed Relationships",
+  "short_name": "Amoria",
+  "description": "Premium, verified relationship platform for intentional dating and lifelong partnership",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#B8324F",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

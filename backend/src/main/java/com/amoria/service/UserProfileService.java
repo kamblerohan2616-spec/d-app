@@ -19,6 +19,10 @@ import com.amoria.repository.UserPhotoRepository;
 import com.amoria.repository.UserPreferenceRepository;
 import com.amoria.repository.UserProfileRepository;
 import com.amoria.repository.UserRepository;
+import com.amoria.repository.PhotoAccessRequestRepository;
+import com.amoria.repository.RefreshTokenRepository;
+import com.amoria.repository.AuditLogRepository;
+import com.amoria.entity.AuditLog;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +43,35 @@ public class UserProfileService {
     private final FileStorageService fileStorageService;
     private final AuthService authService;
     private final MembershipEntitlementService entitlementService;
+    private final PhotoAccessRequestRepository photoAccessRequestRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final AuditLogRepository auditLogRepository;
+
+    public UserProfileService(UserRepository userRepository,
+                              UserProfileRepository profileRepository,
+                              UserPreferenceRepository preferenceRepository,
+                              UserPhotoRepository photoRepository,
+                              MatchRepository matchRepository,
+                              BlockRepository blockRepository,
+                              FileStorageService fileStorageService,
+                              AuthService authService,
+                              MembershipEntitlementService entitlementService,
+                              PhotoAccessRequestRepository photoAccessRequestRepository,
+                              RefreshTokenRepository refreshTokenRepository,
+                              AuditLogRepository auditLogRepository) {
+        this.userRepository = userRepository;
+        this.profileRepository = profileRepository;
+        this.preferenceRepository = preferenceRepository;
+        this.photoRepository = photoRepository;
+        this.matchRepository = matchRepository;
+        this.blockRepository = blockRepository;
+        this.fileStorageService = fileStorageService;
+        this.authService = authService;
+        this.entitlementService = entitlementService;
+        this.photoAccessRequestRepository = photoAccessRequestRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.auditLogRepository = auditLogRepository;
+    }
 
     public UserProfileService(UserRepository userRepository,
                               UserProfileRepository profileRepository,
@@ -49,15 +82,9 @@ public class UserProfileService {
                               FileStorageService fileStorageService,
                               AuthService authService,
                               MembershipEntitlementService entitlementService) {
-        this.userRepository = userRepository;
-        this.profileRepository = profileRepository;
-        this.preferenceRepository = preferenceRepository;
-        this.photoRepository = photoRepository;
-        this.matchRepository = matchRepository;
-        this.blockRepository = blockRepository;
-        this.fileStorageService = fileStorageService;
-        this.authService = authService;
-        this.entitlementService = entitlementService;
+        this(userRepository, profileRepository, preferenceRepository, photoRepository,
+             matchRepository, blockRepository, fileStorageService, authService,
+             entitlementService, null, null, null);
     }
 
     public static class PhotoViewResult {
@@ -298,9 +325,11 @@ public class UserProfileService {
 
             boolean isOwner = ownerId.equals(callerUserId);
             boolean isMatched = matchRepository.findActiveMatchBetweenUsers(callerUserId, ownerId).isPresent();
+            boolean hasRequestedAccess = photoAccessRequestRepository != null &&
+                    photoAccessRequestRepository.existsByRequesterIdAndOwnerIdAndStatus(callerUserId, ownerId, "APPROVED");
 
-            if (!isOwner && !isMatched) {
-                throw new ForbiddenException("Private Photo Shield Active: Only approved mutual matches may view this photo.");
+            if (!isOwner && !isMatched && !hasRequestedAccess) {
+                throw new ForbiddenException("Private Photo Shield Active: Only approved mutual matches or approved access requests may view this photo.");
             }
         }
 
@@ -325,5 +354,40 @@ public class UserProfileService {
         if (profile.getCoreValues() != null) score += 10;
         if (profile.getPrimaryPhotoUrl() != null) score += 10;
         return Math.min(100, score);
+    }
+
+    @Transactional
+    public void deleteAccount(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
+
+        user.setIsDeleted(true);
+        user.setDeletedAt(java.time.LocalDateTime.now());
+        user.setStatus(UserStatus.DELETED);
+        user.setEmail("deleted_" + user.getId() + "_" + java.util.UUID.randomUUID().toString().substring(0, 8) + "@amoria.deleted");
+        user.setPhoneNumber(null);
+        user.setPasswordHash("DELETED_ACCOUNT_" + java.util.UUID.randomUUID());
+
+        UserProfile profile = user.getProfile();
+        if (profile != null) {
+            profile.setFirstName("Deleted");
+            profile.setLastName("Member");
+            profile.setBio("This account has been deleted.");
+            profile.setOccupation(null);
+            profile.setAboutMe(null);
+            profileRepository.save(profile);
+        }
+
+        if (refreshTokenRepository != null) {
+            refreshTokenRepository.deleteByUserId(userId);
+        }
+
+        userRepository.save(user);
+
+        if (auditLogRepository != null) {
+            AuditLog log = new AuditLog(userId, "ACCOUNT_DELETED", "User", userId,
+                    "Member self-initiated account deletion and data anonymization", "127.0.0.1");
+            auditLogRepository.save(log);
+        }
     }
 }

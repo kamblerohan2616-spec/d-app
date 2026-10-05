@@ -7,6 +7,7 @@ import com.amoria.dto.response.UserProfileResponse;
 import com.amoria.entity.UserPhoto;
 import com.amoria.security.CustomUserDetails;
 import com.amoria.service.UserProfileService;
+import com.amoria.service.ProfileVisitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -34,9 +35,15 @@ import java.util.Map;
 public class ProfileController {
 
     private final UserProfileService profileService;
+    private final ProfileVisitService profileVisitService;
+
+    public ProfileController(UserProfileService profileService, ProfileVisitService profileVisitService) {
+        this.profileService = profileService;
+        this.profileVisitService = profileVisitService;
+    }
 
     public ProfileController(UserProfileService profileService) {
-        this.profileService = profileService;
+        this(profileService, null);
     }
 
     @GetMapping("/me")
@@ -57,6 +64,14 @@ public class ProfileController {
         UserProfileResponse updated = profileService.updateProfile(userDetails.getId(), request);
         return ResponseEntity.ok(ApiResponse.success("Profile updated successfully", updated));
     }
+    @DeleteMapping("/me")
+    @Operation(summary = "Self-service account deletion and session revocation")
+    public ResponseEntity<ApiResponse<Void>> deleteMyAccount(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        profileService.deleteAccount(userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success("Account deleted successfully."));
+    }
 
     @GetMapping("/{id}")
     @Operation(summary = "View public dossier of a member with photo shield enforcement")
@@ -65,6 +80,9 @@ public class ProfileController {
             @PathVariable Long id
     ) {
         Long viewerId = userDetails != null ? userDetails.getId() : null;
+        if (viewerId != null && !viewerId.equals(id) && profileVisitService != null) {
+            profileVisitService.recordVisit(viewerId, id);
+        }
         UserProfileResponse profile = profileService.getProfile(viewerId, id);
         return ResponseEntity.ok(ApiResponse.success(profile));
     }

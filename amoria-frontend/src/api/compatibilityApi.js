@@ -8,6 +8,14 @@ export const compatibilityApi = {
   getScore: async (targetUserId) => {
     return api.get(`/compatibility/${targetUserId}`);
   },
+
+  getMyQuestionnaire: async () => {
+    return api.get('/compatibility/questionnaire/me');
+  },
+
+  saveMyQuestionnaire: async (data) => {
+    return api.post('/compatibility/questionnaire/me', data);
+  },
 };
 
 export default compatibilityApi;

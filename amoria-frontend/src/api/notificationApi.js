@@ -12,6 +12,14 @@ export const notificationApi = {
   markAllAsRead: async () => {
     return api.put('/notifications/read-all', {});
   },
+
+  getPreferences: async () => {
+    return api.get('/notifications/preferences');
+  },
+
+  updatePreferences: async (preferences) => {
+    return api.put('/notifications/preferences', preferences);
+  },
 };
 
 export default notificationApi;
