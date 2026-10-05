@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Heart,
@@ -374,8 +374,8 @@ export const DiscoverPage = () => {
             {/* Compatibility Float */}
             <div style={{ position: 'absolute', top: '16px', right: '16px' }}>
               <CompatibilityBadge
-                score={currentCandidate.compatibilityScore || 88}
-                tier={currentCandidate.compatibilityTier || 'Strong Alignment'}
+                score={currentCandidate.compatibilityScore || 50}
+                tier={currentCandidate.compatibilityTier || 'New Connection'}
               />
             </div>
           </div>

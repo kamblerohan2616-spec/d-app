@@ -8,3 +8,4 @@ export { default as notificationApi } from './notificationApi';
 export { default as safetyApi } from './safetyApi';
 export { default as adminApi } from './adminApi';
 export { default as subscriptionApi } from './subscriptionApi';
+export { default as compatibilityApi } from './compatibilityApi';

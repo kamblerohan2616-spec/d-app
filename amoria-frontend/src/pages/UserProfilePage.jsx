@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,6 +16,7 @@ import {
 import profileApi from '../api/profileApi';
 import discoveryApi from '../api/discoveryApi';
 import safetyApi from '../api/safetyApi';
+import compatibilityApi from '../api/compatibilityApi';
 import { useToast } from '../context/ToastContext';
 import { VerificationBadge, CompatibilityBadge, Badge } from '../components/ui/Badges';
 import { PrimaryButton, SecondaryButton, IconButton } from '../components/ui/Buttons';
@@ -36,6 +37,7 @@ export const UserProfilePage = () => {
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [reportReason, setReportReason] = useState('HARASSMENT');
   const [reportDescription, setReportDescription] = useState('');
+  const [compatibility, setCompatibility] = useState(null);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -45,6 +47,15 @@ export const UserProfilePage = () => {
         const res = await profileApi.getUserProfile(userId);
         if (res.success && res.data) {
           setProfile(res.data);
+          // Fetch real compatibility score
+          try {
+            const compatRes = await compatibilityApi.getScore(userId);
+            if (compatRes.success && compatRes.data) {
+              setCompatibility(compatRes.data);
+            }
+          } catch {
+            // Compatibility score is non-critical, skip on error
+          }
         } else {
           setError(res.message || 'Member profile unavailable.');
         }
@@ -273,9 +284,9 @@ export const UserProfilePage = () => {
             </>
           )}
 
-          {profile.compatibilityScore && (
+          {(compatibility || profile.compatibilityScore) && (
             <div style={{ position: 'absolute', top: '16px', right: '16px' }}>
-              <CompatibilityBadge score={profile.compatibilityScore} />
+              <CompatibilityBadge score={compatibility?.score ?? profile.compatibilityScore} />
             </div>
           )}
         </div>
@@ -342,6 +353,41 @@ export const UserProfilePage = () => {
               }}
             >
               “{profile.bio}”
+            </div>
+          )}
+
+
+          {/* Why We Connect � Real Compatibility Insights */}
+          {compatibility && compatibility.whyConnect && compatibility.whyConnect.length > 0 && (
+            <div
+              style={{
+                padding: '14px 16px',
+                backgroundColor: 'var(--color-primary-soft)',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-primary-light, #F2C4CE)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
+                <Sparkles size={14} color="var(--color-primary)" />
+                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                  Why You Connect � {compatibility.label || 'Compatibility'}
+                </span>
+                <span style={{ marginLeft: 'auto', fontSize: '20px', fontWeight: '800', color: 'var(--color-primary)' }}>
+                  {compatibility.score}%
+                </span>
+              </div>
+              <ul style={{ margin: 0, padding: '0 0 0 18px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {compatibility.whyConnect.map((reason, i) => (
+                  <li key={i} style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
+                    {reason}
+                  </li>
+                ))}
+              </ul>
+              {compatibility.distanceKm != null && (
+                <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
+                  ?? {compatibility.distanceKm} km apart
+                </div>
+              )}
             </div>
           )}
 
@@ -437,3 +483,6 @@ export const UserProfilePage = () => {
 };
 
 export default UserProfilePage;
+
+
+
