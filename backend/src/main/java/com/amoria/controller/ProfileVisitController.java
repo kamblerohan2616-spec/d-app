@@ -15,7 +15,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/visitors")
+@RequestMapping({"/api/visitors", "/api/profile/visitors"})
 @Tag(name = "Visitors", description = "Member profile visitors tracking and visibility")
 public class ProfileVisitController {
 

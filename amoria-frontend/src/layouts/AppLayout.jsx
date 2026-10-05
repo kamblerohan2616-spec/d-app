@@ -23,9 +23,12 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import matchApi from '../api/matchApi';
 import notificationApi from '../api/notificationApi';
+import { useTranslation } from '../i18n/LanguageContext';
+import { Globe } from 'lucide-react';
 
 export const AppLayout = () => {
   const { user, logout, isAdmin } = useAuth();
+  const { language, setLanguage } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -195,6 +198,41 @@ export const AppLayout = () => {
 
           {/* Right Tools & User Dropdown */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            {/* Language Switcher Pill */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                backgroundColor: 'var(--color-surface-subtle)',
+                borderRadius: 'var(--radius-full)',
+                padding: '4px 8px',
+                border: '1px solid var(--color-border)',
+              }}
+              title="Select Platform Language"
+            >
+              <Globe size={14} color="var(--color-text-secondary)" />
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                aria-label="Language selection"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  color: 'var(--color-text-secondary)',
+                  cursor: 'pointer',
+                  outline: 'none',
+                  fontFamily: 'var(--font-family-brand)',
+                }}
+              >
+                <option value="en">English</option>
+                <option value="hi">हिंदी</option>
+                <option value="mr">मराठी</option>
+              </select>
+            </div>
+
             {/* Notifications Bell */}
             <NavLink
               to="/notifications"

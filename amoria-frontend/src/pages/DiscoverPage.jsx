@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Heart,
@@ -30,6 +30,7 @@ export const DiscoverPage = () => {
   const navigate = useNavigate();
 
   const [candidates, setCandidates] = useState([]);
+  const [curatedMode, setCuratedMode] = useState('daily');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -60,10 +61,31 @@ export const DiscoverPage = () => {
   // Mutual Match Modal state
   const [matchModalData, setMatchModalData] = useState(null);
 
-  const fetchCandidates = async (appliedFilters = filters) => {
+  const fetchCandidates = async (mode = curatedMode, appliedFilters = filters) => {
     setLoading(true);
     setError(null);
     try {
+      if (mode === 'daily') {
+        const dailyRes = await discoveryApi.getDailyIntroductions();
+        if (dailyRes.success && Array.isArray(dailyRes.data) && dailyRes.data.length > 0) {
+          const mapped = dailyRes.data.map((item) => ({
+            ...item.profile,
+            userId: item.candidateUserId || item.profile?.id,
+            id: item.candidateUserId || item.profile?.id,
+            compatibilityScore: item.compatibilityScore,
+            compatibilityLabel: item.compatibilityLabel,
+            whyConnect: item.whyConnect,
+            distanceKm: item.distanceKm,
+            photos: item.profile?.photos || [],
+            primaryPhotoUrl: item.profile?.primaryPhotoUrl,
+          }));
+          setCandidates(mapped);
+          setCurrentIndex(0);
+          setPhotoIndex(0);
+          return;
+        }
+      }
+
       const res = await discoveryApi.getCandidates(appliedFilters);
       if (res.success && Array.isArray(res.data)) {
         setCandidates(res.data);
@@ -80,7 +102,7 @@ export const DiscoverPage = () => {
   };
 
   useEffect(() => {
-    fetchCandidates();
+    fetchCandidates('daily');
   }, []);
 
   const currentCandidate = candidates[currentIndex] || null;
@@ -194,7 +216,7 @@ export const DiscoverPage = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: '16px',
+          marginBottom: '12px',
         }}
       >
         <div>
@@ -223,6 +245,44 @@ export const DiscoverPage = () => {
         >
           <SlidersHorizontal size={15} />
           <span>Preferences</span>
+        </button>
+      </div>
+
+      {/* Mode Switcher */}
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+        <button
+          onClick={() => { setCuratedMode('daily'); fetchCandidates('daily'); }}
+          style={{
+            padding: '6px 14px',
+            borderRadius: 'var(--radius-full)',
+            fontSize: '12px',
+            fontWeight: '600',
+            border: '1px solid',
+            borderColor: curatedMode === 'daily' ? 'var(--color-primary)' : 'var(--color-border)',
+            backgroundColor: curatedMode === 'daily' ? 'var(--color-primary)' : '#FFFFFF',
+            color: curatedMode === 'daily' ? '#FFFFFF' : 'var(--color-text-secondary)',
+            cursor: 'pointer',
+            transition: 'all var(--transition-fast)',
+          }}
+        >
+          Today's Curated (Top 5)
+        </button>
+        <button
+          onClick={() => { setCuratedMode('all'); fetchCandidates('all'); }}
+          style={{
+            padding: '6px 14px',
+            borderRadius: 'var(--radius-full)',
+            fontSize: '12px',
+            fontWeight: '600',
+            border: '1px solid',
+            borderColor: curatedMode === 'all' ? 'var(--color-primary)' : 'var(--color-border)',
+            backgroundColor: curatedMode === 'all' ? 'var(--color-primary)' : '#FFFFFF',
+            color: curatedMode === 'all' ? '#FFFFFF' : 'var(--color-text-secondary)',
+            cursor: 'pointer',
+            transition: 'all var(--transition-fast)',
+          }}
+        >
+          Explore All Recommendations
         </button>
       </div>
 
@@ -582,7 +642,7 @@ export const DiscoverPage = () => {
             </SecondaryButton>
             <PrimaryButton
               onClick={() => {
-                fetchCandidates(filters);
+                setCuratedMode('all'); fetchCandidates('all', filters);
                 setFiltersOpen(false);
               }}
               size="sm"
