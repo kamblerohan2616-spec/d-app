@@ -5,6 +5,8 @@ import com.amoria.entity.Notification;
 import com.amoria.exception.ForbiddenException;
 import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.repository.NotificationRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +38,25 @@ public class NotificationService {
             ));
         }
         return result;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<NotificationResponse> getUserNotificationsPaged(Long userId, Pageable pageable) {
+        Page<Notification> paged = notificationRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
+        return paged.map(n -> new NotificationResponse(
+                n.getId(),
+                n.getType(),
+                n.getTitle(),
+                n.getMessage(),
+                n.getLink(),
+                n.isRead(),
+                n.getCreatedAt()
+        ));
+    }
+
+    @Transactional(readOnly = true)
+    public long getUnreadCount(Long userId) {
+        return notificationRepository.countByUserIdAndIsReadFalse(userId);
     }
 
     @Transactional

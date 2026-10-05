@@ -35,18 +35,23 @@ public class PhotoAccessService {
         this.notificationRepository = notificationRepository;
     }
 
+    private User validateActiveUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
+        if (Boolean.TRUE.equals(user.isDeleted()) || user.getStatus() == UserStatus.BANNED || user.getStatus() == UserStatus.SUSPENDED) {
+            throw new ForbiddenException("Account is not active.");
+        }
+        return user;
+    }
+
     @Transactional
     public PhotoAccessRequest requestAccess(Long requesterId, Long ownerId) {
         if (requesterId.equals(ownerId)) {
             throw new BadRequestException("You own this gallery.");
         }
 
-        User owner = userRepository.findById(ownerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
-
-        if (Boolean.TRUE.equals(owner.isDeleted()) || owner.getStatus() == UserStatus.BANNED) {
-            throw new ResourceNotFoundException("Member is unavailable");
-        }
+        validateActiveUser(requesterId);
+        User owner = validateActiveUser(ownerId);
 
         if (blockRepository.isBlocked(requesterId, ownerId) || blockRepository.isBlocked(ownerId, requesterId)) {
             throw new ForbiddenException("Cannot request photo access.");
@@ -74,6 +79,8 @@ public class PhotoAccessService {
 
     @Transactional
     public PhotoAccessRequest respondToRequest(Long ownerId, Long requestId, String status) {
+        validateActiveUser(ownerId);
+
         PhotoAccessRequest request = photoAccessRequestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Request not found"));
 
@@ -109,16 +116,35 @@ public class PhotoAccessService {
     public boolean hasApprovedAccess(Long requesterId, Long ownerId) {
         if (requesterId == null || ownerId == null) return false;
         if (requesterId.equals(ownerId)) return true;
+
+        if (blockRepository.isBlocked(requesterId, ownerId) || blockRepository.isBlocked(ownerId, requesterId)) {
+            return false;
+        }
+
+        User requester = userRepository.findById(requesterId).orElse(null);
+        if (requester == null || Boolean.TRUE.equals(requester.isDeleted()) ||
+                requester.getStatus() == UserStatus.BANNED || requester.getStatus() == UserStatus.SUSPENDED) {
+            return false;
+        }
+
+        User owner = userRepository.findById(ownerId).orElse(null);
+        if (owner == null || Boolean.TRUE.equals(owner.isDeleted()) ||
+                owner.getStatus() == UserStatus.BANNED || owner.getStatus() == UserStatus.SUSPENDED) {
+            return false;
+        }
+
         return photoAccessRequestRepository.existsByRequesterIdAndOwnerIdAndStatus(requesterId, ownerId, "APPROVED");
     }
 
     @Transactional(readOnly = true)
     public List<PhotoAccessRequest> getReceivedRequests(Long ownerId) {
+        validateActiveUser(ownerId);
         return photoAccessRequestRepository.findByOwnerIdOrderByCreatedAtDesc(ownerId);
     }
 
     @Transactional(readOnly = true)
     public List<PhotoAccessRequest> getSentRequests(Long requesterId) {
+        validateActiveUser(requesterId);
         return photoAccessRequestRepository.findByRequesterIdOrderByCreatedAtDesc(requesterId);
     }
 }

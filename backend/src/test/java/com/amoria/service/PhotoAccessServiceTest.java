@@ -41,10 +41,15 @@ public class PhotoAccessServiceTest {
     @InjectMocks
     private PhotoAccessService photoAccessService;
 
+    private User requester;
     private User targetOwner;
 
     @BeforeEach
     void setUp() {
+        requester = new User("requester@amoria.test", "hash");
+        requester.setId(10L);
+        requester.setStatus(UserStatus.ACTIVE);
+
         targetOwner = new User("owner@amoria.test", "hash");
         targetOwner.setId(50L);
         targetOwner.setStatus(UserStatus.ACTIVE);
@@ -59,6 +64,7 @@ public class PhotoAccessServiceTest {
     @Test
     @DisplayName("Requesting access when blocked throws ForbiddenException")
     void requestAccess_Blocked_ThrowsForbidden() {
+        when(userRepository.findById(10L)).thenReturn(Optional.of(requester));
         when(userRepository.findById(50L)).thenReturn(Optional.of(targetOwner));
         when(blockRepository.isBlocked(10L, 50L)).thenReturn(true);
 
@@ -72,6 +78,7 @@ public class PhotoAccessServiceTest {
         req.setId(100L);
         req.setStatus("PENDING");
 
+        when(userRepository.findById(50L)).thenReturn(Optional.of(targetOwner));
         when(photoAccessRequestRepository.findById(100L)).thenReturn(Optional.of(req));
         when(photoAccessRequestRepository.save(any(PhotoAccessRequest.class))).thenAnswer(i -> i.getArgument(0));
 
@@ -87,8 +94,34 @@ public class PhotoAccessServiceTest {
         PhotoAccessRequest req = new PhotoAccessRequest(10L, 50L);
         req.setId(100L);
 
+        User outsider = new User("outsider@amoria.test", "hash");
+        outsider.setId(999L);
+        outsider.setStatus(UserStatus.ACTIVE);
+
+        when(userRepository.findById(999L)).thenReturn(Optional.of(outsider));
         when(photoAccessRequestRepository.findById(100L)).thenReturn(Optional.of(req));
 
         assertThrows(ForbiddenException.class, () -> photoAccessService.respondToRequest(999L, 100L, "APPROVED"));
+    }
+
+    @Test
+    @DisplayName("hasApprovedAccess returns false if either user is blocked")
+    void hasApprovedAccess_Blocked_ReturnsFalse() {
+        when(blockRepository.isBlocked(10L, 50L)).thenReturn(true);
+
+        boolean hasAccess = photoAccessService.hasApprovedAccess(10L, 50L);
+        assertFalse(hasAccess);
+    }
+
+    @Test
+    @DisplayName("hasApprovedAccess returns false if requester is inactive or deleted")
+    void hasApprovedAccess_InactiveRequester_ReturnsFalse() {
+        requester.setStatus(UserStatus.DELETED);
+        when(blockRepository.isBlocked(10L, 50L)).thenReturn(false);
+        when(blockRepository.isBlocked(50L, 10L)).thenReturn(false);
+        when(userRepository.findById(10L)).thenReturn(Optional.of(requester));
+
+        boolean hasAccess = photoAccessService.hasApprovedAccess(10L, 50L);
+        assertFalse(hasAccess);
     }
 }

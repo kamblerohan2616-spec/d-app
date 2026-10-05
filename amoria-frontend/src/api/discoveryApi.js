@@ -13,6 +13,10 @@ export const discoveryApi = {
     return api.get(endpoint);
   },
 
+  getDailyIntroductions: async () => {
+    return api.get('/discover/daily');
+  },
+
   like: async (userId, note = '') => {
     return api.post(`/interactions/${userId}/like`, { note });
   },

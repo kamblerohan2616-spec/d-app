@@ -162,6 +162,9 @@ public class AuthService {
         User user = userRepository.findById(userDetails.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
+        if (Boolean.TRUE.equals(user.isDeleted()) || user.getStatus() == UserStatus.DELETED) {
+            throw new BadRequestException("This account has been closed and deleted.");
+        }
         if (user.getStatus() == UserStatus.BANNED) {
             throw new BadRequestException("Your account has been permanently suspended for safety violations.");
         }

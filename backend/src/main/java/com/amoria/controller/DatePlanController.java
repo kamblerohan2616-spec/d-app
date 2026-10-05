@@ -37,7 +37,7 @@ public class DatePlanController {
         return ResponseEntity.ok(ApiResponse.success("Date invitation sent", response));
     }
 
-    @PutMapping("/{id}/respond")
+    @RequestMapping(value = "/{id}/respond", method = {RequestMethod.PUT, RequestMethod.POST})
     @Operation(summary = "Accept, decline, or suggest rescheduling for a date")
     public ResponseEntity<ApiResponse<DatePlanResponse>> respondToDate(
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -48,7 +48,7 @@ public class DatePlanController {
         return ResponseEntity.ok(ApiResponse.success("Date status updated", response));
     }
 
-    @PutMapping("/{id}/cancel")
+    @RequestMapping(value = "/{id}/cancel", method = {RequestMethod.PUT, RequestMethod.POST})
     @Operation(summary = "Cancel a scheduled date")
     public ResponseEntity<ApiResponse<DatePlanResponse>> cancelDate(
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -58,7 +58,7 @@ public class DatePlanController {
         return ResponseEntity.ok(ApiResponse.success("Date cancelled", response));
     }
 
-    @PutMapping("/{id}/complete")
+    @RequestMapping(value = "/{id}/complete", method = {RequestMethod.PUT, RequestMethod.POST})
     @Operation(summary = "Mark date as completed")
     public ResponseEntity<ApiResponse<DatePlanResponse>> completeDate(
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -79,7 +79,7 @@ public class DatePlanController {
         return ResponseEntity.ok(ApiResponse.success("Private feedback saved", response));
     }
 
-    @GetMapping("/my-dates")
+    @GetMapping({"/my-dates", "/my"})
     @Operation(summary = "Get all scheduled dates for current member")
     public ResponseEntity<ApiResponse<List<DatePlanResponse>>> getMyDates(
             @AuthenticationPrincipal CustomUserDetails userDetails

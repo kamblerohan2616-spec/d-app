@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import visitorApi from '../api/visitorApi';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -44,6 +45,7 @@ export const UserProfilePage = () => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [hasPhotoAccess, setHasPhotoAccess] = useState(false);
   const [requestingPhotoAccess, setRequestingPhotoAccess] = useState(false);
+  const visitLoggedRef = useRef(false);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -53,6 +55,10 @@ export const UserProfilePage = () => {
         const res = await profileApi.getUserProfile(userId);
         if (res.success && res.data) {
           setProfile(res.data);
+          if (!visitLoggedRef.current) {
+            visitLoggedRef.current = true;
+            visitorApi.recordVisit(userId).catch(() => {});
+          }
           // Fetch real compatibility score
           try {
             const compatRes = await compatibilityApi.getScore(userId);

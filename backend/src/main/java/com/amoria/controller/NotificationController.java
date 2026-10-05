@@ -6,15 +6,16 @@ import com.amoria.security.CustomUserDetails;
 import com.amoria.service.NotificationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/notifications")
@@ -34,6 +35,25 @@ public class NotificationController {
     ) {
         List<NotificationResponse> list = notificationService.getUserNotifications(userDetails.getId());
         return ResponseEntity.ok(ApiResponse.success(list));
+    }
+
+    @GetMapping("/page")
+    @Operation(summary = "Get paginated notification feed for authenticated member")
+    public ResponseEntity<ApiResponse<Page<NotificationResponse>>> getMyNotificationsPaged(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+    ) {
+        Page<NotificationResponse> page = notificationService.getUserNotificationsPaged(userDetails.getId(), pageable);
+        return ResponseEntity.ok(ApiResponse.success(page));
+    }
+
+    @GetMapping("/unread-count")
+    @Operation(summary = "Get count of unread notifications")
+    public ResponseEntity<ApiResponse<Map<String, Long>>> getUnreadCount(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        long count = notificationService.getUnreadCount(userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success(Map.of("unreadCount", count)));
     }
 
     @PutMapping("/{id}/read")

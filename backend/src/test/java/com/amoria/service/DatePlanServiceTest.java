@@ -8,6 +8,7 @@ import com.amoria.entity.DatePlan;
 import com.amoria.entity.Match;
 import com.amoria.entity.User;
 import com.amoria.entity.enums.UserStatus;
+import com.amoria.exception.BadRequestException;
 import com.amoria.exception.ForbiddenException;
 import com.amoria.repository.BlockRepository;
 import com.amoria.repository.DatePlanRepository;
@@ -75,6 +76,11 @@ public class DatePlanServiceTest {
         req.setMatchId(500L);
         req.setProposedDate(LocalDate.now().plusDays(2));
 
+        User nonParticipant = new User("stranger@amoria.test", "hash");
+        nonParticipant.setId(999L);
+        nonParticipant.setStatus(UserStatus.ACTIVE);
+
+        when(userRepository.findById(999L)).thenReturn(Optional.of(nonParticipant));
         when(matchRepository.findById(500L)).thenReturn(Optional.of(match));
 
         assertThrows(ForbiddenException.class, () -> datePlanService.proposeDate(999L, req));
@@ -88,6 +94,7 @@ public class DatePlanServiceTest {
         req.setMatchId(500L);
         req.setProposedDate(LocalDate.now().plusDays(2));
 
+        when(userRepository.findById(100L)).thenReturn(Optional.of(user1));
         when(matchRepository.findById(500L)).thenReturn(Optional.of(match));
         when(blockRepository.isBlocked(100L, 200L)).thenReturn(true);
 
@@ -104,6 +111,7 @@ public class DatePlanServiceTest {
         req.setLocation("Cafe Central");
         req.setDateType("COFFEE");
 
+        when(userRepository.findById(100L)).thenReturn(Optional.of(user1));
         when(matchRepository.findById(500L)).thenReturn(Optional.of(match));
         when(blockRepository.isBlocked(100L, 200L)).thenReturn(false);
         when(blockRepository.isBlocked(200L, 100L)).thenReturn(false);
@@ -122,11 +130,55 @@ public class DatePlanServiceTest {
     }
 
     @Test
+    @DisplayName("IDOR prevention: non-participant cannot view latest date for a match")
+    void getLatestDateForMatch_NonParticipant_ThrowsForbidden() {
+        User outsider = new User("eve@amoria.test", "hash");
+        outsider.setId(999L);
+        outsider.setStatus(UserStatus.ACTIVE);
+
+        when(userRepository.findById(999L)).thenReturn(Optional.of(outsider));
+        when(matchRepository.findById(500L)).thenReturn(Optional.of(match));
+
+        assertThrows(ForbiddenException.class, () -> datePlanService.getLatestDateForMatch(999L, 500L));
+    }
+
+    @Test
+    @DisplayName("State machine: cannot respond to an already CANCELLED date")
+    void respondToDate_AlreadyCancelled_ThrowsBadRequest() {
+        DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().plusDays(2), "19:00", "Cafe", "COFFEE", null);
+        plan.setId(1000L);
+        plan.setStatus("CANCELLED");
+
+        when(userRepository.findById(200L)).thenReturn(Optional.of(user2));
+        when(datePlanRepository.findById(1000L)).thenReturn(Optional.of(plan));
+
+        RespondDateRequest req = new RespondDateRequest();
+        req.setStatus("ACCEPTED");
+
+        assertThrows(BadRequestException.class, () -> datePlanService.respondToDate(200L, 1000L, req));
+    }
+
+    @Test
+    @DisplayName("State machine: cannot complete a date that is still PENDING")
+    void completeDate_PendingDate_ThrowsBadRequest() {
+        DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().plusDays(2), "19:00", "Cafe", "COFFEE", null);
+        plan.setId(1000L);
+        plan.setStatus("PENDING");
+
+        when(userRepository.findById(100L)).thenReturn(Optional.of(user1));
+        when(datePlanRepository.findById(1000L)).thenReturn(Optional.of(plan));
+
+        assertThrows(BadRequestException.class, () -> datePlanService.completeDate(100L, 1000L));
+    }
+
+    @Test
     @DisplayName("Feedback isolation: private feedback is only returned to the author")
     void submitFeedback_FeedbackIsolation() {
         DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().minusDays(1), "19:00", "Bistro", "DINNER", null);
         plan.setId(1000L);
+        plan.setStatus("ACCEPTED");
 
+        when(userRepository.findById(100L)).thenReturn(Optional.of(user1));
         when(datePlanRepository.findById(1000L)).thenReturn(Optional.of(plan));
         when(datePlanRepository.save(any(DatePlan.class))).thenAnswer(i -> i.getArgument(0));
 

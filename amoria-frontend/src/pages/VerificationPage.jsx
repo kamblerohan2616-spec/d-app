@@ -181,7 +181,7 @@ export const VerificationPage = () => {
           <div style={{ marginBottom: '20px' }}>
             <h3 style={{ fontSize: '18px', fontWeight: '700' }}>Submit Identity Document</h3>
             <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-              All documents are stored in encrypted cold storage and never shared with other members.
+              Your submitted identification details are reviewed by authorized verification staff.
             </p>
           </div>
 

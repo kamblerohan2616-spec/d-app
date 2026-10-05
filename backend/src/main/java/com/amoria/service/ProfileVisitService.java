@@ -5,6 +5,8 @@ import com.amoria.dto.response.UserProfileResponse;
 import com.amoria.entity.ProfileVisit;
 import com.amoria.entity.User;
 import com.amoria.entity.enums.UserStatus;
+import com.amoria.exception.ForbiddenException;
+import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.repository.BlockRepository;
 import com.amoria.repository.ProfileVisitRepository;
 import com.amoria.repository.UserRepository;
@@ -44,7 +46,14 @@ public class ProfileVisitService {
         }
 
         User visitor = userRepository.findById(visitorId).orElse(null);
-        if (visitor == null || Boolean.TRUE.equals(visitor.isDeleted()) || visitor.getStatus() == UserStatus.BANNED) {
+        if (visitor == null || Boolean.TRUE.equals(visitor.isDeleted()) ||
+                visitor.getStatus() == UserStatus.BANNED || visitor.getStatus() == UserStatus.SUSPENDED) {
+            return;
+        }
+
+        User visitedUser = userRepository.findById(visitedUserId).orElse(null);
+        if (visitedUser == null || Boolean.TRUE.equals(visitedUser.isDeleted()) ||
+                visitedUser.getStatus() == UserStatus.BANNED || visitedUser.getStatus() == UserStatus.SUSPENDED) {
             return;
         }
 
@@ -72,16 +81,31 @@ public class ProfileVisitService {
 
     @Transactional(readOnly = true)
     public Page<ProfileVisitorResponse> getVisitors(Long userId, Pageable pageable) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
+
+        if (Boolean.TRUE.equals(user.isDeleted()) || user.getStatus() == UserStatus.BANNED || user.getStatus() == UserStatus.SUSPENDED) {
+            throw new ForbiddenException("Account is not active.");
+        }
+
         Page<ProfileVisit> visits = profileVisitRepository.findByVisitedUserIdOrderByVisitedAtDesc(userId, pageable);
         List<ProfileVisitorResponse> responses = new ArrayList<>();
 
         for (ProfileVisit pv : visits.getContent()) {
             try {
-                if (blockRepository.isBlocked(userId, pv.getVisitorId()) || blockRepository.isBlocked(pv.getVisitorId(), userId)) {
+                Long visitorId = pv.getVisitorId();
+                User visitor = userRepository.findById(visitorId).orElse(null);
+                if (visitor == null || Boolean.TRUE.equals(visitor.isDeleted()) ||
+                        visitor.getStatus() == UserStatus.BANNED || visitor.getStatus() == UserStatus.SUSPENDED) {
                     continue;
                 }
-                UserProfileResponse profile = userProfileService.getProfile(userId, pv.getVisitorId());
-                responses.add(new ProfileVisitorResponse(pv.getVisitorId(), profile, pv.getVisitedAt(), pv.getVisitCount()));
+
+                if (blockRepository.isBlocked(userId, visitorId) || blockRepository.isBlocked(visitorId, userId)) {
+                    continue;
+                }
+
+                UserProfileResponse profile = userProfileService.getProfile(userId, visitorId);
+                responses.add(new ProfileVisitorResponse(visitorId, profile, pv.getVisitedAt(), pv.getVisitCount()));
             } catch (Exception ignored) {
                 // Member might have been deleted or unavailable
             }
