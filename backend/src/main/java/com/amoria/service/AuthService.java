@@ -188,8 +188,11 @@ public class AuthService {
         }
         String cleanPhone = phoneNumber.trim();
 
-        if (phoneOtpRepository != null) {
-            Optional<PhoneOtp> lastOtp = phoneOtpRepository.findTopByPhoneNumberOrderByCreatedAtDesc(cleanPhone);
+        if (phoneOtpRepository == null || smsService == null) {
+            throw new BadRequestException("Phone verification service is not configured. Please try again later.");
+        }
+
+        Optional<PhoneOtp> lastOtp = phoneOtpRepository.findTopByPhoneNumberOrderByCreatedAtDesc(cleanPhone);
             if (lastOtp.isPresent() && lastOtp.get().getLastSentAt().isAfter(java.time.LocalDateTime.now().minusSeconds(60))) {
                 throw new BadRequestException("Please wait 60 seconds before requesting a new verification code.");
             }
@@ -202,9 +205,10 @@ public class AuthService {
             PhoneOtp newOtp = new PhoneOtp(cleanPhone, hashedOtp, java.time.LocalDateTime.now().plusMinutes(5));
             phoneOtpRepository.save(newOtp);
 
-            if (smsService != null) {
-                smsService.sendOtp(cleanPhone, rawOtp);
-            }
+        boolean delivered = smsService.sendOtp(cleanPhone, rawOtp);
+        if (!delivered) {
+            phoneOtpRepository.delete(newOtp);
+            throw new BadRequestException("Unable to send verification code. Please try again later.");
         }
 
         return new PhoneOtpSendResponse(true, "Verification code sent successfully.", 60);
