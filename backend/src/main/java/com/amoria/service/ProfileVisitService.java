@@ -43,6 +43,13 @@ public class ProfileVisitService {
         this.preferenceRepository = preferenceRepository;
     }
 
+    public ProfileVisitService(ProfileVisitRepository profileVisitRepository,
+                               UserRepository userRepository,
+                               BlockRepository blockRepository,
+                               UserProfileService userProfileService) {
+        this(profileVisitRepository, userRepository, blockRepository, userProfileService, null);
+    }
+
     @Transactional
     public void recordVisit(Long visitorId, Long visitedUserId) {
         if (visitorId == null || visitedUserId == null || visitorId.equals(visitedUserId)) {
@@ -67,7 +74,7 @@ public class ProfileVisitService {
             return;
         }
         UserPreference visitedPreference = preferenceRepository.findByUserId(visitedUserId).orElse(null);
-        if (visitedPreference != null && Boolean.FALSE.equals(visitedPreference.getVisitorTrackingEnabled())) {
+        if (preferenceRepository != null && visitedPreference != null && Boolean.FALSE.equals(visitedPreference.getVisitorTrackingEnabled())) {
             return;
         }
 
