@@ -3,6 +3,7 @@ package com.amoria.security;
 import com.amoria.entity.Match;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.repository.MatchRepository;
+import com.amoria.repository.UserPreferenceRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.messaging.Message;
@@ -35,15 +36,18 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
     private final CustomUserDetailsService userDetailsService;
     private final MatchRepository matchRepository;
     private final com.amoria.repository.BlockRepository blockRepository;
+    private final UserPreferenceRepository preferenceRepository;
 
     public WebSocketAuthInterceptor(JwtService jwtService,
                                     CustomUserDetailsService userDetailsService,
                                     MatchRepository matchRepository,
-                                    com.amoria.repository.BlockRepository blockRepository) {
+                                    com.amoria.repository.BlockRepository blockRepository,
+                                    UserPreferenceRepository preferenceRepository) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
         this.matchRepository = matchRepository;
         this.blockRepository = blockRepository;
+        this.preferenceRepository = preferenceRepository;
     }
 
     @Override
@@ -151,9 +155,20 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                 throw new AccessDeniedException("Unauthorized: You do not belong to match " + finalMatchId);
             }
 
-            if (blockRepository != null && blockRepository.isBlocked(match.getUser1().getId(), match.getUser2().getId())) {
+            if (blockRepository != null && (blockRepository.isBlocked(match.getUser1().getId(), match.getUser2().getId()) ||
+                    blockRepository.isBlocked(match.getUser2().getId(), match.getUser1().getId()))) {
                 log.warn("STOMP {} rejected for match {}: Communication is blocked between participants", command, finalMatchId);
                 throw new AccessDeniedException("Communication is blocked with this user.");
+            }
+
+            if (StompCommand.SEND.equals(command) && destination.startsWith("/app/chat.typing/")) {
+                Long recipientId = match.getUser1().getId().equals(userId) ? match.getUser2().getId() : match.getUser1().getId();
+                boolean typingEnabled = preferenceRepository.findByUserId(recipientId)
+                        .map(p -> !Boolean.FALSE.equals(p.getTypingIndicatorsEnabled()))
+                        .orElse(true);
+                if (!typingEnabled) {
+                    throw new AccessDeniedException("Typing indicators are disabled by this member.");
+                }
             }
         }
     }
