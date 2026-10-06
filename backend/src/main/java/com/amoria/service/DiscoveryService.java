@@ -138,6 +138,9 @@ public class DiscoveryService {
             if (candidateUser == null || excludedIds.contains(candidateUser.getId())) {
                 continue;
             }
+            if (blockRepository.isBlocked(candidateUser.getId(), currentUserId)) {
+                continue;
+            }
 
             if (Boolean.TRUE.equals(candidateUser.getIsIncognito())) {
                 continue;
@@ -268,6 +271,14 @@ public class DiscoveryService {
                 }
             }
 
+            // Education filter
+            if (educationStr != null && !educationStr.isBlank()) {
+                if (candidateProfile.getEducation() == null ||
+                    !candidateProfile.getEducation().equalsIgnoreCase(educationStr.trim())) {
+                    continue;
+                }
+            }
+
             // Dealbreaker check
             if (isDealbreakerViolated(currentPreference, candidateProfile)) {
                 continue;
@@ -372,16 +383,14 @@ public class DiscoveryService {
                             .filter(p -> !p.isPrivate() && p.isApproved())
                             .map(UserPhoto::getPhotoUrl)
                             .findFirst()
-                            .orElse(candPhotos.isEmpty() ? candidateProfile.getPrimaryPhotoUrl() : null));
+                            .orElse(null));
             item.setPrimaryPhotoUrl(primaryUrl);
 
             List<String> photoUrls = candPhotos.stream()
                     .filter(p -> !p.isPrivate() && p.isApproved())
                     .map(UserPhoto::getPhotoUrl)
                     .collect(Collectors.toList());
-            if (photoUrls.isEmpty() && primaryUrl != null) {
-                photoUrls.add(primaryUrl);
-            }
+
             if (candidatePreference != null && Boolean.TRUE.equals(candidatePreference.getHideDistance()) && !isOwner) {
                 item.setDistanceKm(null);
             }
