@@ -7,6 +7,12 @@ export const discoveryApi = {
     if (filters.maxAge) params.append('maxAge', filters.maxAge);
     if (filters.gender) params.append('gender', filters.gender);
     if (filters.intention) params.append('intention', filters.intention);
+    if (filters.maritalStatus) params.append('maritalStatus', filters.maritalStatus);
+    if (filters.childrenStatus) params.append('childrenStatus', filters.childrenStatus);
+    if (filters.remarriageTimeline) params.append('remarriageTimeline', filters.remarriageTimeline);
+    if (filters.religion) params.append('religion', filters.religion);
+    if (filters.distanceKm) params.append('distanceKm', filters.distanceKm);
+    if (filters.section) params.append('section', filters.section);
 
     const queryString = params.toString();
     const endpoint = queryString ? `/discovery?${queryString}` : '/discovery';

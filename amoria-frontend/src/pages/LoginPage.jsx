@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Mail, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, AlertCircle, Phone, KeyRound } from 'lucide-react';
+import authApi from '../api/authApi';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PrimaryButton } from '../components/ui/Buttons';
 
 export const LoginPage = () => {
-  const { login } = useAuth();
+  const { login, loginWithOtp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -18,6 +19,67 @@ export const LoginPage = () => {
   const [errorMsg, setErrorMsg] = useState('');
 
   const from = location.state?.from?.pathname || '/discover';
+  const [authMode, setAuthMode] = useState('email'); // 'email' | 'otp'
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [sendingOtp, setSendingOtp] = useState(false);
+
+  const handleSendOtp = async () => {
+    if (!phone.trim() || !phone.match(/^\+?[0-9]{10,15}$/)) {
+      setErrorMsg('Please enter a valid 10-15 digit mobile phone number.');
+      return;
+    }
+    setErrorMsg('');
+    setSendingOtp(true);
+    try {
+      const res = await authApi.sendOtp(phone.trim());
+      if (res.success) {
+        setOtpSent(true);
+        setOtpCooldown(60);
+        toast.success('Verification code sent successfully.');
+        const timer = setInterval(() => {
+          setOtpCooldown((prev) => {
+            if (prev <= 1) {
+              clearInterval(timer);
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+      } else {
+        setErrorMsg(res.message || 'Unable to send verification code.');
+      }
+    } catch {
+      setErrorMsg('Network error requesting code.');
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const handleOtpLogin = async (e) => {
+    e.preventDefault();
+    if (!phone.trim() || !otp.trim()) {
+      setErrorMsg('Please enter both mobile number and 6-digit verification code.');
+      return;
+    }
+    setErrorMsg('');
+    setLoading(true);
+    try {
+      const res = await loginWithOtp(phone.trim(), otp.trim());
+      if (res.success) {
+        toast.success('Signed in successfully.');
+        navigate(from);
+      } else {
+        setErrorMsg(res.message || 'Invalid or expired verification code.');
+      }
+    } catch {
+      setErrorMsg('Authentication error. Please retry.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -79,6 +141,144 @@ export const LoginPage = () => {
         </div>
       )}
 
+      {/* Auth Mode Switcher */}
+      <div style={{ display: 'flex', borderRadius: 'var(--radius-lg)', backgroundColor: 'var(--color-surface-subtle)', padding: '4px', gap: '4px' }}>
+        <button
+          type="button"
+          onClick={() => { setAuthMode('email'); setErrorMsg(''); }}
+          style={{
+            flex: 1,
+            padding: '8px 12px',
+            borderRadius: 'var(--radius-md)',
+            border: 'none',
+            backgroundColor: authMode === 'email' ? '#FFFFFF' : 'transparent',
+            color: authMode === 'email' ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+            fontWeight: authMode === 'email' ? '700' : '500',
+            fontSize: '13px',
+            cursor: 'pointer',
+            boxShadow: authMode === 'email' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+          }}
+        >
+          Email & Password
+        </button>
+        <button
+          type="button"
+          onClick={() => { setAuthMode('otp'); setErrorMsg(''); }}
+          style={{
+            flex: 1,
+            padding: '8px 12px',
+            borderRadius: 'var(--radius-md)',
+            border: 'none',
+            backgroundColor: authMode === 'otp' ? '#FFFFFF' : 'transparent',
+            color: authMode === 'otp' ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+            fontWeight: authMode === 'otp' ? '700' : '500',
+            fontSize: '13px',
+            cursor: 'pointer',
+            boxShadow: authMode === 'otp' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+          }}
+        >
+          Mobile OTP
+        </button>
+      </div>
+
+      {authMode === 'otp' ? (
+        <form onSubmit={handleOtpLogin} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+              Mobile Phone Number
+            </label>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <div style={{ position: 'relative', flex: 1 }}>
+                <Phone
+                  size={18}
+                  style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-tertiary)' }}
+                />
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  disabled={loading || sendingOtp}
+                  style={{
+                    width: '100%',
+                    height: '48px',
+                    padding: '0 16px 0 42px',
+                    fontSize: '14px',
+                    border: '1.5px solid var(--color-border)',
+                    borderRadius: 'var(--radius-lg)',
+                    backgroundColor: '#FFFFFF',
+                    color: 'var(--color-text-primary)',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleSendOtp}
+                disabled={sendingOtp || otpCooldown > 0}
+                style={{
+                  padding: '0 16px',
+                  borderRadius: 'var(--radius-lg)',
+                  border: '1.5px solid var(--color-border)',
+                  backgroundColor: otpCooldown > 0 ? 'var(--color-surface-subtle)' : 'var(--color-primary-soft)',
+                  color: otpCooldown > 0 ? 'var(--color-text-tertiary)' : 'var(--color-primary)',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  cursor: (sendingOtp || otpCooldown > 0) ? 'not-allowed' : 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {sendingOtp ? 'Sending...' : otpCooldown > 0 ? `Wait ${otpCooldown}s` : 'Send OTP'}
+              </button>
+            </div>
+          </div>
+
+          {otpSent && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+                6-Digit Verification Code
+              </label>
+              <div style={{ position: 'relative' }}>
+                <KeyRound
+                  size={18}
+                  style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-tertiary)' }}
+                />
+                <input
+                  type="text"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder="123456"
+                  disabled={loading}
+                  style={{
+                    width: '100%',
+                    height: '48px',
+                    padding: '0 16px 0 42px',
+                    fontSize: '16px',
+                    letterSpacing: '4px',
+                    fontWeight: '700',
+                    border: '1.5px solid var(--color-border)',
+                    borderRadius: 'var(--radius-lg)',
+                    backgroundColor: '#FFFFFF',
+                    color: 'var(--color-text-primary)',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          <PrimaryButton
+            type="submit"
+            disabled={loading || !otpSent}
+            loading={loading}
+            fullWidth
+            size="lg"
+          >
+            Verify & Sign In
+          </PrimaryButton>
+        </form>
+      ) : (
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         {/* Email Field */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -184,6 +384,7 @@ export const LoginPage = () => {
           Sign In
         </PrimaryButton>
       </form>
+      )}
 
       <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
         Don’t have an account?{' '}

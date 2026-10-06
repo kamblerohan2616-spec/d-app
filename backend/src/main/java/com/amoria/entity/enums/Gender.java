@@ -4,5 +4,11 @@ public enum Gender {
     FEMALE,
     MALE,
     NON_BINARY,
-    OTHER
+    OTHER;
+
+    public Gender getOpposite() {
+        if (this == MALE) return FEMALE;
+        if (this == FEMALE) return MALE;
+        return OTHER;
+    }
 }

@@ -16,7 +16,11 @@ import {
   GraduationCap,
   MapPin,
   Sparkles,
+  CheckCircle2,
+  AlertCircle,
+  Eye,
 } from 'lucide-react';
+import matchmakerApi from '../api/matchmakerApi';
 import profileApi from '../api/profileApi';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -39,6 +43,8 @@ export const ProfilePage = () => {
   const [deletePhotoId, setDeletePhotoId] = useState(null);
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [uploadIsPrivate, setUploadIsPrivate] = useState(false);
+  const [coachData, setCoachData] = useState(null);
+  const [loadingCoach, setLoadingCoach] = useState(false);
 
   // Form editing state
   const [editForm, setEditForm] = useState({
@@ -53,6 +59,16 @@ export const ProfilePage = () => {
     bio: '',
     interests: [],
     shieldPrivatePhotos: false,
+    maritalStatus: '',
+    childrenStatus: '',
+    childrenCount: '',
+    childrenLivingArrangement: '',
+    futureChildrenPreference: '',
+    remarriageTimeline: '',
+    blendedFamilyReadiness: '',
+    religion: '',
+    community: '',
+    secondChancePrivacy: 'PUBLIC',
   });
 
   const loadProfile = async () => {
@@ -80,6 +96,16 @@ export const ProfilePage = () => {
           bio: res.data.bio || '',
           interests: interestList,
           shieldPrivatePhotos: Boolean(res.data.shieldPrivatePhotos),
+          maritalStatus: res.data.maritalStatus || '',
+          childrenStatus: res.data.childrenStatus || '',
+          childrenCount: res.data.childrenCount !== null && res.data.childrenCount !== undefined ? res.data.childrenCount : '',
+          childrenLivingArrangement: res.data.childrenLivingArrangement || '',
+          futureChildrenPreference: res.data.futureChildrenPreference || '',
+          remarriageTimeline: res.data.remarriageTimeline || '',
+          blendedFamilyReadiness: res.data.blendedFamilyReadiness || '',
+          religion: res.data.religion || '',
+          community: res.data.community || '',
+          secondChancePrivacy: res.data.secondChancePrivacy || 'PUBLIC',
         });
       }
     } catch {
@@ -89,8 +115,23 @@ export const ProfilePage = () => {
     }
   };
 
+  const loadCoach = async () => {
+    setLoadingCoach(true);
+    try {
+      const res = await matchmakerApi.getProfileCoachEvaluation();
+      if (res.success && res.data) {
+        setCoachData(res.data);
+      }
+    } catch {
+      // Background evaluation
+    } finally {
+      setLoadingCoach(false);
+    }
+  };
+
   useEffect(() => {
     loadProfile();
+    loadCoach();
   }, []);
 
   const handleSave = async (e) => {
@@ -99,6 +140,7 @@ export const ProfilePage = () => {
     try {
       const payload = {
         ...editForm,
+        childrenCount: editForm.childrenCount ? parseInt(editForm.childrenCount, 10) : null,
         interests: Array.isArray(editForm.interests) ? editForm.interests.join(',') : editForm.interests,
       };
 
@@ -219,6 +261,110 @@ export const ProfilePage = () => {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        {/* AI Profile Coach Card */}
+        {coachData && (
+          <div
+            style={{
+              backgroundColor: "#FFFFFF",
+              borderRadius: "var(--radius-xl)",
+              border: "1.5px solid var(--color-accent-gold-border)",
+              boxShadow: "var(--shadow-card)",
+              padding: "24px",
+              position: "relative",
+              overflow: "hidden",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <div
+                  style={{
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "var(--radius-full)",
+                    backgroundColor: "var(--color-accent-gold-soft)",
+                    color: "var(--color-accent-gold-text)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Sparkles size={18} />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: "16px", fontWeight: "700", color: "var(--color-text-primary)" }}>
+                    Amoria Profile Coach
+                  </h3>
+                  <p style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>
+                    Objective completeness analysis & alignment recommendations
+                  </p>
+                </div>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <span
+                  style={{
+                    fontSize: "14px",
+                    fontWeight: "800",
+                    fontFamily: "var(--font-family-brand)",
+                    color: coachData.completenessScore >= 80 ? "var(--color-success)" : "var(--color-accent-gold-text)",
+                  }}
+                >
+                  {coachData.completenessScore}% Complete
+                </span>
+                <SecondaryButton size="sm" onClick={loadCoach} disabled={loadingCoach}>
+                  <span>{loadingCoach ? "Analyzing..." : "Improve My Profile"}</span>
+                </SecondaryButton>
+              </div>
+            </div>
+
+            <div style={{ width: "100%", height: "6px", backgroundColor: "var(--color-surface-subtle)", borderRadius: "var(--radius-full)", overflow: "hidden", marginBottom: "16px" }}>
+              <div
+                style={{
+                  width: (coachData.completenessScore || 0) + "%",
+                  height: "100%",
+                  backgroundColor: coachData.completenessScore >= 80 ? "var(--color-success)" : "var(--color-primary)",
+                  borderRadius: "var(--radius-full)",
+                  transition: "width 0.6s ease",
+                }}
+              />
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px" }}>
+              {coachData.recommendations && coachData.recommendations.length > 0 && (
+                <div style={{ padding: "12px 14px", borderRadius: "var(--radius-md)", backgroundColor: "var(--color-canvas)", border: "1px solid var(--color-border)" }}>
+                  <span style={{ fontSize: "12px", fontWeight: "700", color: "var(--color-primary)", display: "block", marginBottom: "8px" }}>
+                    Priority Next Steps:
+                  </span>
+                  <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "6px" }}>
+                    {coachData.recommendations.map((rec, i) => (
+                      <li key={i} style={{ fontSize: "12px", color: "var(--color-text-secondary)", display: "flex", alignItems: "flex-start", gap: "6px", lineHeight: "1.4" }}>
+                        <AlertCircle size={13} color="var(--color-primary)" style={{ flexShrink: 0, marginTop: "2px" }} />
+                        <span>{rec}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {coachData.strengths && coachData.strengths.length > 0 && (
+                <div style={{ padding: "12px 14px", borderRadius: "var(--radius-md)", backgroundColor: "var(--color-success-soft)", border: "1px solid var(--color-success-border)" }}>
+                  <span style={{ fontSize: "12px", fontWeight: "700", color: "var(--color-success)", display: "block", marginBottom: "8px" }}>
+                    Profile Strengths:
+                  </span>
+                  <ul style={{ listStyle: "none", display: "flex", flexDirection: "column", gap: "6px" }}>
+                    {coachData.strengths.map((str, i) => (
+                      <li key={i} style={{ fontSize: "12px", color: "var(--color-text-primary)", display: "flex", alignItems: "flex-start", gap: "6px", lineHeight: "1.4" }}>
+                        <CheckCircle2 size={13} color="var(--color-success)" style={{ flexShrink: 0, marginTop: "2px" }} />
+                        <span>{str}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Photo Gallery Card */}
         <div
           style={{
@@ -362,7 +508,173 @@ export const ProfilePage = () => {
         </div>
 
         {/* Profile Details Edit Form */}
-        <form onSubmit={handleSave}>
+        <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+          {/* Section: Second-Chance & Remarriage Preferences */}
+          <div
+            style={{
+              backgroundColor: "#FFFFFF",
+              borderRadius: "var(--radius-xl)",
+              border: "1px solid var(--color-border)",
+              boxShadow: "var(--shadow-card)",
+              padding: "28px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "20px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Heart size={18} color="var(--color-primary)" />
+                  <h2 style={{ fontSize: "18px", fontWeight: "700", color: "var(--color-text-primary)" }}>
+                    Second-Chance & Family Dynamics
+                  </h2>
+                </div>
+                <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "2px" }}>
+                  Thoughtful information for remarriage, blended families, and clear personal expectations. All fields optional.
+                </p>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Eye size={14} color="var(--color-text-tertiary)" />
+                <select
+                  value={editForm.secondChancePrivacy}
+                  onChange={(e) => setEditForm((p) => ({ ...p, secondChancePrivacy: e.target.value }))}
+                  style={{
+                    padding: "6px 10px",
+                    borderRadius: "var(--radius-md)",
+                    border: "1px solid var(--color-border)",
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    color: "var(--color-text-primary)",
+                    backgroundColor: "var(--color-canvas)",
+                  }}
+                  title="Control visibility of this section"
+                >
+                  <option value="PUBLIC">Public to Verified Members</option>
+                  <option value="MATCHES_ONLY">Mutual Matches Only</option>
+                  <option value="PRIVATE">Private / Confidential</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Marital History</label>
+                <select
+                  value={editForm.maritalStatus}
+                  onChange={(e) => setEditForm((p) => ({ ...p, maritalStatus: e.target.value }))}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", fontSize: "13px", backgroundColor: "#FFFFFF" }}
+                >
+                  <option value="">Select marital history...</option>
+                  <option value="NEVER_MARRIED">Never Married</option>
+                  <option value="DIVORCED">Divorced</option>
+                  <option value="WIDOWED">Widowed</option>
+                  <option value="SEPARATED">Separated</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Children Status</label>
+                <select
+                  value={editForm.childrenStatus}
+                  onChange={(e) => setEditForm((p) => ({ ...p, childrenStatus: e.target.value }))}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", fontSize: "13px", backgroundColor: "#FFFFFF" }}
+                >
+                  <option value="">Select children status...</option>
+                  <option value="NO_CHILDREN">No Children</option>
+                  <option value="HAS_CHILDREN">Has Children</option>
+                  <option value="PREFER_NOT_TO_SAY">Prefer Not To Say</option>
+                </select>
+              </div>
+            </div>
+
+            {editForm.childrenStatus === "HAS_CHILDREN" && (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+                <Input
+                  label="Number of Children"
+                  type="number"
+                  min="1"
+                  max="10"
+                  value={editForm.childrenCount}
+                  onChange={(e) => setEditForm((p) => ({ ...p, childrenCount: e.target.value }))}
+                />
+                <div>
+                  <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Living Arrangement</label>
+                  <select
+                    value={editForm.childrenLivingArrangement}
+                    onChange={(e) => setEditForm((p) => ({ ...p, childrenLivingArrangement: e.target.value }))}
+                    style={{ width: "100%", padding: "10px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", fontSize: "13px", backgroundColor: "#FFFFFF" }}
+                  >
+                    <option value="">Select arrangement...</option>
+                    <option value="WITH_ME">Children Live With Me</option>
+                    <option value="WITH_OTHER_PARENT">Live With Other Parent</option>
+                    <option value="SHARED">Shared Arrangement</option>
+                    <option value="OTHER">Other Arrangement</option>
+                    <option value="PRIVATE">Private / Disclose in Conversation</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Future Children Preference</label>
+                <select
+                  value={editForm.futureChildrenPreference}
+                  onChange={(e) => setEditForm((p) => ({ ...p, futureChildrenPreference: e.target.value }))}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", fontSize: "13px", backgroundColor: "#FFFFFF" }}
+                >
+                  <option value="">Select preference...</option>
+                  <option value="WANT">Want Future Children</option>
+                  <option value="MAYBE">Open / Maybe</option>
+                  <option value="DO_NOT_WANT">Do Not Want Children</option>
+                  <option value="UNDECIDED">Undecided</option>
+                  <option value="PRIVATE">Private</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Remarriage / Partnership Timeline</label>
+                <select
+                  value={editForm.remarriageTimeline}
+                  onChange={(e) => setEditForm((p) => ({ ...p, remarriageTimeline: e.target.value }))}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", fontSize: "13px", backgroundColor: "#FFFFFF" }}
+                >
+                  <option value="">Select timeline...</option>
+                  <option value="ASAP">Ready Now</option>
+                  <option value="WITHIN_1_YEAR">Within 1 Year</option>
+                  <option value="WITHIN_2_YEARS">Within 2 Years</option>
+                  <option value="OPEN_TO_IT">Open / Natural Pace</option>
+                  <option value="NOT_SURE">Taking Time to Align</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+              <Input
+                label="Religion / Spiritual Orientation"
+                value={editForm.religion}
+                onChange={(e) => setEditForm((p) => ({ ...p, religion: e.target.value }))}
+                placeholder="e.g. Hindu / Spiritual, Jain, Sikh..."
+              />
+              <Input
+                label="Community / Background (Optional)"
+                value={editForm.community}
+                onChange={(e) => setEditForm((p) => ({ ...p, community: e.target.value }))}
+                placeholder="e.g. Cosmopolitan, Maratha, Punjabi..."
+              />
+            </div>
+
+            <Input
+              label="Blended Family Readiness & Perspectives"
+              value={editForm.blendedFamilyReadiness}
+              onChange={(e) => setEditForm((p) => ({ ...p, blendedFamilyReadiness: e.target.value }))}
+              placeholder="e.g. Warmly welcoming / experienced with blended family dynamics."
+            />
+          </div>
+
+
           <div
             style={{
               backgroundColor: '#FFFFFF',

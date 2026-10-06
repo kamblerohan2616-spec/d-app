@@ -103,6 +103,7 @@ export const AppLayout = () => {
     },
     { to: '/visitors', label: t('nav.visitors', 'Visitors'), icon: Eye },
     { to: '/favorites', label: t('nav.favorites', 'Favorites'), icon: Bookmark },
+    { to: '/matchmaker', label: t('nav.matchmaker', 'Matchmaker'), icon: Sparkles },
   ];
 
   const mobileNavTabs = [
@@ -489,6 +490,18 @@ export const AppLayout = () => {
                     >
                       <User size={16} />
                       <span>{t('nav.profile', 'Your Profile')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        navigate('/matchmaker');
+                      }}
+                      className="menu-btn"
+                    >
+                      <Sparkles size={16} />
+                      <span>{t('nav.matchmaker', 'Matchmaker Services')}</span>
                     </button>
 
                     <button

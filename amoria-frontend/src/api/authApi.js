@@ -48,6 +48,24 @@ export const authApi = {
   resetPassword: async (token, newPassword) => {
     return api.post('/auth/reset-password', { token, newPassword });
   },
+
+  sendOtp: async (phoneNumber) => {
+    return api.post('/auth/otp/send', { phoneNumber });
+  },
+
+  verifyOtp: async (phoneNumber, otp) => {
+    const res = await api.post('/auth/otp/verify', { phoneNumber, otp });
+    if (res.success && res.data && res.data.accessToken) {
+      api.setToken(res.data.accessToken);
+      if (res.data.refreshToken) {
+        api.setRefreshToken(res.data.refreshToken);
+      }
+      if (res.data.user) {
+        localStorage.setItem('amoria_user', JSON.stringify(res.data.user));
+      }
+    }
+    return res;
+  },
 };
 
 export default authApi;

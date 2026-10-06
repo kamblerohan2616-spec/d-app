@@ -1,7 +1,6 @@
 package com.amoria.entity;
 
-import com.amoria.entity.enums.Gender;
-import com.amoria.entity.enums.RelationshipIntention;
+import com.amoria.entity.enums.*;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -28,26 +27,26 @@ public class UserProfile {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName = "Member";
 
-    @Column(name = "date_of_birth", nullable = false)
-    private LocalDate dateOfBirth = LocalDate.of(1996, 6, 15);
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private Gender gender = Gender.FEMALE;
-
-    @Column(nullable = false, length = 100)
-    private String city = "San Francisco";
+    @Column(length = 30)
+    private Gender gender;
 
     @Column(length = 100)
-    private String state = "CA";
+    private String city;
 
-    @Column(nullable = false, length = 100)
-    private String country = "United States";
+    @Column(length = 100)
+    private String state;
 
-    @Column
+    @Column(length = 100)
+    private String country = "India";
+
+    @Column(name = "latitude")
     private Double latitude;
 
-    @Column
+    @Column(name = "longitude")
     private Double longitude;
 
     @Column(length = 150)
@@ -86,6 +85,65 @@ public class UserProfile {
 
     @Column(name = "family_plans", length = 255)
     private String familyPlans = "OPEN_TO_DISCUSSION";
+
+    // Second-Chance / Remarriage Profile Fields
+    @Enumerated(EnumType.STRING)
+    @Column(name = "marital_status", length = 50)
+    private MaritalStatus maritalStatus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "children_status", length = 50)
+    private ChildrenStatus childrenStatus;
+
+    @Column(name = "children_count")
+    private Integer childrenCount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "children_living_arrangement", length = 50)
+    private ChildrenLivingArrangement childrenLivingArrangement;
+
+    @Column(name = "custody_arrangement", length = 255)
+    private String custodyArrangement;
+
+    @Column(name = "coparenting_status", length = 255)
+    private String coparentingStatus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "future_children_preference", length = 50)
+    private FutureChildrenPreference futureChildrenPreference;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "remarriage_timeline", length = 50)
+    private RemarriageTimeline remarriageTimeline;
+
+    @Column(name = "blended_family_readiness", length = 255)
+    private String blendedFamilyReadiness;
+
+    @Column(name = "family_acceptance", length = 255)
+    private String familyAcceptance;
+
+    @Column(name = "previous_relationship_boundaries", columnDefinition = "TEXT")
+    private String previousRelationshipBoundaries;
+
+    @Column(name = "non_negotiables", columnDefinition = "TEXT")
+    private String nonNegotiables;
+
+    @Column(length = 100)
+    private String religion;
+
+    @Column(length = 100)
+    private String community;
+
+    @Column(name = "mother_tongue", length = 100)
+    private String motherTongue;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "family_children_privacy", length = 50)
+    private SectionPrivacy familyChildrenPrivacy = SectionPrivacy.PUBLIC;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "remarriage_privacy", length = 50)
+    private SectionPrivacy remarriagePrivacy = SectionPrivacy.PUBLIC;
 
     @Column(name = "profile_completion_score")
     private Integer profileCompletionScore = 20;
@@ -182,6 +240,57 @@ public class UserProfile {
     public String getFamilyPlans() { return familyPlans; }
     public void setFamilyPlans(String familyPlans) { this.familyPlans = familyPlans; }
 
+    public MaritalStatus getMaritalStatus() { return maritalStatus; }
+    public void setMaritalStatus(MaritalStatus maritalStatus) { this.maritalStatus = maritalStatus; }
+
+    public ChildrenStatus getChildrenStatus() { return childrenStatus; }
+    public void setChildrenStatus(ChildrenStatus childrenStatus) { this.childrenStatus = childrenStatus; }
+
+    public Integer getChildrenCount() { return childrenCount; }
+    public void setChildrenCount(Integer childrenCount) { this.childrenCount = childrenCount; }
+
+    public ChildrenLivingArrangement getChildrenLivingArrangement() { return childrenLivingArrangement; }
+    public void setChildrenLivingArrangement(ChildrenLivingArrangement arrangement) { this.childrenLivingArrangement = arrangement; }
+
+    public String getCustodyArrangement() { return custodyArrangement; }
+    public void setCustodyArrangement(String custodyArrangement) { this.custodyArrangement = custodyArrangement; }
+
+    public String getCoparentingStatus() { return coparentingStatus; }
+    public void setCoparentingStatus(String coparentingStatus) { this.coparentingStatus = coparentingStatus; }
+
+    public FutureChildrenPreference getFutureChildrenPreference() { return futureChildrenPreference; }
+    public void setFutureChildrenPreference(FutureChildrenPreference pref) { this.futureChildrenPreference = pref; }
+
+    public RemarriageTimeline getRemarriageTimeline() { return remarriageTimeline; }
+    public void setRemarriageTimeline(RemarriageTimeline timeline) { this.remarriageTimeline = timeline; }
+
+    public String getBlendedFamilyReadiness() { return blendedFamilyReadiness; }
+    public void setBlendedFamilyReadiness(String readiness) { this.blendedFamilyReadiness = readiness; }
+
+    public String getFamilyAcceptance() { return familyAcceptance; }
+    public void setFamilyAcceptance(String acceptance) { this.familyAcceptance = acceptance; }
+
+    public String getPreviousRelationshipBoundaries() { return previousRelationshipBoundaries; }
+    public void setPreviousRelationshipBoundaries(String b) { this.previousRelationshipBoundaries = b; }
+
+    public String getNonNegotiables() { return nonNegotiables; }
+    public void setNonNegotiables(String n) { this.nonNegotiables = n; }
+
+    public String getReligion() { return religion; }
+    public void setReligion(String religion) { this.religion = religion; }
+
+    public String getCommunity() { return community; }
+    public void setCommunity(String community) { this.community = community; }
+
+    public String getMotherTongue() { return motherTongue; }
+    public void setMotherTongue(String motherTongue) { this.motherTongue = motherTongue; }
+
+    public SectionPrivacy getFamilyChildrenPrivacy() { return familyChildrenPrivacy; }
+    public void setFamilyChildrenPrivacy(SectionPrivacy privacy) { this.familyChildrenPrivacy = privacy; }
+
+    public SectionPrivacy getRemarriagePrivacy() { return remarriagePrivacy; }
+    public void setRemarriagePrivacy(SectionPrivacy privacy) { this.remarriagePrivacy = privacy; }
+
     public Integer getProfileCompletionScore() { return profileCompletionScore; }
     public void setProfileCompletionScore(Integer profileCompletionScore) { this.profileCompletionScore = profileCompletionScore; }
 
@@ -217,9 +326,7 @@ public class UserProfile {
     public String getCoreValues() { return coreValues; }
     public void setCoreValues(String coreValues) { this.coreValues = coreValues; }
 
-    public String getLifestyle() {
-        return lifestyle;
-    }
+    public String getLifestyle() { return lifestyle; }
     public void setLifestyle(String lifestyle) { this.lifestyle = lifestyle; }
 
     public String getPrimaryPhotoUrl() {
@@ -253,13 +360,8 @@ public class UserProfile {
         return null;
     }
 
-    public Set<Interest> getInterestsSet() {
-        return interests;
-    }
-
-    public void setInterestsSet(Set<Interest> interests) {
-        this.interests = interests;
-    }
+    public Set<Interest> getInterestsSet() { return interests; }
+    public void setInterestsSet(Set<Interest> interests) { this.interests = interests; }
 
     public int getAge() {
         if (dateOfBirth == null) return 25;

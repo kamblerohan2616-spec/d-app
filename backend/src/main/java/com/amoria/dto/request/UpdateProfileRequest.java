@@ -1,7 +1,6 @@
 package com.amoria.dto.request;
 
-import com.amoria.entity.enums.Gender;
-import com.amoria.entity.enums.RelationshipIntention;
+import com.amoria.entity.enums.*;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -36,6 +35,25 @@ public class UpdateProfileRequest {
     private List<String> interestNames;
     private Boolean isIncognito;
     private Boolean photoShieldEnabled;
+
+    // Second-Chance / Remarriage Profile Fields
+    private MaritalStatus maritalStatus;
+    private ChildrenStatus childrenStatus;
+    private Integer childrenCount;
+    private ChildrenLivingArrangement childrenLivingArrangement;
+    private String custodyArrangement;
+    private String coparentingStatus;
+    private FutureChildrenPreference futureChildrenPreference;
+    private RemarriageTimeline remarriageTimeline;
+    private String blendedFamilyReadiness;
+    private String familyAcceptance;
+    private String previousRelationshipBoundaries;
+    private String nonNegotiables;
+    private String religion;
+    private String community;
+    private String motherTongue;
+    private SectionPrivacy familyChildrenPrivacy;
+    private SectionPrivacy remarriagePrivacy;
 
     public UpdateProfileRequest() {}
 
@@ -138,4 +156,40 @@ public class UpdateProfileRequest {
 
     public Boolean getPhotoShieldEnabled() { return photoShieldEnabled; }
     public void setPhotoShieldEnabled(Boolean photoShieldEnabled) { this.photoShieldEnabled = photoShieldEnabled; }
+
+    // Second-Chance Getters & Setters
+    public MaritalStatus getMaritalStatus() { return maritalStatus; }
+    public void setMaritalStatus(MaritalStatus s) { this.maritalStatus = s; }
+    public ChildrenStatus getChildrenStatus() { return childrenStatus; }
+    public void setChildrenStatus(ChildrenStatus s) { this.childrenStatus = s; }
+    public Integer getChildrenCount() { return childrenCount; }
+    public void setChildrenCount(Integer c) { this.childrenCount = c; }
+    public ChildrenLivingArrangement getChildrenLivingArrangement() { return childrenLivingArrangement; }
+    public void setChildrenLivingArrangement(ChildrenLivingArrangement s) { this.childrenLivingArrangement = s; }
+    public String getCustodyArrangement() { return custodyArrangement; }
+    public void setCustodyArrangement(String s) { this.custodyArrangement = s; }
+    public String getCoparentingStatus() { return coparentingStatus; }
+    public void setCoparentingStatus(String s) { this.coparentingStatus = s; }
+    public FutureChildrenPreference getFutureChildrenPreference() { return futureChildrenPreference; }
+    public void setFutureChildrenPreference(FutureChildrenPreference s) { this.futureChildrenPreference = s; }
+    public RemarriageTimeline getRemarriageTimeline() { return remarriageTimeline; }
+    public void setRemarriageTimeline(RemarriageTimeline s) { this.remarriageTimeline = s; }
+    public String getBlendedFamilyReadiness() { return blendedFamilyReadiness; }
+    public void setBlendedFamilyReadiness(String s) { this.blendedFamilyReadiness = s; }
+    public String getFamilyAcceptance() { return familyAcceptance; }
+    public void setFamilyAcceptance(String s) { this.familyAcceptance = s; }
+    public String getPreviousRelationshipBoundaries() { return previousRelationshipBoundaries; }
+    public void setPreviousRelationshipBoundaries(String s) { this.previousRelationshipBoundaries = s; }
+    public String getNonNegotiables() { return nonNegotiables; }
+    public void setNonNegotiables(String s) { this.nonNegotiables = s; }
+    public String getReligion() { return religion; }
+    public void setReligion(String s) { this.religion = s; }
+    public String getCommunity() { return community; }
+    public void setCommunity(String s) { this.community = s; }
+    public String getMotherTongue() { return motherTongue; }
+    public void setMotherTongue(String s) { this.motherTongue = s; }
+    public SectionPrivacy getFamilyChildrenPrivacy() { return familyChildrenPrivacy; }
+    public void setFamilyChildrenPrivacy(SectionPrivacy s) { this.familyChildrenPrivacy = s; }
+    public SectionPrivacy getRemarriagePrivacy() { return remarriagePrivacy; }
+    public void setRemarriagePrivacy(SectionPrivacy s) { this.remarriagePrivacy = s; }
 }

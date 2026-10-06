@@ -1,36 +1,33 @@
 package com.amoria.controller;
 
+import com.amoria.dto.request.MatchmakerRecommendRequest;
+import com.amoria.dto.request.ModerationActionRequest;
 import com.amoria.dto.request.UpdateUserStatusRequest;
-import com.amoria.dto.response.AdminDashboardResponse;
-import com.amoria.dto.response.ApiResponse;
-import com.amoria.dto.response.ReportResponse;
-import com.amoria.dto.response.UserProfileResponse;
-import com.amoria.dto.response.VerificationQueueResponse;
+import com.amoria.dto.response.*;
 import com.amoria.entity.AuditLog;
+import com.amoria.entity.ModerationLog;
+import com.amoria.entity.User;
 import com.amoria.entity.enums.ReportStatus;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.entity.enums.VerificationStatus;
+import com.amoria.exception.ResourceNotFoundException;
+import com.amoria.repository.UserRepository;
 import com.amoria.security.CustomUserDetails;
 import com.amoria.service.AdminService;
+import com.amoria.service.MatchmakerService;
+import com.amoria.service.ModerationService;
+import com.amoria.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.amoria.dto.response.PaymentResponse;
-import com.amoria.service.PaymentService;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
@@ -44,9 +41,28 @@ public class AdminController {
     private final AdminService adminService;
     private final PaymentService paymentService;
 
+    @Autowired(required = false)
+    private MatchmakerService matchmakerService;
+
+    @Autowired(required = false)
+    private ModerationService moderationService;
+
+    @Autowired(required = false)
+    private UserRepository userRepository;
+
     public AdminController(AdminService adminService, PaymentService paymentService) {
         this.adminService = adminService;
         this.paymentService = paymentService;
+    }
+
+    public AdminController(AdminService adminService, PaymentService paymentService,
+                           MatchmakerService matchmakerService, ModerationService moderationService,
+                           UserRepository userRepository) {
+        this.adminService = adminService;
+        this.paymentService = paymentService;
+        this.matchmakerService = matchmakerService;
+        this.moderationService = moderationService;
+        this.userRepository = userRepository;
     }
 
     private Pageable safePage(int page, int size) {
@@ -156,6 +172,74 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("Report resolved successfully."));
     }
 
+    // Matchmaker Administration Endpoints
+    @GetMapping("/matchmaker/requests")
+    @Operation(summary = "Get all matchmaker assistance requests")
+    public ResponseEntity<ApiResponse<Page<MatchmakerRequestResponse>>> getMatchmakerRequests(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        if (matchmakerService == null) {
+            return ResponseEntity.ok(ApiResponse.success(Page.empty()));
+        }
+        Page<MatchmakerRequestResponse> requests = matchmakerService.getAllRequests(safePage(page, size));
+        return ResponseEntity.ok(ApiResponse.success(requests));
+    }
+
+    @PutMapping("/matchmaker/requests/{id}/assign")
+    @Operation(summary = "Assign a dedicated matchmaker to a member request")
+    public ResponseEntity<ApiResponse<MatchmakerRequestResponse>> assignMatchmaker(
+            @PathVariable Long id,
+            @RequestParam Long matchmakerId
+    ) {
+        if (matchmakerService == null) {
+            throw new ResourceNotFoundException("Matchmaker service unavailable");
+        }
+        MatchmakerRequestResponse res = matchmakerService.assignMatchmaker(id, matchmakerId);
+        return ResponseEntity.ok(ApiResponse.success("Matchmaker assigned successfully.", res));
+    }
+
+    @PostMapping("/matchmaker/recommend")
+    @Operation(summary = "Recommend a candidate to a member with private and public notes")
+    public ResponseEntity<ApiResponse<MatchmakerRecommendationResponse>> recommendCandidate(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @Valid @RequestBody MatchmakerRecommendRequest request
+    ) {
+        if (matchmakerService == null) {
+            throw new ResourceNotFoundException("Matchmaker service unavailable");
+        }
+        MatchmakerRecommendationResponse res = matchmakerService.recommendCandidate(adminDetails.getId(), request);
+        return ResponseEntity.ok(ApiResponse.success("Matchmaker recommendation created.", res));
+    }
+
+    // Moderation Endpoints
+    @PostMapping("/moderation/action")
+    @Operation(summary = "Execute safety moderation action (WARN, RESTRICT, SUSPEND, BAN, REMOVE_CONTENT)")
+    public ResponseEntity<ApiResponse<ModerationLog>> executeModerationAction(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @Valid @RequestBody ModerationActionRequest request
+    ) {
+        if (moderationService == null) {
+            throw new ResourceNotFoundException("Moderation service unavailable");
+        }
+        ModerationLog log = moderationService.executeModerationAction(adminDetails.getId(), request);
+        return ResponseEntity.ok(ApiResponse.success("Moderation action applied.", log));
+    }
+
+    @GetMapping("/moderation/user/{userId}/risk")
+    @Operation(summary = "Calculate member trust risk score and factor analysis")
+    public ResponseEntity<ApiResponse<ModerationService.ModerationRisk>> getUserRisk(
+            @PathVariable Long userId
+    ) {
+        if (moderationService == null || userRepository == null) {
+            throw new ResourceNotFoundException("Moderation service unavailable");
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
+        ModerationService.ModerationRisk risk = moderationService.calculateRisk(user);
+        return ResponseEntity.ok(ApiResponse.success(risk));
+    }
+
     @GetMapping("/payments")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     @Operation(summary = "Financial controls: Get paginated transaction records and pending concierge payment submissions")
@@ -210,16 +294,5 @@ public class AdminController {
     public ResponseEntity<ApiResponse<Map<String, String>>> getSettings() {
         Map<String, String> settings = adminService.getPlatformSettings();
         return ResponseEntity.ok(ApiResponse.success(settings));
-    }
-
-    @PutMapping("/settings")
-    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
-    @Operation(summary = "Super Admin only: update platform operational parameters")
-    public ResponseEntity<ApiResponse<Map<String, String>>> updateSettings(
-            @AuthenticationPrincipal CustomUserDetails adminDetails,
-            @RequestBody Map<String, String> newSettings
-    ) {
-        Map<String, String> updated = adminService.updatePlatformSettings(adminDetails.getId(), newSettings);
-        return ResponseEntity.ok(ApiResponse.success("Platform settings updated successfully", updated));
     }
 }

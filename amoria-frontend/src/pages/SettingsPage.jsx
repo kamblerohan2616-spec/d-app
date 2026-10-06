@@ -34,6 +34,60 @@ export const SettingsPage = () => {
     verificationNotifications: true,
     marketingNotifications: false,
   });
+  const [privacySettings, setPrivacySettings] = useState({
+    profileVisibility: 'EVERYONE',
+    incognitoMode: false,
+    hideOnlineStatus: false,
+    hideLastActive: false,
+    hideDistance: false,
+    hideAge: false,
+    hideProfession: false,
+    messagePermission: 'EVERYONE',
+    readReceipts: true,
+    typingIndicator: true,
+    visitorTracking: true,
+  });
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
+
+  const fetchPrivacySettings = async () => {
+    try {
+      const res = await profileApi.getMyProfile();
+      if (res.success && res.data && res.data.preferences) {
+        const p = res.data.preferences;
+        setPrivacySettings({
+          profileVisibility: p.profileVisibility || 'EVERYONE',
+          incognitoMode: Boolean(p.incognitoMode),
+          hideOnlineStatus: Boolean(p.hideOnlineStatus),
+          hideLastActive: Boolean(p.hideLastActive),
+          hideDistance: Boolean(p.hideDistance),
+          hideAge: Boolean(p.hideAge),
+          hideProfession: Boolean(p.hideProfession),
+          messagePermission: p.messagePermission || 'EVERYONE',
+          readReceipts: p.readReceipts !== false,
+          typingIndicator: p.typingIndicator !== false,
+          visitorTracking: p.visitorTracking !== false,
+        });
+      }
+    } catch {
+      // Non-critical
+    }
+  };
+
+  const handleSavePrivacy = async () => {
+    setSavingPrivacy(true);
+    try {
+      const res = await profileApi.updatePreferences(privacySettings);
+      if (res.success) {
+        toast.success('Privacy & Visibility settings updated.');
+      } else {
+        toast.error(res.message || 'Failed to update privacy settings.');
+      }
+    } catch {
+      toast.error('Network error updating privacy settings.');
+    } finally {
+      setSavingPrivacy(false);
+    }
+  };
   const [loadingPrefs, setLoadingPrefs] = useState(false);
   const [savingPrefs, setSavingPrefs] = useState(false);
 
@@ -43,6 +97,7 @@ export const SettingsPage = () => {
 
   useEffect(() => {
     fetchNotificationPreferences();
+    fetchPrivacySettings();
   }, []);
 
   const fetchNotificationPreferences = async () => {

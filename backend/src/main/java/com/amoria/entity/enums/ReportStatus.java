@@ -1,8 +1,12 @@
 package com.amoria.entity.enums;
 
 public enum ReportStatus {
+    OPEN,
     PENDING,
+    UNDER_REVIEW,
     INVESTIGATING,
+    ACTION_TAKEN,
     RESOLVED,
-    DISMISSED
+    DISMISSED,
+    CLOSED
 }

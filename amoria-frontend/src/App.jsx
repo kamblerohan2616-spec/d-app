@@ -35,6 +35,7 @@ import FavoritesPage from './pages/FavoritesPage';
 import VisitorsPage from './pages/VisitorsPage';
 import QuestionnairePage from './pages/QuestionnairePage';
 import DatesPage from './pages/DatesPage';
+import MatchmakerPage from './pages/MatchmakerPage';
 
 // Admin Console Pages
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -123,6 +124,7 @@ function App() {
               <Route path="/visitors" element={<VisitorsPage />} />
               <Route path="/questionnaire" element={<QuestionnairePage />} />
               <Route path="/dates" element={<DatesPage />} />
+              <Route path="/matchmaker" element={<MatchmakerPage />} />
             </Route>
 
             {/* Admin Console Routes (Inside AdminLayout) */}

@@ -42,6 +42,18 @@ public class DiscoveryProfileResponse {
     private Integer interestsScore;
     private Integer proximityScore;
 
+    // Second-Chance / Remarriage Profile Fields
+    private String maritalStatus;
+    private String childrenStatus;
+    private Integer childrenCount;
+    private String futureChildrenPreference;
+    private String remarriageTimeline;
+    private String religion;
+    private String community;
+    private String motherTongue;
+
+    public DiscoveryProfileResponse() {}
+
     public Integer getRelationshipIntentions() { return relationshipIntentions; }
     public void setRelationshipIntentions(Integer score) { this.relationshipIntentions = score; }
 
@@ -56,8 +68,6 @@ public class DiscoveryProfileResponse {
 
     public Integer getProximityScore() { return proximityScore; }
     public void setProximityScore(Integer score) { this.proximityScore = score; }
-
-    public DiscoveryProfileResponse() {}
 
     public Integer getDistanceKm() { return distanceKm; }
     public void setDistanceKm(Integer distanceKm) { this.distanceKm = distanceKm; }
@@ -112,8 +122,8 @@ public class DiscoveryProfileResponse {
     public int getCompatibilityScore() { return compatibilityScore; }
     public void setCompatibilityScore(int compatibilityScore) {
         this.compatibilityScore = compatibilityScore;
-        this.compatibilityTier = compatibilityScore >= 90 ? "Exceptional Alignment" :
-                                 compatibilityScore >= 80 ? "Strong Affinity" : "Compatible Foundation";
+        this.compatibilityTier = compatibilityScore >= 85 ? "Exceptional Match" :
+                                 compatibilityScore >= 70 ? "Strong Affinity" : "Compatible Foundation";
     }
 
     public String getCompatibilityTier() { return compatibilityTier; }
@@ -162,4 +172,28 @@ public class DiscoveryProfileResponse {
 
     public boolean isPhotoShieldActive() { return photoShieldActive; }
     public void setPhotoShieldActive(boolean photoShieldActive) { this.photoShieldActive = photoShieldActive; }
+
+    public String getMaritalStatus() { return maritalStatus; }
+    public void setMaritalStatus(String s) { this.maritalStatus = s; }
+
+    public String getChildrenStatus() { return childrenStatus; }
+    public void setChildrenStatus(String s) { this.childrenStatus = s; }
+
+    public Integer getChildrenCount() { return childrenCount; }
+    public void setChildrenCount(Integer c) { this.childrenCount = c; }
+
+    public String getFutureChildrenPreference() { return futureChildrenPreference; }
+    public void setFutureChildrenPreference(String s) { this.futureChildrenPreference = s; }
+
+    public String getRemarriageTimeline() { return remarriageTimeline; }
+    public void setRemarriageTimeline(String s) { this.remarriageTimeline = s; }
+
+    public String getReligion() { return religion; }
+    public void setReligion(String s) { this.religion = s; }
+
+    public String getCommunity() { return community; }
+    public void setCommunity(String s) { this.community = s; }
+
+    public String getMotherTongue() { return motherTongue; }
+    public void setMotherTongue(String s) { this.motherTongue = s; }
 }

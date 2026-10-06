@@ -86,6 +86,24 @@ export const AuthProvider = ({ children }) => {
     };
   };
 
+  
+  const loginWithOtp = async (phoneNumber, otp) => {
+    const res = await authApi.verifyOtp(phoneNumber, otp);
+    if (res.success && res.data && res.data.accessToken) {
+      const accessToken = res.data.accessToken;
+      const userData = res.data.user || null;
+      setToken(accessToken);
+      setUser(userData);
+      wsService.connect(accessToken);
+      return { success: true, user: userData };
+    }
+    return {
+      success: false,
+      message: res.message || 'OTP verification failed. Please try again.',
+      status: res.status,
+    };
+  };
+
   const register = async (registrationData) => {
     const res = await authApi.register(registrationData);
     if (res.success && res.data?.accessToken) {
@@ -147,6 +165,7 @@ export const AuthProvider = ({ children }) => {
     isSuperAdmin: user?.role === 'ROLE_SUPER_ADMIN',
     isLoading,
     login,
+    loginWithOtp,
     register,
     logout,
     updateUser,

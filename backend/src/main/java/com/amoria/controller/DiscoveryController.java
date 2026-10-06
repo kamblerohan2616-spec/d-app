@@ -27,20 +27,50 @@ public class DiscoveryController {
     }
 
     @GetMapping
-    @Operation(summary = "Get curated discovery candidate profiles ranked by 5-pillar compatibility")
+    @Operation(summary = "Get curated discovery candidate profiles ranked by 5-pillar compatibility and filters")
     public ResponseEntity<ApiResponse<List<DiscoveryProfileResponse>>> getDiscoveryCandidates(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestParam(required = false) Integer minAge,
             @RequestParam(required = false) Integer maxAge,
             @RequestParam(required = false) String gender,
-            @RequestParam(required = false) String intention
+            @RequestParam(required = false) String intention,
+            @RequestParam(required = false) String maritalStatus,
+            @RequestParam(required = false) String childrenStatus,
+            @RequestParam(required = false) String wantsChildren,
+            @RequestParam(required = false) String remarriageTimeline,
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String country,
+            @RequestParam(required = false) Integer distanceKm,
+            @RequestParam(required = false) String smoking,
+            @RequestParam(required = false) String drinking,
+            @RequestParam(required = false) String religion,
+            @RequestParam(required = false) String community,
+            @RequestParam(required = false) String motherTongue,
+            @RequestParam(required = false) String education,
+            @RequestParam(required = false) String section
     ) {
-        List<DiscoveryProfileResponse> candidates = discoveryService.getDiscoveryCandidates(
+        List<DiscoveryProfileResponse> candidates = discoveryService.getDiscoveryCandidatesFiltered(
                 userDetails.getId(),
                 minAge,
                 maxAge,
                 gender,
-                intention
+                intention,
+                maritalStatus,
+                childrenStatus,
+                wantsChildren,
+                remarriageTimeline,
+                city,
+                state,
+                country,
+                distanceKm,
+                smoking,
+                drinking,
+                religion,
+                community,
+                motherTongue,
+                education,
+                section
         );
         return ResponseEntity.ok(ApiResponse.success(candidates));
     }

@@ -51,6 +51,12 @@ export const DiscoverPage = () => {
     maxAge: '',
     gender: '',
     intention: '',
+    maritalStatus: '',
+    childrenStatus: '',
+    remarriageTimeline: '',
+    religion: '',
+    distanceKm: '',
+    section: '',
   });
 
   // Like with Special Note Modal state
@@ -831,6 +837,151 @@ export const DiscoverPage = () => {
               <SecondaryButton onClick={() => setMatchModalData(null)} fullWidth size="md">
                 {t('discover.matchSuccessKeepBrowsing', 'Keep Reviewing Introductions')}
               </SecondaryButton>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+            {/* Advanced Matchmaking Filter Modal */}
+      {filtersOpen && (
+        <Modal
+          isOpen={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          title="Advanced Matchmaking Filters"
+          size="md"
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>Min Age</label>
+                <input
+                  type="number"
+                  min="18"
+                  max="99"
+                  value={filters.minAge}
+                  onChange={(e) => setFilters({ ...filters, minAge: e.target.value })}
+                  placeholder="18"
+                  style={{ width: '100%', height: '42px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1.5px solid var(--color-border)', fontSize: '14px' }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>Max Age</label>
+                <input
+                  type="number"
+                  min="18"
+                  max="99"
+                  value={filters.maxAge}
+                  onChange={(e) => setFilters({ ...filters, maxAge: e.target.value })}
+                  placeholder="65"
+                  style={{ width: '100%', height: '42px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1.5px solid var(--color-border)', fontSize: '14px' }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>Marital History</label>
+                <select
+                  value={filters.maritalStatus}
+                  onChange={(e) => setFilters({ ...filters, maritalStatus: e.target.value })}
+                  style={{ width: '100%', height: '42px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1.5px solid var(--color-border)', fontSize: '13.5px', backgroundColor: '#FFFFFF' }}
+                >
+                  <option value="">Any History</option>
+                  <option value="NEVER_MARRIED">Never Married</option>
+                  <option value="DIVORCED">Divorced</option>
+                  <option value="WIDOWED">Widowed</option>
+                  <option value="SEPARATED">Separated</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>Children Status</label>
+                <select
+                  value={filters.childrenStatus}
+                  onChange={(e) => setFilters({ ...filters, childrenStatus: e.target.value })}
+                  style={{ width: '100%', height: '42px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1.5px solid var(--color-border)', fontSize: '13.5px', backgroundColor: '#FFFFFF' }}
+                >
+                  <option value="">Any Children Status</option>
+                  <option value="NO_CHILDREN">No Children</option>
+                  <option value="HAS_CHILDREN">Has Children</option>
+                  <option value="PREFER_NOT_TO_SAY">Disclosed Later</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>Relationship Intention</label>
+                <select
+                  value={filters.intention}
+                  onChange={(e) => setFilters({ ...filters, intention: e.target.value })}
+                  style={{ width: '100%', height: '42px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1.5px solid var(--color-border)', fontSize: '13.5px', backgroundColor: '#FFFFFF' }}
+                >
+                  <option value="">Any Intention</option>
+                  <option value="COMMITTED_RELATIONSHIP">Committed Relationship</option>
+                  <option value="MARRIAGE">Marriage Minded</option>
+                  <option value="LIFE_PARTNER">Lifelong Partnership</option>
+                  <option value="OPEN_TO_RELATIONSHIP">Open to Relationship</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>Remarriage Timeline</label>
+                <select
+                  value={filters.remarriageTimeline}
+                  onChange={(e) => setFilters({ ...filters, remarriageTimeline: e.target.value })}
+                  style={{ width: '100%', height: '42px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1.5px solid var(--color-border)', fontSize: '13.5px', backgroundColor: '#FFFFFF' }}
+                >
+                  <option value="">Any Timeline</option>
+                  <option value="ASAP">Ready Now</option>
+                  <option value="WITHIN_1_YEAR">Within 1 Year</option>
+                  <option value="WITHIN_2_YEARS">Within 2 Years</option>
+                  <option value="OPEN_TO_IT">Open / Natural Pace</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>Distance Scope</label>
+              <select
+                value={filters.distanceKm}
+                onChange={(e) => setFilters({ ...filters, distanceKm: e.target.value })}
+                style={{ width: '100%', height: '42px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1.5px solid var(--color-border)', fontSize: '13.5px', backgroundColor: '#FFFFFF' }}
+              >
+                <option value="">Any Distance (Worldwide)</option>
+                <option value="15">Within 15 km (Same City)</option>
+                <option value="50">Within 50 km (Metro Region)</option>
+                <option value="200">Within 200 km (State)</option>
+                <option value="1000">India / National</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const reset = { minAge: '', maxAge: '', gender: '', intention: '', maritalStatus: '', childrenStatus: '', remarriageTimeline: '', religion: '', distanceKm: '', section: '' };
+                  setFilters(reset);
+                  setFiltersOpen(false);
+                  fetchCandidates('all', reset);
+                }}
+                style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', fontSize: '13px', cursor: 'pointer', textDecoration: 'underline' }}
+              >
+                Reset Filters
+              </button>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <SecondaryButton size="sm" onClick={() => setFiltersOpen(false)}>Cancel</SecondaryButton>
+                <PrimaryButton
+                  size="sm"
+                  onClick={() => {
+                    setFiltersOpen(false);
+                    setCuratedMode('all');
+                    fetchCandidates('all', filters);
+                  }}
+                >
+                  Apply Filters
+                </PrimaryButton>
+              </div>
             </div>
           </div>
         </Modal>

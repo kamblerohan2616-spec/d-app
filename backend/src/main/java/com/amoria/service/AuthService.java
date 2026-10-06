@@ -1,34 +1,20 @@
 package com.amoria.service;
 
-import com.amoria.dto.request.ForgotPasswordRequest;
-import com.amoria.dto.request.LoginRequest;
-import com.amoria.dto.request.RefreshTokenRequest;
-import com.amoria.dto.request.RegisterRequest;
-import com.amoria.dto.request.ResetPasswordRequest;
+import com.amoria.dto.request.*;
 import com.amoria.dto.response.AuthResponse;
+import com.amoria.dto.response.PhoneOtpSendResponse;
 import com.amoria.dto.response.UserProfileResponse;
-import com.amoria.entity.PasswordResetToken;
-import com.amoria.entity.RefreshToken;
-import com.amoria.entity.Role;
-import com.amoria.entity.User;
-import com.amoria.entity.UserPhoto;
-import com.amoria.entity.UserPreference;
-import com.amoria.entity.UserProfile;
+import com.amoria.entity.*;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.exception.BadRequestException;
 import com.amoria.exception.ConflictException;
 import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.exception.UnauthorizedException;
-import com.amoria.repository.PasswordResetTokenRepository;
-import com.amoria.repository.RefreshTokenRepository;
-import com.amoria.repository.RoleRepository;
-import com.amoria.repository.UserPhotoRepository;
-import com.amoria.repository.UserPreferenceRepository;
-import com.amoria.repository.UserProfileRepository;
-import com.amoria.repository.UserRepository;
+import com.amoria.repository.*;
 import com.amoria.security.CustomUserDetails;
 import com.amoria.security.JwtService;
 import com.amoria.util.SecurityUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -61,10 +47,16 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
 
-    @Value("${jwt.expiration:86400000}")
+    @Autowired(required = false)
+    private PhoneOtpRepository phoneOtpRepository;
+
+    @Autowired(required = false)
+    private SmsService smsService;
+
+    @Value("")
     private long jwtExpiration;
 
-    @Value("${jwt.refresh.expiration:604800000}")
+    @Value("")
     private long refreshExpiration;
 
     public AuthService(UserRepository userRepository,
@@ -91,6 +83,14 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
     }
 
+    public void setPhoneOtpRepository(PhoneOtpRepository phoneOtpRepository) {
+        this.phoneOtpRepository = phoneOtpRepository;
+    }
+
+    public void setSmsService(SmsService smsService) {
+        this.smsService = smsService;
+    }
+
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         String normalizedEmail = request.getEmail().toLowerCase().trim();
@@ -108,46 +108,44 @@ public class AuthService {
 
         // Default role ROLE_USER
         Role userRole = roleRepository.findByName("ROLE_USER")
-                .orElseGet(() -> roleRepository.save(new Role("ROLE_USER", "Standard Amoria Member")));
+                .orElseGet(() -> roleRepository.save(new Role("ROLE_USER", "Standard Amoria platform member")));
 
-        User user = new User();
-        user.setEmail(normalizedEmail);
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        user.setFullName(request.getFullName().trim());
+        User user = new User(normalizedEmail, passwordEncoder.encode(request.getPassword()));
         user.setStatus(UserStatus.ACTIVE);
-        user.setVerified(false);
+        user.setEmailVerified(false);
         user.setRoles(new HashSet<>(Collections.singletonList(userRole)));
-
         User savedUser = userRepository.save(user);
 
-        // Initialize UserProfile safely
+        // Auto-initialize profile
         UserProfile profile = profileRepository.findByUserId(savedUser.getId())
                 .orElseGet(() -> new UserProfile(savedUser));
+        profile.setFirstName(request.getFirstName() != null ? request.getFirstName().trim() : "Amoria");
+        profile.setLastName(request.getLastName() != null ? request.getLastName().trim() : "Member");
         profile.setDateOfBirth(request.getDateOfBirth());
         profile.setGender(request.getGender());
+        profile.setCity(request.getCity());
         profile.setRelationshipIntention(request.getRelationshipIntention());
-        profile.setProfileCompletionPercentage(25);
-        profile = profileRepository.save(profile);
+        UserProfile savedProfile = profileRepository.save(profile);
 
-        // Initialize default UserPreference safely
+        // Auto-initialize preference
         UserPreference preference = preferenceRepository.findByUserId(savedUser.getId())
                 .orElseGet(() -> new UserPreference(savedUser));
+        if (request.getGender() != null) {
+            preference.setPreferredGender(request.getGender().getOpposite());
+        }
         if (request.getRelationshipIntention() != null) {
             preference.setRelationshipIntention(request.getRelationshipIntention());
         }
-        preference = preferenceRepository.save(preference);
+        UserPreference savedPreference = preferenceRepository.save(preference);
 
         CustomUserDetails userDetails = new CustomUserDetails(savedUser);
         String accessToken = jwtService.generateToken(userDetails);
         String refreshToken = jwtService.generateRefreshToken(userDetails);
 
-        // Persist refresh token hash
         persistRefreshToken(savedUser, refreshToken);
-
-        // Dispatch welcome notification/email
         emailService.sendWelcomeEmail(savedUser.getEmail(), savedUser.getFullName());
 
-        UserProfileResponse userDto = mapToUserProfileResponse(savedUser, profile, preference);
+        UserProfileResponse userDto = mapToUserProfileResponse(savedUser, savedProfile, savedPreference);
         return new AuthResponse(accessToken, refreshToken, jwtExpiration, userDto);
     }
 
@@ -159,17 +157,13 @@ public class AuthService {
         );
 
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        User user = userRepository.findById(userDetails.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = userRepository.findById(userDetails.getId()).orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        if (Boolean.TRUE.equals(user.isDeleted()) || user.getStatus() == UserStatus.DELETED) {
-            throw new BadRequestException("This account has been closed and deleted.");
-        }
         if (user.getStatus() == UserStatus.BANNED) {
             throw new BadRequestException("Your account has been permanently suspended for safety violations.");
         }
         if (user.getStatus() == UserStatus.SUSPENDED) {
-            throw new BadRequestException("Your account is temporarily suspended. Please contact Amoria Concierge.");
+            throw new UnauthorizedException("Your account is temporarily suspended. Please contact safety support.");
         }
 
         user.updateLastActive();
@@ -178,7 +172,6 @@ public class AuthService {
         String accessToken = jwtService.generateToken(userDetails);
         String refreshToken = jwtService.generateRefreshToken(userDetails);
 
-        // Persist refresh token hash
         persistRefreshToken(user, refreshToken);
 
         UserProfile profile = profileRepository.findByUserId(user.getId()).orElse(null);
@@ -189,9 +182,119 @@ public class AuthService {
     }
 
     @Transactional
+    public PhoneOtpSendResponse sendPhoneOtp(String phoneNumber) {
+        if (phoneNumber == null || !phoneNumber.matches("^\\+?[0-9]{10,15}$")) {
+            throw new BadRequestException("Please provide a valid 10-15 digit mobile phone number.");
+        }
+        String cleanPhone = phoneNumber.trim();
+
+        if (phoneOtpRepository != null) {
+            Optional<PhoneOtp> lastOtp = phoneOtpRepository.findTopByPhoneNumberOrderByCreatedAtDesc(cleanPhone);
+            if (lastOtp.isPresent() && lastOtp.get().getLastSentAt().isAfter(java.time.LocalDateTime.now().minusSeconds(60))) {
+                throw new BadRequestException("Please wait 60 seconds before requesting a new verification code.");
+            }
+
+            phoneOtpRepository.deleteExpiredOrByPhone(java.time.LocalDateTime.now(), cleanPhone);
+
+            String rawOtp = String.format("%06d", new java.security.SecureRandom().nextInt(1_000_000));
+            String hashedOtp = SecurityUtils.hashSha256(rawOtp);
+
+            PhoneOtp newOtp = new PhoneOtp(cleanPhone, hashedOtp, java.time.LocalDateTime.now().plusMinutes(5));
+            phoneOtpRepository.save(newOtp);
+
+            if (smsService != null) {
+                smsService.sendOtp(cleanPhone, rawOtp);
+            }
+        }
+
+        return new PhoneOtpSendResponse(true, "Verification code sent successfully.", 60);
+    }
+
+    @Transactional
+    public AuthResponse verifyPhoneOtp(String phoneNumber, String inputOtp) {
+        if (phoneNumber == null || inputOtp == null || !inputOtp.matches("^[0-9]{6}$")) {
+            throw new BadRequestException("Valid phone number and 6-digit verification code required.");
+        }
+        String cleanPhone = phoneNumber.trim();
+
+        if (phoneOtpRepository == null) {
+            throw new BadRequestException("SMS verification service is currently offline.");
+        }
+
+        PhoneOtp otp = phoneOtpRepository.findTopByPhoneNumberOrderByCreatedAtDesc(cleanPhone)
+                .orElseThrow(() -> new BadRequestException("No active verification code found for this phone number. Please request a new code."));
+
+        if (otp.isExpired()) {
+            throw new BadRequestException("Verification code has expired. Please request a new code.");
+        }
+
+        if (otp.getAttempts() >= 3) {
+            throw new BadRequestException("Too many invalid attempts. Please request a new verification code.");
+        }
+
+        String inputHash = SecurityUtils.hashSha256(inputOtp.trim());
+        if (!inputHash.equals(otp.getOtpHash())) {
+            otp.setAttempts(otp.getAttempts() + 1);
+            phoneOtpRepository.save(otp);
+            throw new BadRequestException("Incorrect verification code. Please check and try again.");
+        }
+
+        phoneOtpRepository.delete(otp);
+
+        User user = userRepository.findByPhoneNumber(cleanPhone).orElseGet(() -> {
+            String placeholderEmail = "member_" + cleanPhone.replaceAll("[^0-9]", "") + "@phone.amoria.com";
+            User newUser = new User(placeholderEmail, passwordEncoder.encode(SecurityUtils.generateSecureToken()));
+            newUser.setPhoneNumber(cleanPhone);
+            newUser.setPhoneVerified(true);
+            newUser.setStatus(UserStatus.ACTIVE);
+            Role userRole = roleRepository.findByName("ROLE_USER")
+                    .orElseGet(() -> roleRepository.save(new Role("ROLE_USER", "Standard Amoria platform member")));
+            newUser.getRoles().add(userRole);
+            User saved = userRepository.save(newUser);
+
+            UserProfile profile = new UserProfile(saved);
+            profile.setFirstName("Member");
+            profile.setLastName(cleanPhone.substring(Math.max(0, cleanPhone.length() - 4)));
+            profileRepository.save(profile);
+
+            UserPreference preference = new UserPreference(saved);
+            preferenceRepository.save(preference);
+
+            return saved;
+        });
+
+        user.setPhoneVerified(true);
+        user.updateLastActive();
+        userRepository.save(user);
+
+        UserProfile profile = profileRepository.findByUserId(user.getId()).orElse(null);
+        UserPreference preference = preferenceRepository.findByUserId(user.getId()).orElse(null);
+
+        CustomUserDetails userDetails = new CustomUserDetails(user);
+        String accessToken = jwtService.generateToken(userDetails);
+        String refreshToken = jwtService.generateRefreshToken(userDetails);
+        persistRefreshToken(user, refreshToken);
+
+        UserProfileResponse userDto = mapToUserProfileResponse(user, profile, preference);
+        return new AuthResponse(accessToken, refreshToken, jwtExpiration, userDto);
+    }
+
+    @Transactional
+    public AuthResponse refreshToken(RefreshTokenRequest request) {
+        if (request == null || request.getRefreshToken() == null || request.getRefreshToken().isBlank()) {
+            throw new UnauthorizedException("Refresh token is required.");
+        }
+        return refreshToken(request.getRefreshToken());
+    }
+
+    @Transactional
     public AuthResponse refreshToken(String rawRefreshToken) {
-        if (rawRefreshToken == null || rawRefreshToken.isBlank() || !jwtService.isTokenValid(rawRefreshToken)) {
-            throw new UnauthorizedException("Invalid or expired refresh token. Please log in again.");
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            throw new UnauthorizedException("Refresh token is required.");
+        }
+
+        if (!jwtService.isTokenValid(rawRefreshToken)) {
+            throw new UnauthorizedException("Invalid refresh token.");
         }
 
         String tokenHash = SecurityUtils.hashSha256(rawRefreshToken);
@@ -203,9 +306,7 @@ public class AuthService {
 
         RefreshToken storedToken = optionalToken.get();
 
-        // Detect token reuse
         if (storedToken.isRevoked() || storedToken.isExpired()) {
-            // Revoke all tokens for this user as precaution
             refreshTokenRepository.revokeAllByUserId(storedToken.getUser().getId(), Instant.now());
             throw new UnauthorizedException("Revoked or expired session. Please log in again.");
         }
@@ -222,14 +323,11 @@ public class AuthService {
         String newAccessToken = jwtService.generateToken(userDetails);
         String newRefreshToken = jwtService.generateRefreshToken(userDetails);
 
-        // Rotate refresh token: revoke old, persist new
         String newTokenHash = SecurityUtils.hashSha256(newRefreshToken);
         storedToken.setRevoked(true);
         storedToken.setRevokedAt(Instant.now());
         storedToken.setReplacedByTokenHash(newTokenHash);
         refreshTokenRepository.save(storedToken);
-
-        persistRefreshToken(user, newRefreshToken);
 
         UserProfile profile = profileRepository.findByUserId(user.getId()).orElse(null);
         UserPreference preference = preferenceRepository.findByUserId(user.getId()).orElse(null);
@@ -250,7 +348,6 @@ public class AuthService {
         }
 
         if (currentUserId != null) {
-            // Invalidate active session tokens for the current user
             refreshTokenRepository.revokeAllByUserId(currentUserId, Instant.now());
         }
     }
@@ -269,23 +366,17 @@ public class AuthService {
         String normalizedEmail = request.getEmail().toLowerCase().trim();
         userRepository.findByEmail(normalizedEmail).ifPresent(user -> {
             if (user.getStatus() != UserStatus.BANNED) {
-                // Invalidate any older unused reset tokens
                 passwordResetTokenRepository.invalidateAllByUserId(user.getId(), Instant.now());
-
-                // Generate secure one-time token
                 String rawToken = SecurityUtils.generateSecureToken();
                 String tokenHash = SecurityUtils.hashSha256(rawToken);
 
-                // Token valid for 1 hour
                 Instant expiresAt = Instant.now().plusSeconds(3600);
                 PasswordResetToken resetToken = new PasswordResetToken(user, tokenHash, expiresAt);
                 passwordResetTokenRepository.save(resetToken);
 
-                // Dispatch reset instructions
                 emailService.sendPasswordResetEmail(user.getEmail(), rawToken);
             }
         });
-        // Constant generic return ensures zero email enumeration vulnerability
     }
 
     @Transactional
@@ -308,12 +399,10 @@ public class AuthService {
         user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
 
-        // Mark token used
         resetToken.setUsed(true);
         resetToken.setUsedAt(Instant.now());
         passwordResetTokenRepository.save(resetToken);
 
-        // Invalidate all active sessions for security
         refreshTokenRepository.revokeAllByUserId(user.getId(), Instant.now());
     }
 
@@ -327,28 +416,62 @@ public class AuthService {
     public UserProfileResponse mapToUserProfileResponse(User user, UserProfile profile, UserPreference preference) {
         UserProfileResponse res = new UserProfileResponse();
         res.setId(user.getId());
+        res.setUserId(user.getId());
         res.setEmail(user.getEmail());
         res.setFullName(user.getFullName());
         res.setVerified(user.isVerified());
+        res.setIdentityVerified(user.isVerified());
+        res.setPhoneVerified(Boolean.TRUE.equals(user.getPhoneVerified()));
+        res.setIsIncognito(Boolean.TRUE.equals(user.getIsIncognito()));
+        res.setPhotoShieldEnabled(Boolean.TRUE.equals(user.getPhotoShieldEnabled()));
         res.setStatus(user.getStatus().name());
         res.setRoles(user.getRoles().stream().map(Role::getName).collect(Collectors.toList()));
         res.setCreatedAt(user.getCreatedAt());
 
         if (profile != null) {
+            res.setFirstName(profile.getFirstName());
+            res.setLastName(profile.getLastName());
             res.setDateOfBirth(profile.getDateOfBirth());
             res.setAge(profile.getAge());
             res.setGender(profile.getGender() != null ? profile.getGender().name() : null);
             res.setBio(profile.getBio());
+            res.setAboutMe(profile.getAboutMe());
+            res.setBioHeadline(profile.getBioHeadline());
             res.setCity(profile.getCity());
             res.setState(profile.getState());
             res.setCountry(profile.getCountry());
             res.setOccupation(profile.getOccupation());
+            res.setProfession(profile.getProfession());
+            res.setCompany(profile.getCompany());
             res.setEducation(profile.getEducation());
+            res.setEducationLevel(profile.getEducationLevel());
+            res.setUniversity(profile.getUniversity());
+            res.setHeightCm(profile.getHeightCm());
             res.setRelationshipIntention(profile.getRelationshipIntention() != null ? profile.getRelationshipIntention().name() : null);
             res.setCoreValues(profile.getCoreValues());
             res.setFamilyPlans(profile.getFamilyPlans());
             res.setLifestyle(profile.getLifestyle());
             res.setInterests(profile.getInterests());
+
+            // Second-Chance / Remarriage Profile Fields
+            res.setMaritalStatus(profile.getMaritalStatus() != null ? profile.getMaritalStatus().name() : null);
+            res.setChildrenStatus(profile.getChildrenStatus() != null ? profile.getChildrenStatus().name() : null);
+            res.setChildrenCount(profile.getChildrenCount());
+            res.setChildrenLivingArrangement(profile.getChildrenLivingArrangement() != null ? profile.getChildrenLivingArrangement().name() : null);
+            res.setCustodyArrangement(profile.getCustodyArrangement());
+            res.setCoparentingStatus(profile.getCoparentingStatus());
+            res.setFutureChildrenPreference(profile.getFutureChildrenPreference() != null ? profile.getFutureChildrenPreference().name() : null);
+            res.setRemarriageTimeline(profile.getRemarriageTimeline() != null ? profile.getRemarriageTimeline().name() : null);
+            res.setBlendedFamilyReadiness(profile.getBlendedFamilyReadiness());
+            res.setFamilyAcceptance(profile.getFamilyAcceptance());
+            res.setPreviousRelationshipBoundaries(profile.getPreviousRelationshipBoundaries());
+            res.setNonNegotiables(profile.getNonNegotiables());
+            res.setReligion(profile.getReligion());
+            res.setCommunity(profile.getCommunity());
+            res.setMotherTongue(profile.getMotherTongue());
+            res.setFamilyChildrenPrivacy(profile.getFamilyChildrenPrivacy() != null ? profile.getFamilyChildrenPrivacy().name() : "PUBLIC");
+            res.setRemarriagePrivacy(profile.getRemarriagePrivacy() != null ? profile.getRemarriagePrivacy().name() : "PUBLIC");
+
             List<UserPhoto> userPhotos = photoRepository.findByUserIdOrderByDisplayOrderAsc(user.getId());
             String primaryUrl = userPhotos.stream()
                     .filter(p -> Boolean.TRUE.equals(p.getIsPrimary()))
@@ -357,6 +480,7 @@ public class AuthService {
                     .orElse(userPhotos.isEmpty() ? profile.getPrimaryPhotoUrl() : userPhotos.get(0).getPhotoUrl());
             res.setPrimaryPhotoUrl(primaryUrl);
             res.setProfileCompletionPercentage(profile.getProfileCompletionPercentage());
+            res.setProfileCompletionScore(profile.getProfileCompletionPercentage());
             res.setPhotos(userPhotos.stream().map(p -> {
                 UserProfileResponse.PhotoResponse photoRes = new UserProfileResponse.PhotoResponse();
                 photoRes.setId(p.getId());
@@ -371,6 +495,8 @@ public class AuthService {
 
         if (preference != null) {
             UserProfileResponse.PreferenceResponse prefRes = new UserProfileResponse.PreferenceResponse();
+            prefRes.setMinAge(preference.getMinAge());
+            prefRes.setMaxAge(preference.getMaxAge());
             prefRes.setPreferredMinAge(preference.getPreferredMinAge());
             prefRes.setPreferredMaxAge(preference.getPreferredMaxAge());
             prefRes.setPreferredGender(preference.getPreferredGender() != null ? preference.getPreferredGender().name() : null);
@@ -379,6 +505,27 @@ public class AuthService {
             prefRes.setPreferredValues(preference.getPreferredValues());
             prefRes.setPreferredFamilyPlans(preference.getPreferredFamilyPlans());
             prefRes.setDealbreakers(preference.getDealbreakers());
+
+            // Advanced Filters & Privacy Preferences
+            prefRes.setPreferredMaritalStatus(preference.getPreferredMaritalStatus());
+            prefRes.setPreferredChildrenStatus(preference.getPreferredChildrenStatus());
+            prefRes.setPreferredWantsChildren(preference.getPreferredWantsChildren());
+            prefRes.setPreferredRemarriageTimeline(preference.getPreferredRemarriageTimeline());
+            prefRes.setPreferredReligion(preference.getPreferredReligion());
+            prefRes.setPreferredCommunity(preference.getPreferredCommunity());
+            prefRes.setPreferredMotherTongue(preference.getPreferredMotherTongue());
+
+            prefRes.setProfileVisibility(preference.getProfileVisibility() != null ? preference.getProfileVisibility().name() : "EVERYONE");
+            prefRes.setHideOnlineStatus(Boolean.TRUE.equals(preference.getHideOnlineStatus()));
+            prefRes.setHideLastActive(Boolean.TRUE.equals(preference.getHideLastActive()));
+            prefRes.setHideDistance(Boolean.TRUE.equals(preference.getHideDistance()));
+            prefRes.setHideAge(Boolean.TRUE.equals(preference.getHideAge()));
+            prefRes.setHideProfession(Boolean.TRUE.equals(preference.getHideProfession()));
+            prefRes.setMessagePermission(preference.getMessagePermission() != null ? preference.getMessagePermission().name() : "EVERYONE");
+            prefRes.setReadReceiptsEnabled(Boolean.TRUE.equals(preference.getReadReceiptsEnabled()));
+            prefRes.setTypingIndicatorsEnabled(Boolean.TRUE.equals(preference.getTypingIndicatorsEnabled()));
+            prefRes.setVisitorTrackingEnabled(Boolean.TRUE.equals(preference.getVisitorTrackingEnabled()));
+
             res.setPreferences(prefRes);
         }
 

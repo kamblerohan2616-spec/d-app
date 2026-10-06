@@ -12,4 +12,4 @@ export { default as compatibilityApi } from './compatibilityApi';
 export { default as favoriteApi } from './favoriteApi';
 export { default as visitorApi } from './visitorApi';
 export { default as photoAccessApi } from './photoAccessApi';
-export { default as datePlanApi } from './datePlanApi';
+export { default as datePlanApi } from './datePlanApi';export { default as matchmakerApi } from './matchmakerApi';

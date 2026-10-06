@@ -1,12 +1,9 @@
 package com.amoria.controller;
 
-import com.amoria.dto.request.ForgotPasswordRequest;
-import com.amoria.dto.request.LoginRequest;
-import com.amoria.dto.request.RefreshTokenRequest;
-import com.amoria.dto.request.RegisterRequest;
-import com.amoria.dto.request.ResetPasswordRequest;
+import com.amoria.dto.request.*;
 import com.amoria.dto.response.ApiResponse;
 import com.amoria.dto.response.AuthResponse;
+import com.amoria.dto.response.PhoneOtpSendResponse;
 import com.amoria.dto.response.UserProfileResponse;
 import com.amoria.security.CustomUserDetails;
 import com.amoria.service.AuthService;
@@ -20,12 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.CookieValue;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -34,7 +26,7 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @Value("${app.cookie.secure:false}")
+    @Value("")
     private boolean secureCookie;
 
     public AuthController(AuthService authService) {
@@ -64,6 +56,26 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("Authentication successful", authResponse));
     }
 
+    @PostMapping("/otp/send")
+    @Operation(summary = "Send mobile OTP verification code")
+    public ResponseEntity<ApiResponse<PhoneOtpSendResponse>> sendOtp(
+            @Valid @RequestBody PhoneOtpSendRequest request
+    ) {
+        PhoneOtpSendResponse res = authService.sendPhoneOtp(request.getPhoneNumber());
+        return ResponseEntity.ok(ApiResponse.success(res));
+    }
+
+    @PostMapping("/otp/verify")
+    @Operation(summary = "Verify mobile OTP and authenticate/register user")
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyOtp(
+            @Valid @RequestBody PhoneOtpVerifyRequest request,
+            HttpServletResponse response
+    ) {
+        AuthResponse authResponse = authService.verifyPhoneOtp(request.getPhoneNumber(), request.getOtp());
+        setAuthCookies(response, authResponse);
+        return ResponseEntity.ok(ApiResponse.success("Phone authentication successful", authResponse));
+    }
+
     @PostMapping("/refresh")
     @Operation(summary = "Refresh expired access token using valid refresh token")
     public ResponseEntity<ApiResponse<AuthResponse>> refresh(
@@ -75,7 +87,10 @@ public class AuthController {
                 ? request.getRefreshToken()
                 : cookieRefreshToken;
 
-        AuthResponse authResponse = authService.refreshToken(token);
+                RefreshTokenRequest req = (request != null && request.getRefreshToken() != null && !request.getRefreshToken().isBlank())
+                ? request
+                : new RefreshTokenRequest(cookieRefreshToken);
+        AuthResponse authResponse = authService.refreshToken(req);
         setAuthCookies(response, authResponse);
         return ResponseEntity.ok(ApiResponse.success("Session refreshed", authResponse));
     }

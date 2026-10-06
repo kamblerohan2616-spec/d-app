@@ -1,7 +1,9 @@
 package com.amoria.service;
 
 import com.amoria.entity.UserProfile;
+import com.amoria.entity.enums.FutureChildrenPreference;
 import com.amoria.entity.enums.RelationshipIntention;
+import com.amoria.entity.enums.RemarriageTimeline;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -13,6 +15,7 @@ public class CompatibilityService {
         private final int score;
         private final List<String> whyConnect;
         private final Integer distanceKm;
+
         private final Integer relationshipIntentions;
         private final Integer coreValuesFamily;
         private final Integer lifestyle;
@@ -31,7 +34,7 @@ public class CompatibilityService {
                                    Integer relationshipIntentions, Integer coreValuesFamily,
                                    Integer lifestyle, Integer interests, Integer proximity) {
             this.score = score;
-            this.whyConnect = whyConnect != null ? whyConnect : Collections.emptyList();
+            this.whyConnect = whyConnect != null ? Collections.unmodifiableList(new ArrayList<>(whyConnect)) : Collections.emptyList();
             this.distanceKm = distanceKm;
             this.relationshipIntentions = relationshipIntentions;
             this.coreValuesFamily = coreValuesFamily;
@@ -40,69 +43,29 @@ public class CompatibilityService {
             this.proximity = proximity;
         }
 
-        public int getScore() {
-            return score;
-        }
-
-        public List<String> getWhyConnect() {
-            return whyConnect;
-        }
-
-        public Integer getDistanceKm() {
-            return distanceKm;
-        }
-
-        public Integer getRelationshipIntentions() {
-            return relationshipIntentions;
-        }
-
-        public Integer getCoreValuesFamily() {
-            return coreValuesFamily;
-        }
-
-        public Integer getLifestyle() {
-            return lifestyle;
-        }
-
-        public Integer getInterests() {
-            return interests;
-        }
-
-        public Integer getProximity() {
-            return proximity;
-        }
-    }
-
-    public static double calculateHaversineDistanceKm(double lat1, double lon1, double lat2, double lon2) {
-        final int R = 6371; // Earth radius in km
-        double latDistance = Math.toRadians(lat2 - lat1);
-        double lonDistance = Math.toRadians(lon2 - lon1);
-        double a = Math.sin(latDistance / 2) * Math.sin(latDistance / 2)
-                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                * Math.sin(lonDistance / 2) * Math.sin(lonDistance / 2);
-        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        return R * c;
-    }
-
-    public static boolean isValidCoordinate(Double lat, Double lon) {
-        return lat != null && lon != null
-                && lat >= -90.0 && lat <= 90.0
-                && lon >= -180.0 && lon <= 180.0;
+        public int getScore() { return score; }
+        public List<String> getWhyConnect() { return whyConnect; }
+        public Integer getDistanceKm() { return distanceKm; }
+        public Integer getRelationshipIntentions() { return relationshipIntentions; }
+        public Integer getCoreValuesFamily() { return coreValuesFamily; }
+        public Integer getLifestyle() { return lifestyle; }
+        public Integer getInterests() { return interests; }
+        public Integer getProximity() { return proximity; }
     }
 
     public CompatibilityResult calculateCompatibility(UserProfile userA, UserProfile userB) {
         if (userA == null || userB == null) {
-            return new CompatibilityResult(50, Collections.singletonList("New intentional connection"), null, null, null, null, null, null);
+            return new CompatibilityResult(50, List.of("Explore profile to discover shared chemistry"));
         }
 
-        double score = 0.0;
         List<String> reasons = new ArrayList<>();
+        double score = 0.0;
 
-        // 1. Pillar 1: Relationship Intention (30%)
+        // 1. Pillar 1: Relationship Intentions (30%)
         double intentionScore = calculateIntentionScore(userA.getRelationshipIntention(), userB.getRelationshipIntention(), reasons);
         score += intentionScore;
 
-        // 2. Pillar 2: Core Values & Family Plans (25%)
+        // 2. Pillar 2: Core Values & Family (25%) - Includes Second-Chance / Remarriage Alignment
         double valuesScore = calculateValuesScore(userA, userB, reasons);
         score += valuesScore;
 
@@ -149,8 +112,12 @@ public class CompatibilityService {
                 ? null
                 : (int) Math.round(Math.min(100.0, Math.max(0.0, (intentionScore / 30.0) * 100.0)));
 
-        Integer pValues = (userA.getFamilyPlans() == null && userB.getFamilyPlans() == null &&
-                           parseCsv(userA.getCoreValues()).isEmpty() && parseCsv(userB.getCoreValues()).isEmpty())
+        boolean hasValuesData = (userA.getFamilyPlans() != null || userB.getFamilyPlans() != null ||
+                                 !parseCsv(userA.getCoreValues()).isEmpty() || !parseCsv(userB.getCoreValues()).isEmpty() ||
+                                 userA.getFutureChildrenPreference() != null || userB.getFutureChildrenPreference() != null ||
+                                 userA.getRemarriageTimeline() != null || userB.getRemarriageTimeline() != null);
+
+        Integer pValues = !hasValuesData
                 ? null
                 : (int) Math.round(Math.min(100.0, Math.max(0.0, (valuesScore / 25.0) * 100.0)));
 
@@ -201,19 +168,46 @@ public class CompatibilityService {
     private double calculateValuesScore(UserProfile a, UserProfile b, List<String> reasons) {
         double score = 0.0;
 
-        // Family Plans (up to 15)
+        // Family Plans
         if (a.getFamilyPlans() != null && b.getFamilyPlans() != null) {
             if (a.getFamilyPlans().equalsIgnoreCase(b.getFamilyPlans())) {
-                score += 15.0;
+                score += 8.0;
                 reasons.add("Harmonized Future Outlook: Shared family goals (" + a.getFamilyPlans() + ")");
             } else {
-                score += 7.0;
+                score += 4.0;
             }
         } else {
-            score += 10.0;
+            score += 5.0;
         }
 
-        // Core Values (up to 10)
+        // Second-Chance Children Preference Compatibility
+        if (a.getFutureChildrenPreference() != null && b.getFutureChildrenPreference() != null) {
+            if (a.getFutureChildrenPreference() == b.getFutureChildrenPreference()) {
+                score += 5.0;
+                reasons.add("Aligned on future children plans");
+            } else if (a.getFutureChildrenPreference() == FutureChildrenPreference.MAYBE ||
+                       b.getFutureChildrenPreference() == FutureChildrenPreference.MAYBE) {
+                score += 3.5;
+            } else {
+                score += 1.0;
+            }
+        } else {
+            score += 4.0;
+        }
+
+        // Remarriage Timeline Alignment
+        if (a.getRemarriageTimeline() != null && b.getRemarriageTimeline() != null) {
+            if (a.getRemarriageTimeline() == b.getRemarriageTimeline()) {
+                score += 4.0;
+                reasons.add("Synchronized timeline for next life chapter");
+            } else {
+                score += 2.0;
+            }
+        } else {
+            score += 3.0;
+        }
+
+        // Core Values
         Set<String> valuesA = parseCsv(a.getCoreValues());
         Set<String> valuesB = parseCsv(b.getCoreValues());
 
@@ -221,10 +215,10 @@ public class CompatibilityService {
         commonValues.retainAll(valuesB);
 
         if (!commonValues.isEmpty()) {
-            score += Math.min(10.0, commonValues.size() * 3.5);
+            score += Math.min(8.0, commonValues.size() * 2.5);
             reasons.add("Core Pillars: Shared values of " + String.join(", ", commonValues));
         } else {
-            score += 5.0;
+            score += 3.0;
         }
 
         return Math.min(25.0, score);
@@ -277,6 +271,21 @@ public class CompatibilityService {
             return 7.0;
         }
         return 4.0;
+    }
+
+    public static boolean isValidCoordinate(Double lat, Double lon) {
+        return lat != null && lon != null && lat >= -90.0 && lat <= 90.0 && lon >= -180.0 && lon <= 180.0;
+    }
+
+    public static double calculateHaversineDistanceKm(double lat1, double lon1, double lat2, double lon2) {
+        final double R = 6371.0;
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
     }
 
     private Set<String> parseCsv(String input) {

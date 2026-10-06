@@ -3,36 +3,22 @@ package com.amoria.service;
 import com.amoria.dto.request.UpdatePreferenceRequest;
 import com.amoria.dto.request.UpdateProfileRequest;
 import com.amoria.dto.response.UserProfileResponse;
+import com.amoria.entity.AuditLog;
 import com.amoria.entity.User;
 import com.amoria.entity.UserPhoto;
 import com.amoria.entity.UserPreference;
 import com.amoria.entity.UserProfile;
-import com.amoria.entity.enums.Gender;
-import com.amoria.entity.enums.RelationshipIntention;
-import com.amoria.entity.enums.UserStatus;
+import com.amoria.entity.enums.*;
 import com.amoria.exception.BadRequestException;
 import com.amoria.exception.ForbiddenException;
 import com.amoria.exception.ResourceNotFoundException;
-import com.amoria.repository.BlockRepository;
-import com.amoria.repository.MatchRepository;
-import com.amoria.repository.UserPhotoRepository;
-import com.amoria.repository.UserPreferenceRepository;
-import com.amoria.repository.UserProfileRepository;
-import com.amoria.repository.UserRepository;
-import com.amoria.repository.PhotoAccessRequestRepository;
-import com.amoria.repository.DailyIntroductionRepository;
-import com.amoria.repository.FavoriteRepository;
-import com.amoria.repository.ProfileVisitRepository;
-import com.amoria.repository.RefreshTokenRepository;
-import com.amoria.repository.AuditLogRepository;
-import com.amoria.entity.AuditLog;
+import com.amoria.repository.*;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class UserProfileService {
@@ -127,8 +113,47 @@ public class UserProfileService {
         boolean isOwner = viewerId != null && viewerId.equals(targetUserId);
         boolean isMatched = viewerId != null && matchRepository.findActiveMatchBetweenUsers(viewerId, targetUserId).isPresent();
 
-        // Data Privacy: Never expose private contact and sensitive identity details to other users
+        // Enforce Privacy & Visibility Center controls for non-owner viewers
         if (!isOwner) {
+            if (preference != null) {
+                if (preference.getProfileVisibility() == ProfileVisibility.HIDDEN) {
+                    throw new ResourceNotFoundException("Profile is currently hidden.");
+                }
+                if (preference.getProfileVisibility() == ProfileVisibility.MATCHES_ONLY && !isMatched) {
+                    throw new ResourceNotFoundException("Profile is visible only to mutual matches.");
+                }
+
+                if (Boolean.TRUE.equals(preference.getHideAge())) {
+                    res.setAge(0);
+                }
+                if (Boolean.TRUE.equals(preference.getHideProfession())) {
+                    res.setProfession(null);
+                    res.setOccupation(null);
+                    res.setCompany(null);
+                }
+            }
+
+            // Sensitive Second-Chance & Family Details Privacy Control
+            if (profile != null) {
+                if (profile.getFamilyChildrenPrivacy() == SectionPrivacy.PRIVATE ||
+                    (profile.getFamilyChildrenPrivacy() == SectionPrivacy.MATCHES_ONLY && !isMatched)) {
+                    res.setChildrenStatus(null);
+                    res.setChildrenCount(null);
+                    res.setChildrenLivingArrangement(null);
+                    res.setCustodyArrangement(null);
+                    res.setCoparentingStatus(null);
+                    res.setBlendedFamilyReadiness(null);
+                }
+
+                if (profile.getRemarriagePrivacy() == SectionPrivacy.PRIVATE ||
+                    (profile.getRemarriagePrivacy() == SectionPrivacy.MATCHES_ONLY && !isMatched)) {
+                    res.setMaritalStatus(null);
+                    res.setRemarriageTimeline(null);
+                    res.setPreviousRelationshipBoundaries(null);
+                }
+            }
+
+            // Data Privacy: Never expose private email and exact DOB to other users
             res.setEmail(null);
             res.setDateOfBirth(null);
         }
@@ -158,29 +183,64 @@ public class UserProfileService {
             }
             user.setPhotoShieldEnabled(request.getPhotoShieldEnabled());
         }
+        if (request.getIsIncognito() != null) {
+            user.setIsIncognito(request.getIsIncognito());
+        }
         userRepository.save(user);
 
         UserProfile profile = profileRepository.findByUserId(userId)
                 .orElseGet(() -> profileRepository.save(new UserProfile(user)));
 
         if (request.getBio() != null) profile.setBio(request.getBio());
+        if (request.getAboutMe() != null) profile.setAboutMe(request.getAboutMe());
+        if (request.getBioHeadline() != null) profile.setBioHeadline(request.getBioHeadline());
         if (request.getCity() != null) profile.setCity(request.getCity());
         if (request.getState() != null) profile.setState(request.getState());
         if (request.getCountry() != null) profile.setCountry(request.getCountry());
         if (request.getOccupation() != null) profile.setOccupation(request.getOccupation());
+        if (request.getProfession() != null) profile.setProfession(request.getProfession());
+        if (request.getCompany() != null) profile.setCompany(request.getCompany());
         if (request.getEducation() != null) profile.setEducation(request.getEducation());
+        if (request.getEducationLevel() != null) profile.setEducationLevel(request.getEducationLevel());
+        if (request.getUniversity() != null) profile.setUniversity(request.getUniversity());
+        if (request.getHeightCm() != null) profile.setHeightCm(request.getHeightCm());
         if (request.getCoreValues() != null) profile.setCoreValues(request.getCoreValues());
         if (request.getFamilyPlans() != null) profile.setFamilyPlans(request.getFamilyPlans());
         if (request.getLifestyle() != null) profile.setLifestyle(request.getLifestyle());
+        if (request.getLifestyleSmoking() != null) profile.setLifestyleSmoking(request.getLifestyleSmoking());
+        if (request.getLifestyleDrinking() != null) profile.setLifestyleDrinking(request.getLifestyleDrinking());
+        if (request.getLifestyleExercise() != null) profile.setLifestyleExercise(request.getLifestyleExercise());
         if (request.getInterests() != null) profile.setInterests(request.getInterests());
         if (request.getPrimaryPhotoUrl() != null) profile.setPrimaryPhotoUrl(request.getPrimaryPhotoUrl());
 
+        if (request.getDateOfBirth() != null) {
+            profile.setDateOfBirth(request.getDateOfBirth());
+        }
         if (request.getGender() != null) {
             profile.setGender(request.getGender());
         }
         if (request.getRelationshipIntention() != null) {
             profile.setRelationshipIntention(request.getRelationshipIntention());
         }
+
+        // Second-Chance / Remarriage Profile Updates
+        if (request.getMaritalStatus() != null) profile.setMaritalStatus(request.getMaritalStatus());
+        if (request.getChildrenStatus() != null) profile.setChildrenStatus(request.getChildrenStatus());
+        if (request.getChildrenCount() != null) profile.setChildrenCount(request.getChildrenCount());
+        if (request.getChildrenLivingArrangement() != null) profile.setChildrenLivingArrangement(request.getChildrenLivingArrangement());
+        if (request.getCustodyArrangement() != null) profile.setCustodyArrangement(request.getCustodyArrangement());
+        if (request.getCoparentingStatus() != null) profile.setCoparentingStatus(request.getCoparentingStatus());
+        if (request.getFutureChildrenPreference() != null) profile.setFutureChildrenPreference(request.getFutureChildrenPreference());
+        if (request.getRemarriageTimeline() != null) profile.setRemarriageTimeline(request.getRemarriageTimeline());
+        if (request.getBlendedFamilyReadiness() != null) profile.setBlendedFamilyReadiness(request.getBlendedFamilyReadiness());
+        if (request.getFamilyAcceptance() != null) profile.setFamilyAcceptance(request.getFamilyAcceptance());
+        if (request.getPreviousRelationshipBoundaries() != null) profile.setPreviousRelationshipBoundaries(request.getPreviousRelationshipBoundaries());
+        if (request.getNonNegotiables() != null) profile.setNonNegotiables(request.getNonNegotiables());
+        if (request.getReligion() != null) profile.setReligion(request.getReligion());
+        if (request.getCommunity() != null) profile.setCommunity(request.getCommunity());
+        if (request.getMotherTongue() != null) profile.setMotherTongue(request.getMotherTongue());
+        if (request.getFamilyChildrenPrivacy() != null) profile.setFamilyChildrenPrivacy(request.getFamilyChildrenPrivacy());
+        if (request.getRemarriagePrivacy() != null) profile.setRemarriagePrivacy(request.getRemarriagePrivacy());
 
         profile.setProfileCompletionPercentage(calculateCompletion(profile, user));
         UserProfile savedProfile = profileRepository.save(profile);
@@ -203,6 +263,28 @@ public class UserProfileService {
         if (request.getPreferredValues() != null) preference.setPreferredValues(request.getPreferredValues());
         if (request.getPreferredFamilyPlans() != null) preference.setPreferredFamilyPlans(request.getPreferredFamilyPlans());
         if (request.getDealbreakers() != null) preference.setDealbreakers(request.getDealbreakers());
+        if (request.getVerifiedOnly() != null) preference.setVerifiedOnly(request.getVerifiedOnly());
+
+        // Advanced Filter Preferences
+        if (request.getPreferredMaritalStatus() != null) preference.setPreferredMaritalStatus(request.getPreferredMaritalStatus());
+        if (request.getPreferredChildrenStatus() != null) preference.setPreferredChildrenStatus(request.getPreferredChildrenStatus());
+        if (request.getPreferredWantsChildren() != null) preference.setPreferredWantsChildren(request.getPreferredWantsChildren());
+        if (request.getPreferredRemarriageTimeline() != null) preference.setPreferredRemarriageTimeline(request.getPreferredRemarriageTimeline());
+        if (request.getPreferredReligion() != null) preference.setPreferredReligion(request.getPreferredReligion());
+        if (request.getPreferredCommunity() != null) preference.setPreferredCommunity(request.getPreferredCommunity());
+        if (request.getPreferredMotherTongue() != null) preference.setPreferredMotherTongue(request.getPreferredMotherTongue());
+
+        // Privacy & Visibility Center Settings
+        if (request.getProfileVisibility() != null) preference.setProfileVisibility(request.getProfileVisibility());
+        if (request.getHideOnlineStatus() != null) preference.setHideOnlineStatus(request.getHideOnlineStatus());
+        if (request.getHideLastActive() != null) preference.setHideLastActive(request.getHideLastActive());
+        if (request.getHideDistance() != null) preference.setHideDistance(request.getHideDistance());
+        if (request.getHideAge() != null) preference.setHideAge(request.getHideAge());
+        if (request.getHideProfession() != null) preference.setHideProfession(request.getHideProfession());
+        if (request.getMessagePermission() != null) preference.setMessagePermission(request.getMessagePermission());
+        if (request.getReadReceiptsEnabled() != null) preference.setReadReceiptsEnabled(request.getReadReceiptsEnabled());
+        if (request.getTypingIndicatorsEnabled() != null) preference.setTypingIndicatorsEnabled(request.getTypingIndicatorsEnabled());
+        if (request.getVisitorTrackingEnabled() != null) preference.setVisitorTrackingEnabled(request.getVisitorTrackingEnabled());
 
         if (request.getPreferredGender() != null && !request.getPreferredGender().isBlank()) {
             try {
@@ -275,7 +357,6 @@ public class UserProfileService {
             throw new ForbiddenException("Unauthorized IDOR attempt: You do not own this photo.");
         }
 
-        // Delete from filesystem if stored locally
         if (photo.getPhotoUrl() != null && photo.getPhotoUrl().contains("/photos/view/")) {
             String fileName = photo.getPhotoUrl().substring(photo.getPhotoUrl().lastIndexOf("/") + 1);
             fileStorageService.deletePhoto(fileName);

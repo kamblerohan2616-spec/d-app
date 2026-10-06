@@ -286,3 +286,61 @@ CREATE TABLE IF NOT EXISTS daily_introductions (
     INDEX idx_daily_user_date (user_id, recommendation_date),
     INDEX idx_daily_candidate (candidate_user_id)
 ) ENGINE=InnoDB;
+
+-- 17. Phone OTP Authentications
+CREATE TABLE IF NOT EXISTS phone_otps (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    phone_number VARCHAR(30) NOT NULL,
+    otp_hash VARCHAR(255) NOT NULL,
+    attempts INT DEFAULT 0,
+    expires_at TIMESTAMP NOT NULL,
+    last_sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_otp_phone (phone_number)
+) ENGINE=InnoDB;
+
+-- 18. Human Matchmaker Requests
+CREATE TABLE IF NOT EXISTS matchmaker_requests (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    matchmaker_id BIGINT NULL,
+    status VARCHAR(50) DEFAULT 'PENDING',
+    preferences_summary TEXT NULL,
+    notes TEXT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_mm_req_user (user_id),
+    INDEX idx_mm_req_status (status)
+) ENGINE=InnoDB;
+
+-- 19. Human Matchmaker Recommendations
+CREATE TABLE IF NOT EXISTS matchmaker_recommendations (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    candidate_id BIGINT NOT NULL,
+    matchmaker_id BIGINT NOT NULL,
+    compatibility_score INT NULL,
+    reason VARCHAR(500) NOT NULL,
+    matchmaker_note TEXT NULL,
+    private_note TEXT NULL,
+    status VARCHAR(50) DEFAULT 'RECOMMENDED',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_mm_rec_user (user_id),
+    INDEX idx_mm_rec_status (status)
+) ENGINE=InnoDB;
+
+-- 20. Moderation Audit Logs
+CREATE TABLE IF NOT EXISTS moderation_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    target_type VARCHAR(50) NOT NULL,
+    target_id BIGINT NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    reason TEXT NULL,
+    admin_id BIGINT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_mod_target (target_type, target_id)
+) ENGINE=InnoDB;
