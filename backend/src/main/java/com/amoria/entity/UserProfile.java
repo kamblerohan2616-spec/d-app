@@ -84,7 +84,7 @@ public class UserProfile {
     private String lifestyleExercise = "FEW_TIMES_WEEK";
 
     @Column(name = "family_plans", length = 255)
-    private String familyPlans = "OPEN_TO_DISCUSSION";
+    private String familyPlans;
 
     // Second-Chance / Remarriage Profile Fields
     @Enumerated(EnumType.STRING)

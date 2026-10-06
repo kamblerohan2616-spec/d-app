@@ -294,9 +294,13 @@ export const MatchmakerPage = () => {
                             {rec.candidateName}{rec.candidateAge ? `, ${rec.candidateAge}` : ''}
                           </h3>
 
-                          {rec.compatibilityScore && (
+                          {rec.compatibilityScore !== null && rec.compatibilityScore !== undefined ? (
                             <span style={{ fontSize: '12px', fontWeight: '700', padding: '3px 10px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-accent-gold-soft)', color: 'var(--color-accent-gold-text)' }}>
                               {rec.compatibilityScore}% Compatibility
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: '12px', fontWeight: '600', padding: '3px 10px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-bg-alt)', color: 'var(--color-text-tertiary)', border: '1px solid var(--color-border-subtle)' }}>
+                              Compatibility score unavailable
                             </span>
                           )}
                         </div>

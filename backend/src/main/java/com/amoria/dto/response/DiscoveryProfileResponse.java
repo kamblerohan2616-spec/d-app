@@ -19,7 +19,7 @@ public class DiscoveryProfileResponse {
     private String height;
     private List<String> languages = new ArrayList<>();
     private String relationshipIntention;
-    private int compatibilityScore;
+    private Integer compatibilityScore;
     private String compatibilityTier;
     private List<String> whyConnect = new ArrayList<>();
     private String intro;
@@ -119,11 +119,15 @@ public class DiscoveryProfileResponse {
     public String getRelationshipIntention() { return relationshipIntention; }
     public void setRelationshipIntention(String relationshipIntention) { this.relationshipIntention = relationshipIntention; }
 
-    public int getCompatibilityScore() { return compatibilityScore; }
-    public void setCompatibilityScore(int compatibilityScore) {
+    public Integer getCompatibilityScore() { return compatibilityScore; }
+    public void setCompatibilityScore(Integer compatibilityScore) {
         this.compatibilityScore = compatibilityScore;
-        this.compatibilityTier = compatibilityScore >= 85 ? "Exceptional Match" :
-                                 compatibilityScore >= 70 ? "Strong Affinity" : "Compatible Foundation";
+        if (compatibilityScore != null) {
+            this.compatibilityTier = compatibilityScore >= 85 ? "Exceptional Match" :
+                                     compatibilityScore >= 70 ? "Strong Affinity" : "Compatible Foundation";
+        } else {
+            this.compatibilityTier = "Compatibility Unavailable";
+        }
     }
 
     public String getCompatibilityTier() { return compatibilityTier; }

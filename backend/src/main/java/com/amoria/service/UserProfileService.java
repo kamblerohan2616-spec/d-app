@@ -115,6 +115,10 @@ public class UserProfileService {
 
         // Enforce Privacy & Visibility Center controls for non-owner viewers
         if (!isOwner) {
+            if (Boolean.TRUE.equals(user.getIsIncognito()) && !isMatched) {
+                throw new ResourceNotFoundException("Profile is currently private.");
+            }
+
             if (preference != null) {
                 if (preference.getProfileVisibility() == ProfileVisibility.HIDDEN) {
                     throw new ResourceNotFoundException("Profile is currently hidden.");
@@ -143,6 +147,7 @@ public class UserProfileService {
                     res.setCustodyArrangement(null);
                     res.setCoparentingStatus(null);
                     res.setBlendedFamilyReadiness(null);
+                    res.setFamilyAcceptance(null);
                 }
 
                 if (profile.getRemarriagePrivacy() == SectionPrivacy.PRIVATE ||
@@ -150,12 +155,14 @@ public class UserProfileService {
                     res.setMaritalStatus(null);
                     res.setRemarriageTimeline(null);
                     res.setPreviousRelationshipBoundaries(null);
+                    res.setNonNegotiables(null);
                 }
             }
 
-            // Data Privacy: Never expose private email and exact DOB to other users
+            // Data Privacy: Never expose private email, exact DOB, or private partner preferences to other users
             res.setEmail(null);
             res.setDateOfBirth(null);
+            res.setPreferences(null);
         }
 
         // Photo Shield filtering: if viewer is NOT the owner and NOT an active mutual match, remove private photos

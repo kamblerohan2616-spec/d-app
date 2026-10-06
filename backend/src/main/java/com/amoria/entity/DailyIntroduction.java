@@ -30,8 +30,8 @@ public class DailyIntroduction {
     @Column(name = "recommendation_date", nullable = false)
     private LocalDate recommendationDate;
 
-    @Column(name = "compatibility_score", nullable = false)
-    private int compatibilityScore;
+    @Column(name = "compatibility_score")
+    private Integer compatibilityScore;
 
     @Column(name = "compatibility_label", length = 64)
     private String compatibilityLabel;
@@ -66,7 +66,7 @@ public class DailyIntroduction {
     public DailyIntroduction() {}
 
     public DailyIntroduction(Long userId, Long candidateUserId, LocalDate recommendationDate,
-                             int compatibilityScore, String compatibilityLabel, String whyConnect,
+                             Integer compatibilityScore, String compatibilityLabel, String whyConnect,
                              Integer distanceKm, int rankOrder) {
         this.userId = userId;
         this.candidateUserId = candidateUserId;
@@ -107,11 +107,11 @@ public class DailyIntroduction {
         this.recommendationDate = recommendationDate;
     }
 
-    public int getCompatibilityScore() {
+    public Integer getCompatibilityScore() {
         return compatibilityScore;
     }
 
-    public void setCompatibilityScore(int compatibilityScore) {
+    public void setCompatibilityScore(Integer compatibilityScore) {
         this.compatibilityScore = compatibilityScore;
     }
 

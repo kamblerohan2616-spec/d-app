@@ -136,6 +136,10 @@ public class DiscoveryService {
                 continue;
             }
 
+            if (Boolean.TRUE.equals(candidateUser.getIsIncognito())) {
+                continue;
+            }
+
             if (candidateUser.getStatus() != UserStatus.ACTIVE || !candidateUser.isVerified()) {
                 continue;
             }

@@ -139,4 +139,43 @@ class CompatibilityServiceTest {
         assertNull(result.getInterests(), "Interests should be null when not provided");
         assertNull(result.getProximity(), "Proximity should be null when not provided");
     }
+
+    @Test
+    @DisplayName("Should return null compatibility score when profiles have insufficient mutual data")
+    void testEmptyProfilesReturnNullScore() {
+        User u1 = new User();
+        u1.setId(50L);
+        UserProfile p1 = new UserProfile(u1);
+        p1.setRelationshipIntention(null);
+
+        User u2 = new User();
+        u2.setId(60L);
+        UserProfile p2 = new UserProfile(u2);
+        p2.setRelationshipIntention(null);
+
+        CompatibilityService.CompatibilityResult result = compatibilityService.calculateCompatibility(p1, p2);
+
+        assertNotNull(result);
+        
+        System.out.println("p1 familyPlans: " + p1.getFamilyPlans());
+        System.out.println("p1 futureChildren: " + p1.getFutureChildrenPreference());
+        System.out.println("p1 remarriageTimeline: " + p1.getRemarriageTimeline());
+        System.out.println("p1 coreValues: " + p1.getCoreValues());
+
+        System.out.println("DEBUG score: " + result.getScore() + ", intentions: " + result.getRelationshipIntentions() + ", values: " + result.getCoreValuesFamily() + ", life: " + result.getLifestyle() + ", int: " + result.getInterests() + ", prox: " + result.getProximity());
+        assertNull(result.getScore(), "Overall score must be null when there is insufficient mutual data");
+        assertNull(result.getRelationshipIntentions(), "Relationship intention must be null");
+        assertNull(result.getCoreValuesFamily(), "Core values must be null");
+        assertNull(result.getLifestyle(), "Lifestyle must be null");
+        assertNull(result.getInterests(), "Interests must be null");
+        assertNull(result.getProximity(), "Proximity must be null");
+    }
+
+    @Test
+    @DisplayName("Null profile inputs should return null score and never fabricate 50%")
+    void testNullProfileInputsReturnNullScore() {
+        CompatibilityService.CompatibilityResult result = compatibilityService.calculateCompatibility(null, null);
+        assertNotNull(result);
+        assertNull(result.getScore(), "Must return null score for null profiles");
+    }
 }

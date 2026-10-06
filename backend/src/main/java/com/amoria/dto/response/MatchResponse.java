@@ -9,7 +9,7 @@ public class MatchResponse {
     private int age;
     private String profession;
     private String photoUrl;
-    private int compatibilityScore;
+    private Integer compatibilityScore;
     private String compatibilityTier;
     private boolean verified;
     private String matchedAt;
@@ -37,8 +37,8 @@ public class MatchResponse {
     public String getPhotoUrl() { return photoUrl; }
     public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
 
-    public int getCompatibilityScore() { return compatibilityScore; }
-    public void setCompatibilityScore(int compatibilityScore) { this.compatibilityScore = compatibilityScore; }
+    public Integer getCompatibilityScore() { return compatibilityScore; }
+    public void setCompatibilityScore(Integer compatibilityScore) { this.compatibilityScore = compatibilityScore; }
 
     public String getCompatibilityTier() { return compatibilityTier; }
     public void setCompatibilityTier(String compatibilityTier) { this.compatibilityTier = compatibilityTier; }

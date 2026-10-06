@@ -7,6 +7,7 @@ import com.amoria.dto.response.MatchmakerRequestResponse;
 import com.amoria.entity.*;
 import com.amoria.entity.enums.MatchmakerRecommendationStatus;
 import com.amoria.entity.enums.MatchmakerRequestStatus;
+import com.amoria.entity.enums.UserStatus;
 import com.amoria.exception.BadRequestException;
 import com.amoria.exception.ForbiddenException;
 import com.amoria.exception.ResourceNotFoundException;
@@ -100,6 +101,23 @@ public class MatchmakerService {
     public MatchmakerRequestResponse assignMatchmaker(Long requestId, Long matchmakerId) {
         MatchmakerRequest req = requestRepository.findById(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Request not found"));
+
+        User matchmaker = userRepository.findById(matchmakerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Matchmaker account not found with id: " + matchmakerId));
+
+        if (matchmaker.getStatus() != UserStatus.ACTIVE || Boolean.TRUE.equals(matchmaker.isDeleted())) {
+            throw new BadRequestException("Target matchmaker account is not active.");
+        }
+
+        boolean isAuthorizedRole = matchmaker.getRoles().stream()
+                .anyMatch(r -> "ROLE_ADMIN".equalsIgnoreCase(r.getName()) ||
+                               "ROLE_SUPER_ADMIN".equalsIgnoreCase(r.getName()) ||
+                               "ROLE_MATCHMAKER".equalsIgnoreCase(r.getName()) ||
+                               "ROLE_STAFF".equalsIgnoreCase(r.getName()));
+        if (!isAuthorizedRole) {
+            throw new ForbiddenException("Target user does not possess matchmaker or staff privileges.");
+        }
+
         req.setMatchmakerId(matchmakerId);
         req.setStatus(MatchmakerRequestStatus.ASSIGNED);
         return mapToRequestResponse(requestRepository.save(req));
@@ -115,7 +133,7 @@ public class MatchmakerService {
         UserProfile userProfile = profileRepository.findByUserId(user.getId()).orElse(null);
         UserProfile candProfile = profileRepository.findByUserId(candidate.getId()).orElse(null);
 
-        int score = 75;
+        Integer score = null;
         if (userProfile != null && candProfile != null) {
             score = compatibilityService.calculateCompatibility(userProfile, candProfile).getScore();
         }

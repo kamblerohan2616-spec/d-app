@@ -7,7 +7,7 @@ public class DailyIntroductionResponse {
 
     private Long candidateUserId;
     private UserProfileResponse profile;
-    private int compatibilityScore;
+    private Integer compatibilityScore;
     private String compatibilityLabel;
     private List<String> whyConnect;
     private Integer distanceKm;
@@ -36,7 +36,7 @@ public class DailyIntroductionResponse {
     public DailyIntroductionResponse() {}
 
     public DailyIntroductionResponse(Long candidateUserId, UserProfileResponse profile,
-                                   int compatibilityScore, String compatibilityLabel,
+                                   Integer compatibilityScore, String compatibilityLabel,
                                    List<String> whyConnect, Integer distanceKm,
                                    LocalDate recommendationDate) {
         this.candidateUserId = candidateUserId;
@@ -64,11 +64,11 @@ public class DailyIntroductionResponse {
         this.profile = profile;
     }
 
-    public int getCompatibilityScore() {
+    public Integer getCompatibilityScore() {
         return compatibilityScore;
     }
 
-    public void setCompatibilityScore(int compatibilityScore) {
+    public void setCompatibilityScore(Integer compatibilityScore) {
         this.compatibilityScore = compatibilityScore;
     }
 

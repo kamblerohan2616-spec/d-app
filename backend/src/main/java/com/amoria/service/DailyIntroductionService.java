@@ -4,6 +4,7 @@ import com.amoria.dto.response.DailyIntroductionResponse;
 import com.amoria.dto.response.UserProfileResponse;
 import com.amoria.entity.*;
 import com.amoria.entity.enums.Gender;
+import com.amoria.entity.enums.ProfileVisibility;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.exception.ForbiddenException;
 import com.amoria.exception.ResourceNotFoundException;
@@ -44,7 +45,8 @@ public class DailyIntroductionService {
         this.userProfileService = userProfileService;
     }
 
-    public static String scoreLabel(int score) {
+    public static String scoreLabel(Integer score) {
+        if (score == null) return "Compatibility Unavailable";
         if (score >= 85) return "Exceptional Match";
         if (score >= 70) return "Strong Resonance";
         if (score >= 50) return "Promising Alignment";
@@ -77,7 +79,10 @@ public class DailyIntroductionService {
             Long candidateId = intro.getCandidateUserId();
             User candidate = userRepository.findById(candidateId).orElse(null);
             if (candidate == null || Boolean.TRUE.equals(candidate.isDeleted()) ||
-                    candidate.getStatus() == UserStatus.BANNED || candidate.getStatus() == UserStatus.SUSPENDED) {
+                    candidate.getStatus() == UserStatus.BANNED || candidate.getStatus() == UserStatus.SUSPENDED || Boolean.TRUE.equals(candidate.getIsIncognito())) {
+                continue;
+            }
+            if (candidate.getPreference() != null && candidate.getPreference().getProfileVisibility() == ProfileVisibility.HIDDEN) {
                 continue;
             }
             if (blockRepository.isBlocked(userId, candidateId) || blockRepository.isBlocked(candidateId, userId)) {
@@ -146,6 +151,15 @@ public class DailyIntroductionService {
                 continue;
             }
 
+            if (Boolean.TRUE.equals(candidateUser.getIsIncognito())) {
+                continue;
+            }
+
+            UserPreference candPref = candidateUser.getPreference();
+            if (candPref != null && candPref.getProfileVisibility() == ProfileVisibility.HIDDEN) {
+                continue;
+            }
+
             if (targetGender != null && targetGender != Gender.OTHER && candidateProfile.getGender() != targetGender) {
                 continue;
             }
@@ -163,7 +177,7 @@ public class DailyIntroductionService {
         }
 
         // Sort deterministically by compatibility score descending
-        scoredList.sort(Comparator.comparingInt((ScoredCandidate sc) -> sc.result.getScore()).reversed());
+        scoredList.sort(Comparator.comparing((ScoredCandidate sc) -> sc.result.getScore(), Comparator.nullsLast(Comparator.reverseOrder())));
 
         // Pick top 5 candidates for daily curation
         int limit = Math.min(5, scoredList.size());

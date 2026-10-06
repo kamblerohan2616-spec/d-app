@@ -61,6 +61,10 @@ public class CompatibilityController {
             throw new ResourceNotFoundException("Profile not available.");
         }
 
+        
+        if (theirProfile.getUser() != null && Boolean.TRUE.equals(theirProfile.getUser().getIsIncognito()) && !userDetails.getId().equals(targetUserId)) {
+            throw new ResourceNotFoundException("Profile not available.");
+        }
         CompatibilityService.CompatibilityResult result =
                 compatibilityService.calculateCompatibility(myProfile, theirProfile);
 
@@ -79,7 +83,8 @@ public class CompatibilityController {
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 
-    private String scoreLabel(int score) {
+    private String scoreLabel(Integer score) {
+        if (score == null) return "Compatibility Unavailable";
         if (score >= 85) return "Exceptional Match";
         if (score >= 70) return "Strong Compatibility";
         if (score >= 55) return "Good Potential";

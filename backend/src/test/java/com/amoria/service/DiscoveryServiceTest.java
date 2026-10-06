@@ -210,4 +210,16 @@ public class DiscoveryServiceTest {
         List<DiscoveryProfileResponse> candidates = discoveryService.getDiscoveryCandidates(1L, null, null, null, null);
         assertTrue(candidates.isEmpty(), "Blocked users must not appear in discovery");
     }
+
+    @Test
+    @DisplayName("Incognito candidate must be excluded from discovery")
+    void testIncognitoCandidateExcluded() {
+        UserProfile incognitoProfile = createCandidateProfile(30L, "incog@amoria.test", Gender.FEMALE, 27, true, UserStatus.ACTIVE, 37.7749, -122.4194);
+        incognitoProfile.getUser().setIsIncognito(true);
+
+        when(profileRepository.findAll()).thenReturn(List.of(incognitoProfile));
+
+        List<DiscoveryProfileResponse> candidates = discoveryService.getDiscoveryCandidates(1L, null, null, null, null);
+        assertTrue(candidates.isEmpty(), "Incognito members must never appear in discovery feeds");
+    }
 }
