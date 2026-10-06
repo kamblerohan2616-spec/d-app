@@ -493,7 +493,7 @@ export const DiscoverPage = () => {
                 size="md"
               />
               <div style={{ pointerEvents: 'auto' }}>
-                <VerificationBadge size="md" showText={false} />
+                <VerificationBadge status={currentCandidate?.verificationStatus || (currentCandidate?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="md" showText={false} />
               </div>
             </div>
           </div>
@@ -515,7 +515,7 @@ export const DiscoverPage = () => {
                 >
                   {candidateName}{currentCandidate.age ? `, ${currentCandidate.age}` : ''}
                 </h2>
-                <VerificationBadge size="sm" showText={true} />
+                <VerificationBadge status={currentCandidate?.verificationStatus || (currentCandidate?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={true} />
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px', color: 'var(--color-text-secondary)', fontSize: '13px' }}>

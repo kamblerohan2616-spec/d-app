@@ -214,7 +214,7 @@ export const ProfilePage = () => {
               Manage your verified credentials, curated gallery, and personal story.
             </p>
           </div>
-          <VerificationBadge size="md" />
+          <VerificationBadge status={user?.verificationStatus || (user?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="md" />
         </div>
       </div>
 

@@ -42,6 +42,21 @@ public class DailyIntroduction {
     @Column(name = "distance_km")
     private Integer distanceKm;
 
+    @Column(name = "relationship_intentions")
+    private Integer relationshipIntentions;
+
+    @Column(name = "core_values_family")
+    private Integer coreValuesFamily;
+
+    @Column(name = "lifestyle_pillar")
+    private Integer lifestylePillar;
+
+    @Column(name = "interests_score")
+    private Integer interestsScore;
+
+    @Column(name = "proximity_score")
+    private Integer proximityScore;
+
     @Column(name = "rank_order", nullable = false)
     private int rankOrder;
 
@@ -131,6 +146,21 @@ public class DailyIntroduction {
     public void setRankOrder(int rankOrder) {
         this.rankOrder = rankOrder;
     }
+
+    public Integer getRelationshipIntentions() { return relationshipIntentions; }
+    public void setRelationshipIntentions(Integer score) { this.relationshipIntentions = score; }
+
+    public Integer getCoreValuesFamily() { return coreValuesFamily; }
+    public void setCoreValuesFamily(Integer score) { this.coreValuesFamily = score; }
+
+    public Integer getLifestylePillar() { return lifestylePillar; }
+    public void setLifestylePillar(Integer score) { this.lifestylePillar = score; }
+
+    public Integer getInterestsScore() { return interestsScore; }
+    public void setInterestsScore(Integer score) { this.interestsScore = score; }
+
+    public Integer getProximityScore() { return proximityScore; }
+    public void setProximityScore(Integer score) { this.proximityScore = score; }
 
     public LocalDateTime getCreatedAt() {
         return createdAt;

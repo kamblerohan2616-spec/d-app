@@ -4,6 +4,9 @@ import com.amoria.dto.response.ApiResponse;
 import com.amoria.entity.UserProfile;
 import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.repository.UserProfileRepository;
+import com.amoria.repository.BlockRepository;
+import com.amoria.entity.enums.UserStatus;
+import com.amoria.exception.ForbiddenException;
 import com.amoria.security.CustomUserDetails;
 import com.amoria.service.CompatibilityService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,11 +28,14 @@ public class CompatibilityController {
 
     private final CompatibilityService compatibilityService;
     private final UserProfileRepository profileRepository;
+    private final BlockRepository blockRepository;
 
     public CompatibilityController(CompatibilityService compatibilityService,
-                                   UserProfileRepository profileRepository) {
+                                   UserProfileRepository profileRepository,
+                                   BlockRepository blockRepository) {
         this.compatibilityService = compatibilityService;
         this.profileRepository = profileRepository;
+        this.blockRepository = blockRepository;
     }
 
     @GetMapping("/{targetUserId}")
@@ -41,8 +47,19 @@ public class CompatibilityController {
         UserProfile myProfile = profileRepository.findByUserId(userDetails.getId())
                 .orElse(null);
 
+        if (blockRepository.isBlocked(userDetails.getId(), targetUserId) ||
+            blockRepository.isBlocked(targetUserId, userDetails.getId())) {
+            throw new ForbiddenException("Cannot evaluate compatibility with this member.");
+        }
+
         UserProfile theirProfile = profileRepository.findByUserId(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("Profile not found for user " + targetUserId));
+
+        if (theirProfile.getUser() == null ||
+            Boolean.TRUE.equals(theirProfile.getUser().isDeleted()) ||
+            theirProfile.getUser().getStatus() != UserStatus.ACTIVE) {
+            throw new ResourceNotFoundException("Profile not available.");
+        }
 
         CompatibilityService.CompatibilityResult result =
                 compatibilityService.calculateCompatibility(myProfile, theirProfile);

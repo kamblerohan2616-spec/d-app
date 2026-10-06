@@ -211,7 +211,7 @@
   },
   verification: {
     title: 'Trust & Identity Verification',
-    subtitle: 'Amoria requires identity verification to ensure a safe, authentic, scam-free dating community.',
+    subtitle: 'Amoria provides trust-focused member verification. Submit your identity details for confidential manual review by our safety team.',
     step1: '1. Identity Submission',
     step2: '2. Document Review',
     step3: '3. Trust Safety Check',

@@ -249,7 +249,7 @@ export const ProfileCard = ({
           />
 
           <div style={{ pointerEvents: 'auto' }}>
-            <VerificationBadge size="md" showText={false} />
+            <VerificationBadge status={profile?.verificationStatus || (profile?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="md" showText={false} />
           </div>
         </div>
       </div>
@@ -262,7 +262,7 @@ export const ProfileCard = ({
             <h2 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '24px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
               {candidateName}{profile.age ? ', ' + profile.age : ''}
             </h2>
-            <VerificationBadge size="sm" showText={true} />
+            <VerificationBadge status={profile?.verificationStatus || (profile?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={true} />
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px', color: 'var(--color-text-secondary)', fontSize: '13px' }}>
@@ -486,7 +486,7 @@ export const MatchCard = ({
           <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
             {displayName}{partner.age ? ', ' + partner.age : ''}
           </h4>
-          <VerificationBadge size="sm" showText={false} />
+          <VerificationBadge status={partner?.verificationStatus || (partner?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={false} />
         </div>
         <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
           {partner.profession || partner.occupation || 'Intentional Member'}

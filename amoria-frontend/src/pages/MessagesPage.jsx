@@ -119,7 +119,7 @@ export const MessagesPage = () => {
                       <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
                         {displayName}{partner.age ? ', ' + partner.age : ''}
                       </h4>
-                      <VerificationBadge size="sm" showText={false} />
+                      <VerificationBadge status={otherUser?.verificationStatus || (otherUser?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={false} />
                     </div>
                   </div>
 

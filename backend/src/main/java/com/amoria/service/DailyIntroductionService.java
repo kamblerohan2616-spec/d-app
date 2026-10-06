@@ -90,7 +90,7 @@ public class DailyIntroductionService {
                         ? Arrays.asList(intro.getWhyConnect().split("\\|\\|"))
                         : Collections.emptyList();
 
-                responses.add(new DailyIntroductionResponse(
+                DailyIntroductionResponse resp = new DailyIntroductionResponse(
                         candidateId,
                         profile,
                         intro.getCompatibilityScore(),
@@ -98,7 +98,13 @@ public class DailyIntroductionService {
                         whyConnectList,
                         intro.getDistanceKm(),
                         intro.getRecommendationDate()
-                ));
+                );
+                resp.setRelationshipIntentions(intro.getRelationshipIntentions());
+                resp.setCoreValuesFamily(intro.getCoreValuesFamily());
+                resp.setLifestylePillar(intro.getLifestylePillar());
+                resp.setInterestsScore(intro.getInterestsScore());
+                resp.setProximityScore(intro.getProximityScore());
+                responses.add(resp);
             } catch (Exception ignored) {}
         }
         return responses;
@@ -179,6 +185,11 @@ public class DailyIntroductionService {
                     sc.result.getDistanceKm(),
                     i + 1
             );
+            entity.setRelationshipIntentions(sc.result.getRelationshipIntentions());
+            entity.setCoreValuesFamily(sc.result.getCoreValuesFamily());
+            entity.setLifestylePillar(sc.result.getLifestyle());
+            entity.setInterestsScore(sc.result.getInterests());
+            entity.setProximityScore(sc.result.getProximity());
             dailyIntroductionRepository.save(entity);
 
             try {

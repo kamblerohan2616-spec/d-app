@@ -9,6 +9,7 @@ import {
   XCircle,
   Clock,
   Lock,
+  AlertCircle,
 } from 'lucide-react';
 
 export const Badge = ({
@@ -86,21 +87,56 @@ export const Badge = ({
 };
 
 export const VerificationBadge = ({
-  status = 'APPROVED',
+  status = 'NOT_SUBMITTED',
   label,
   size = 'md',
   showText = true,
   className = '',
 }) => {
+  const normStatus = (status || '').toString().toUpperCase();
+  const isApproved = normStatus === 'APPROVED' || normStatus === 'VERIFIED';
+  const isPending = normStatus === 'PENDING' || normStatus === 'UNDER_REVIEW';
+  const isRejected = normStatus === 'REJECTED';
+
+  // If unverified/not submitted and showText is false (e.g. icon-only badge on card/avatar), do not display anything
+  if (!isApproved && !isPending && !isRejected && !showText) {
+    return null;
+  }
+
   const iconSize = size === 'sm' ? 12 : 14;
 
-  const isApproved = status === 'APPROVED' || status === 'VERIFIED';
-  const isPending = status === 'PENDING' || status === 'UNDER_REVIEW';
+  const displayLabel = label || (
+    isApproved ? 'Verified Member' :
+    isPending ? 'Under Review' :
+    isRejected ? 'Verification Required' :
+    'Not Verified'
+  );
 
-  const displayLabel = label || (isApproved ? 'Verified Member' : isPending ? 'Under Review' : 'Identity Verification');
-  const bg = isApproved ? 'var(--color-accent-gold-soft)' : 'var(--color-surface-subtle)';
-  const color = isApproved ? 'var(--color-accent-gold-text)' : 'var(--color-text-secondary)';
-  const border = isApproved ? 'var(--color-accent-gold-border)' : 'var(--color-border)';
+  const bg = isApproved
+    ? 'var(--color-accent-gold-soft)'
+    : isPending
+    ? 'var(--color-warning-soft)'
+    : isRejected
+    ? 'rgba(224, 49, 49, 0.08)'
+    : 'var(--color-surface-subtle)';
+
+  const color = isApproved
+    ? 'var(--color-accent-gold-text)'
+    : isPending
+    ? 'var(--color-warning)'
+    : isRejected
+    ? 'var(--color-danger, #E03131)'
+    : 'var(--color-text-tertiary)';
+
+  const border = isApproved
+    ? 'var(--color-accent-gold-border)'
+    : isPending
+    ? 'var(--color-warning-border)'
+    : isRejected
+    ? 'rgba(224, 49, 49, 0.25)'
+    : 'var(--color-border)';
+
+  const IconComponent = isApproved ? ShieldCheck : isPending ? Clock : AlertCircle;
 
   return (
     <span
@@ -119,17 +155,25 @@ export const VerificationBadge = ({
         boxShadow: isApproved ? '0 1px 3px rgba(197, 160, 89, 0.12)' : 'none',
         userSelect: 'none',
       }}
-      title="Identity details reviewed and verified by Amoria staff"
+      title={
+        isApproved
+          ? 'Identity details reviewed and verified by Amoria staff'
+          : isPending
+          ? 'Identity details currently under review by safety team'
+          : isRejected
+          ? 'Identity verification requires resubmission'
+          : 'Identity not verified'
+      }
       className={className}
     >
-      <ShieldCheck size={iconSize} color={isApproved ? 'var(--color-accent-gold)' : 'var(--color-text-tertiary)'} strokeWidth={2.4} />
+      <IconComponent size={iconSize} color={color} strokeWidth={2.4} />
       {showText && <span>{displayLabel}</span>}
     </span>
   );
 };
 
 export const CompatibilityBadge = ({
-  score = 92,
+  score = null,
   tier,
   size = 'md',
   interactive = false,
@@ -154,12 +198,12 @@ export const CompatibilityBadge = ({
     pillars = breakdown;
   } else if (breakdown && typeof breakdown === 'object') {
     pillars = [
-      { label: 'Relationship Intentions', weight: '30%', score: breakdown.relationshipIntentions },
-      { label: 'Core Values & Family', weight: '25%', score: breakdown.coreValuesFamily },
-      { label: 'Lifestyle Rhythms', weight: '20%', score: breakdown.lifestyle },
-      { label: 'Passions & Interests', weight: '15%', score: breakdown.interests },
-      { label: 'Local Proximity', weight: '10%', score: breakdown.proximity },
-    ].filter(p => p.score !== undefined && p.score !== null);
+      { label: 'Relationship Intentions', weight: '30%', score: breakdown.relationshipIntentions ?? null },
+      { label: 'Core Values & Family', weight: '25%', score: breakdown.coreValuesFamily ?? null },
+      { label: 'Lifestyle Rhythms', weight: '20%', score: breakdown.lifestyle ?? breakdown.lifestylePillar ?? null },
+      { label: 'Passions & Interests', weight: '15%', score: breakdown.interests ?? breakdown.interestsScore ?? null },
+      { label: 'Local Proximity', weight: '10%', score: breakdown.proximity ?? breakdown.proximityScore ?? null },
+    ];
   }
 
   return (
@@ -184,7 +228,7 @@ export const CompatibilityBadge = ({
         }}
       >
         <Sparkles size={size === 'sm' ? 13 : 15} color="var(--color-success)" />
-        <span>{score}% Match</span>
+        <span>{score !== null && score !== undefined ? `${score}% Match` : 'Comprehensive Match'}</span>
         {currentTier && (
           <span style={{ opacity: 0.85, fontWeight: '500', marginLeft: '2px' }}>
             • {currentTier}
@@ -230,7 +274,7 @@ export const CompatibilityBadge = ({
                       {p.label} <span style={{ opacity: 0.6, fontSize: '10px' }}>({p.weight})</span>
                     </span>
                     <span style={{ fontWeight: '700', color: 'var(--color-text-primary)' }}>
-                      {p.score !== undefined ? `${p.score}%` : 'Not enough data'}
+                      {p.score !== undefined && p.score !== null ? `${p.score}%` : 'Not enough data'}
                     </span>
                   </div>
                   <div style={{ width: '100%', height: '6px', backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>

@@ -103,7 +103,7 @@ export const MatchesPage = () => {
                       <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
                         {displayName}{partner.age ? ', ' + partner.age : ''}
                       </h3>
-                      <VerificationBadge size="sm" showText={false} />
+                      <VerificationBadge status={otherUser?.verificationStatus || (otherUser?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={false} />
                     </div>
                     <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                       {partner.profession || partner.occupation || 'Intentional Member'}

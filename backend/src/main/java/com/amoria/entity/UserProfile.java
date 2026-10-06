@@ -214,12 +214,11 @@ public class UserProfile {
     public Integer getProfileCompletionPercentage() { return profileCompletionScore != null ? profileCompletionScore : 20; }
     public void setProfileCompletionPercentage(Integer score) { this.profileCompletionScore = score; }
 
-    public String getCoreValues() { return coreValues != null ? coreValues : "Integrity, Empathy, Family, Lifelong Growth"; }
+    public String getCoreValues() { return coreValues; }
     public void setCoreValues(String coreValues) { this.coreValues = coreValues; }
 
     public String getLifestyle() {
-        if (lifestyle != null) return lifestyle;
-        return "Smoking: " + lifestyleSmoking + ", Drinking: " + lifestyleDrinking + ", Exercise: " + lifestyleExercise;
+        return lifestyle;
     }
     public void setLifestyle(String lifestyle) { this.lifestyle = lifestyle; }
 
@@ -237,15 +236,21 @@ public class UserProfile {
     }
     public void setPrimaryPhotoUrl(String primaryPhotoUrl) { this.primaryPhotoUrl = primaryPhotoUrl; }
 
+    @Transient
+    private String csvInterests;
+
     public void setInterests(String csv) {
-        // convenient setter for csv interests
+        this.csvInterests = csv;
     }
 
     public String getInterests() {
+        if (csvInterests != null) {
+            return csvInterests;
+        }
         if (interests != null && !interests.isEmpty()) {
             return interests.stream().map(Interest::getName).collect(java.util.stream.Collectors.joining(", "));
         }
-        return "Classical Music, Architecture, Philosophy, Sailing";
+        return null;
     }
 
     public Set<Interest> getInterestsSet() {

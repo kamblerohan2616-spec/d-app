@@ -502,7 +502,7 @@ export const LandingPage = () => {
             <ShieldCheck size={26} color="var(--color-accent-gold)" style={{ marginBottom: '12px' }} />
             <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px' }}>Authenticity & Trust Verification</h4>
             <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
-              Every profile undergoes government ID verification and liveness checks by our Trust & Safety desk before entering matching circulation.
+              {t('landing.trustVerificationDesc', 'Profiles are eligible for identity verification reviewed confidentially by our Trust & Safety team before earning the verified badge.')}
             </p>
           </div>
 

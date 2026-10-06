@@ -149,7 +149,7 @@ export const FavoritesPage = () => {
                       >
                         {displayName}{profile.age ? ', ' + profile.age : ''}
                       </h3>
-                      <VerificationBadge size="sm" showText={false} />
+                      <VerificationBadge status={profile?.verificationStatus || (profile?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={false} />
                     </div>
                     <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                       {profile.profession || profile.occupation || 'Intentional Member'}

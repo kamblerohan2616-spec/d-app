@@ -83,7 +83,7 @@ export const AdminVerificationsPage = () => {
       <div>
         <h1 style={{ fontSize: '24px', fontWeight: '800' }}>Verification Review Queue</h1>
         <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Evaluate submitted government credentials and grant verified member badges.
+          Evaluate submitted identity details and grant verified member badges.
         </p>
       </div>
 

@@ -167,7 +167,7 @@ export const VisitorsPage = () => {
                     >
                       {displayName}{profile.age ? ', ' + profile.age : ''}
                     </h3>
-                    <VerificationBadge size="sm" showText={false} />
+                    <VerificationBadge status={profile?.verificationStatus || (profile?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={false} />
                     {item.visitCount > 1 && (
                       <span
                         style={{

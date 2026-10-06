@@ -409,7 +409,7 @@ export const UserProfilePage = () => {
           >
             <CompatibilityBadge score={score} size="md" />
             <div style={{ pointerEvents: 'auto' }}>
-              <VerificationBadge size="md" showText={false} />
+              <VerificationBadge status={profile?.verificationStatus || (profile?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="md" showText={false} />
             </div>
           </div>
         </div>
@@ -422,7 +422,7 @@ export const UserProfilePage = () => {
               <h1 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '26px', fontWeight: '800', color: 'var(--color-text-primary)' }}>
                 {displayName}{profile.age ? ', ' + profile.age : ''}
               </h1>
-              <VerificationBadge size="md" showText={true} />
+              <VerificationBadge status={profile?.verificationStatus || (profile?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="md" showText={true} />
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px', color: 'var(--color-text-secondary)', fontSize: '13.5px' }}>

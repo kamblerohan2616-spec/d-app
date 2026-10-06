@@ -9,10 +9,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class CompatibilityServiceTest {
 
@@ -83,5 +82,61 @@ class CompatibilityServiceTest {
 
         assertNotNull(result);
         assertTrue(result.getScore() < 60, "Score should be significantly lower for casual vs marriage across continents");
+    }
+
+    @Test
+    @DisplayName("Fallback constructor should return null for 5 pillars and never fabricate values")
+    void testFallbackConstructorReturnsNullPillars() {
+        CompatibilityService.CompatibilityResult res1 = new CompatibilityService.CompatibilityResult(80, List.of("Reason"));
+        assertEquals(80, res1.getScore());
+        assertNull(res1.getRelationshipIntentions());
+        assertNull(res1.getCoreValuesFamily());
+        assertNull(res1.getLifestyle());
+        assertNull(res1.getInterests());
+        assertNull(res1.getProximity());
+
+        CompatibilityService.CompatibilityResult res2 = new CompatibilityService.CompatibilityResult(85, List.of("Reason"), 25);
+        assertEquals(85, res2.getScore());
+        assertEquals(25, res2.getDistanceKm());
+        assertNull(res2.getRelationshipIntentions());
+        assertNull(res2.getCoreValuesFamily());
+        assertNull(res2.getLifestyle());
+        assertNull(res2.getInterests());
+        assertNull(res2.getProximity());
+    }
+
+    @Test
+    @DisplayName("Calculates real 5-pillar breakdown and returns null when data is unavailable")
+    void testRealPillarBreakdownAndMissingDataNull() {
+        User u1 = new User();
+        u1.setId(10L);
+        UserProfile p1 = new UserProfile(u1);
+        p1.setRelationshipIntention(RelationshipIntention.MARRIAGE);
+        p1.setFamilyPlans(null);
+        p1.setCoreValues(null);
+        p1.setLifestyle(null);
+        p1.setInterests(null);
+        p1.setCity(null);
+        p1.setState(null);
+
+        User u2 = new User();
+        u2.setId(20L);
+        UserProfile p2 = new UserProfile(u2);
+        p2.setRelationshipIntention(RelationshipIntention.MARRIAGE);
+        p2.setFamilyPlans(null);
+        p2.setCoreValues(null);
+        p2.setLifestyle(null);
+        p2.setInterests(null);
+        p2.setCity(null);
+        p2.setState(null);
+
+        CompatibilityService.CompatibilityResult result = compatibilityService.calculateCompatibility(p1, p2);
+
+        assertNotNull(result);
+        assertEquals(100, result.getRelationshipIntentions(), "Identical MARRIAGE intentions should be 100%");
+        assertNull(result.getCoreValuesFamily(), "Core values should be null when not provided");
+        assertNull(result.getLifestyle(), "Lifestyle should be null when not provided");
+        assertNull(result.getInterests(), "Interests should be null when not provided");
+        assertNull(result.getProximity(), "Proximity should be null when not provided");
     }
 }

@@ -371,7 +371,6 @@ export const ChatPage = () => {
         maxWidth: '860px',
         width: '100%',
         margin: '0 auto',
-        height: 'calc(100vh - var(--header-height))',
         height: 'calc(100dvh - var(--header-height))',
         display: 'flex',
         flexDirection: 'column',
@@ -442,7 +441,7 @@ export const ChatPage = () => {
                 <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
                   {partnerName}
                 </h3>
-                <VerificationBadge size="sm" showText={false} />
+                <VerificationBadge status={partner?.verificationStatus || (partner?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={false} />
               </div>
               <span style={{ fontSize: '11.5px', color: wsStatus === 'connected' ? 'var(--color-success)' : 'var(--color-text-tertiary)' }}>
                 {wsStatus === 'connected' ? t('chat.online', 'Online Now') : 'Encrypted Connection'}

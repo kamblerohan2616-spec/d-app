@@ -13,23 +13,23 @@ public class CompatibilityService {
         private final int score;
         private final List<String> whyConnect;
         private final Integer distanceKm;
-        private final int relationshipIntentions;
-        private final int coreValuesFamily;
-        private final int lifestyle;
-        private final int interests;
-        private final int proximity;
+        private final Integer relationshipIntentions;
+        private final Integer coreValuesFamily;
+        private final Integer lifestyle;
+        private final Integer interests;
+        private final Integer proximity;
 
         public CompatibilityResult(int score, List<String> whyConnect) {
-            this(score, whyConnect, null, score, score, score, score, score);
+            this(score, whyConnect, null, null, null, null, null, null);
         }
 
         public CompatibilityResult(int score, List<String> whyConnect, Integer distanceKm) {
-            this(score, whyConnect, distanceKm, score, score, score, score, score);
+            this(score, whyConnect, distanceKm, null, null, null, null, null);
         }
 
         public CompatibilityResult(int score, List<String> whyConnect, Integer distanceKm,
-                                   int relationshipIntentions, int coreValuesFamily,
-                                   int lifestyle, int interests, int proximity) {
+                                   Integer relationshipIntentions, Integer coreValuesFamily,
+                                   Integer lifestyle, Integer interests, Integer proximity) {
             this.score = score;
             this.whyConnect = whyConnect != null ? whyConnect : Collections.emptyList();
             this.distanceKm = distanceKm;
@@ -52,23 +52,23 @@ public class CompatibilityService {
             return distanceKm;
         }
 
-        public int getRelationshipIntentions() {
+        public Integer getRelationshipIntentions() {
             return relationshipIntentions;
         }
 
-        public int getCoreValuesFamily() {
+        public Integer getCoreValuesFamily() {
             return coreValuesFamily;
         }
 
-        public int getLifestyle() {
+        public Integer getLifestyle() {
             return lifestyle;
         }
 
-        public int getInterests() {
+        public Integer getInterests() {
             return interests;
         }
 
-        public int getProximity() {
+        public Integer getProximity() {
             return proximity;
         }
     }
@@ -92,7 +92,7 @@ public class CompatibilityService {
 
     public CompatibilityResult calculateCompatibility(UserProfile userA, UserProfile userB) {
         if (userA == null || userB == null) {
-            return new CompatibilityResult(50, Collections.singletonList("New intentional connection"), null, 50, 50, 50, 50, 50);
+            return new CompatibilityResult(50, Collections.singletonList("New intentional connection"), null, null, null, null, null, null);
         }
 
         double score = 0.0;
@@ -145,11 +145,29 @@ public class CompatibilityService {
 
         int finalScore = (int) Math.round(Math.min(100.0, Math.max(20.0, score)));
 
-        int pIntention = (int) Math.round(Math.min(100.0, Math.max(0.0, (intentionScore / 30.0) * 100.0)));
-        int pValues = (int) Math.round(Math.min(100.0, Math.max(0.0, (valuesScore / 25.0) * 100.0)));
-        int pLifestyle = (int) Math.round(Math.min(100.0, Math.max(0.0, (lifestyleScore / 20.0) * 100.0)));
-        int pInterests = (int) Math.round(Math.min(100.0, Math.max(0.0, (interestsScore / 15.0) * 100.0)));
-        int pProximity = (int) Math.round(Math.min(100.0, Math.max(0.0, (locationScore / 10.0) * 100.0)));
+        Integer pIntention = (userA.getRelationshipIntention() == null && userB.getRelationshipIntention() == null)
+                ? null
+                : (int) Math.round(Math.min(100.0, Math.max(0.0, (intentionScore / 30.0) * 100.0)));
+
+        Integer pValues = (userA.getFamilyPlans() == null && userB.getFamilyPlans() == null &&
+                           parseCsv(userA.getCoreValues()).isEmpty() && parseCsv(userB.getCoreValues()).isEmpty())
+                ? null
+                : (int) Math.round(Math.min(100.0, Math.max(0.0, (valuesScore / 25.0) * 100.0)));
+
+        Integer pLifestyle = (userA.getLifestyle() == null && userB.getLifestyle() == null)
+                ? null
+                : (int) Math.round(Math.min(100.0, Math.max(0.0, (lifestyleScore / 20.0) * 100.0)));
+
+        Integer pInterests = (parseCsv(userA.getInterests()).isEmpty() && parseCsv(userB.getInterests()).isEmpty())
+                ? null
+                : (int) Math.round(Math.min(100.0, Math.max(0.0, (interestsScore / 15.0) * 100.0)));
+
+        Integer pProximity = (!isValidCoordinate(userA.getLatitude(), userA.getLongitude()) &&
+                              !isValidCoordinate(userB.getLatitude(), userB.getLongitude()) &&
+                              userA.getCity() == null && userB.getCity() == null &&
+                              userA.getState() == null && userB.getState() == null)
+                ? null
+                : (int) Math.round(Math.min(100.0, Math.max(0.0, (locationScore / 10.0) * 100.0)));
 
         if (reasons.isEmpty()) {
             reasons.add("Shared commitment to mindful dating and intentional partnership");

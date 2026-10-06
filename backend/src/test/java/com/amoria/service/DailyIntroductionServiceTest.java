@@ -80,6 +80,11 @@ public class DailyIntroductionServiceTest {
     void getDailyIntroductions_Existing_ReturnsPersistent() {
         LocalDate today = LocalDate.now();
         DailyIntroduction existing = new DailyIntroduction(1L, 2L, today, 88, "High Affinity", "Shared Values||Similar Lifestyle", 12, 1);
+        existing.setRelationshipIntentions(90);
+        existing.setCoreValuesFamily(85);
+        existing.setLifestylePillar(80);
+        existing.setInterestsScore(75);
+        existing.setProximityScore(70);
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(currentUser));
         when(dailyIntroductionRepository.findByUserIdAndRecommendationDateOrderByRankOrderAsc(1L, today))
@@ -100,6 +105,11 @@ public class DailyIntroductionServiceTest {
         assertEquals(88, result.get(0).getCompatibilityScore());
         assertEquals("High Affinity", result.get(0).getCompatibilityLabel());
         assertEquals(2, result.get(0).getWhyConnect().size());
+        assertEquals(90, result.get(0).getRelationshipIntentions());
+        assertEquals(85, result.get(0).getCoreValuesFamily());
+        assertEquals(80, result.get(0).getLifestylePillar());
+        assertEquals(75, result.get(0).getInterestsScore());
+        assertEquals(70, result.get(0).getProximityScore());
         // Verify no new entities were saved since today already exists
         verify(dailyIntroductionRepository, never()).save(any(DailyIntroduction.class));
     }
@@ -156,5 +166,35 @@ public class DailyIntroductionServiceTest {
 
         assertTrue(result.isEmpty());
         verify(dailyIntroductionRepository, never()).save(any(DailyIntroduction.class));
+    }
+
+    @Test
+    @DisplayName("Backward compatibility: older persistent records with null pillars return null gracefully")
+    void getDailyIntroductions_OlderRecordWithNullPillars_ReturnsNullGracefully() {
+        LocalDate today = LocalDate.now();
+        DailyIntroduction olderRecord = new DailyIntroduction(1L, 2L, today, 82, "Promising Alignment", "Common Interests", 5, 1);
+        // Pillars are null as in older records
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(currentUser));
+        when(dailyIntroductionRepository.findByUserIdAndRecommendationDateOrderByRankOrderAsc(1L, today))
+                .thenReturn(List.of(olderRecord));
+        when(userRepository.findById(2L)).thenReturn(Optional.of(candidateUser));
+        when(blockRepository.isBlocked(1L, 2L)).thenReturn(false);
+        when(blockRepository.isBlocked(2L, 1L)).thenReturn(false);
+
+        UserProfileResponse upr = new UserProfileResponse();
+        upr.setFirstName("Priya");
+        when(userProfileService.getProfile(1L, 2L)).thenReturn(upr);
+
+        List<DailyIntroductionResponse> result = dailyIntroductionService.getDailyIntroductions(1L);
+
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(82, result.get(0).getCompatibilityScore());
+        assertNull(result.get(0).getRelationshipIntentions());
+        assertNull(result.get(0).getCoreValuesFamily());
+        assertNull(result.get(0).getLifestylePillar());
+        assertNull(result.get(0).getInterestsScore());
+        assertNull(result.get(0).getProximityScore());
     }
 }

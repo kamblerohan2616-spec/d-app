@@ -264,3 +264,25 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_audit_time (created_at)
 ) ENGINE=InnoDB;
+
+-- 16. Daily Introductions (Curated Top-5 with 5-Pillar Breakdown)
+CREATE TABLE IF NOT EXISTS daily_introductions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    candidate_user_id BIGINT NOT NULL,
+    recommendation_date DATE NOT NULL,
+    compatibility_score INT NOT NULL,
+    compatibility_label VARCHAR(64),
+    why_connect VARCHAR(1000),
+    distance_km INT,
+    rank_order INT NOT NULL,
+    relationship_intentions INT NULL,
+    core_values_family INT NULL,
+    lifestyle_pillar INT NULL,
+    interests_score INT NULL,
+    proximity_score INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_user_candidate_date UNIQUE (user_id, candidate_user_id, recommendation_date),
+    INDEX idx_daily_user_date (user_id, recommendation_date),
+    INDEX idx_daily_candidate (candidate_user_id)
+) ENGINE=InnoDB;

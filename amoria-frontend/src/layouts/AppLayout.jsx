@@ -472,7 +472,7 @@ export const AppLayout = () => {
                         <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '14px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
                           {user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email}
                         </span>
-                        <VerificationBadge size="sm" showText={false} />
+                        <VerificationBadge status={user?.verificationStatus || (user?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={false} />
                       </div>
                       <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', wordBreak: 'break-all' }}>
                         {user?.email}
