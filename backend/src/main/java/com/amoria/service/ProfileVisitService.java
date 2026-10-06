@@ -9,6 +9,7 @@ import com.amoria.exception.ForbiddenException;
 import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.repository.BlockRepository;
 import com.amoria.repository.ProfileVisitRepository;
+import com.amoria.repository.UserPreferenceRepository;
 import com.amoria.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -28,15 +29,18 @@ public class ProfileVisitService {
     private final UserRepository userRepository;
     private final BlockRepository blockRepository;
     private final UserProfileService userProfileService;
+    private final UserPreferenceRepository preferenceRepository;
 
     public ProfileVisitService(ProfileVisitRepository profileVisitRepository,
                                UserRepository userRepository,
                                BlockRepository blockRepository,
-                               UserProfileService userProfileService) {
+                               UserProfileService userProfileService,
+                               UserPreferenceRepository preferenceRepository) {
         this.profileVisitRepository = profileVisitRepository;
         this.userRepository = userRepository;
         this.blockRepository = blockRepository;
         this.userProfileService = userProfileService;
+        this.preferenceRepository = preferenceRepository;
     }
 
     @Transactional
@@ -57,8 +61,13 @@ public class ProfileVisitService {
             return;
         }
 
-        // Privacy check: Incognito members do not leave visitor traces
+        // Privacy check: Incognito members do not leave visitor traces.
+        // A member who disabled visitor tracking also must not appear in visitor history.
         if (Boolean.TRUE.equals(visitor.getIsIncognito())) {
+            return;
+        }
+        UserPreference visitedPreference = preferenceRepository.findByUserId(visitedUserId).orElse(null);
+        if (visitedPreference != null && Boolean.FALSE.equals(visitedPreference.getVisitorTrackingEnabled())) {
             return;
         }
 
