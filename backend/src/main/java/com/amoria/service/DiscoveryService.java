@@ -5,6 +5,7 @@ import com.amoria.entity.*;
 import com.amoria.entity.enums.Gender;
 import com.amoria.entity.enums.ProfileVisibility;
 import com.amoria.entity.enums.RelationshipIntention;
+import com.amoria.entity.enums.SectionPrivacy;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.repository.*;
 import org.springframework.stereotype.Service;

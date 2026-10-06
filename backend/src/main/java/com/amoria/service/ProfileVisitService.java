@@ -4,6 +4,7 @@ import com.amoria.dto.response.ProfileVisitorResponse;
 import com.amoria.dto.response.UserProfileResponse;
 import com.amoria.entity.ProfileVisit;
 import com.amoria.entity.User;
+import com.amoria.entity.UserPreference;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.exception.ForbiddenException;
 import com.amoria.exception.ResourceNotFoundException;
@@ -73,9 +74,11 @@ public class ProfileVisitService {
         if (Boolean.TRUE.equals(visitor.getIsIncognito())) {
             return;
         }
-        UserPreference visitedPreference = preferenceRepository.findByUserId(visitedUserId).orElse(null);
-        if (preferenceRepository != null && visitedPreference != null && Boolean.FALSE.equals(visitedPreference.getVisitorTrackingEnabled())) {
-            return;
+        if (preferenceRepository != null) {
+            UserPreference visitedPreference = preferenceRepository.findByUserId(visitedUserId).orElse(null);
+            if (visitedPreference != null && Boolean.FALSE.equals(visitedPreference.getVisitorTrackingEnabled())) {
+                return;
+            }
         }
 
         // Safety check: Blocked relations do not record visits

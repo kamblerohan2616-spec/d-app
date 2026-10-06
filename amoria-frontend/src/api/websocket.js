@@ -88,44 +88,80 @@ class WebSocketService {
     }
   }
 
-  subscribeToMatch(matchId, callback) {
+  subscribe(destination, callback) {
     if (!this.client || !this.connected) return null;
-    const dest = `/topic/match.${matchId}`;
 
-    // Prevent duplicate subscriptions
-    if (this.subscriptions.has(dest)) {
+    // Prevent duplicate subscriptions to the same destination
+    if (this.subscriptions.has(destination)) {
       try {
-        this.subscriptions.get(dest).unsubscribe();
+        this.subscriptions.get(destination).unsubscribe();
       } catch (e) {
         console.debug('Subscription teardown:', e);
       }
-      this.subscriptions.delete(dest);
+      this.subscriptions.delete(destination);
     }
 
-    const sub = this.client.subscribe(dest, (message) => {
+    const sub = this.client.subscribe(destination, (message) => {
       try {
         const payload = JSON.parse(message.body);
         callback(payload);
       } catch (err) {
-        console.error('Error parsing WebSocket message:', err);
+        console.error('Error parsing WebSocket message from', destination, err);
       }
     });
 
-    this.subscriptions.set(dest, sub);
+    this.subscriptions.set(destination, sub);
     return sub;
   }
 
-  sendMessage(matchId, messagePayload) {
+  unsubscribe(destination) {
+    if (this.subscriptions.has(destination)) {
+      try {
+        this.subscriptions.get(destination).unsubscribe();
+      } catch (e) {
+        console.debug('Error unsubscribing:', e);
+      }
+      this.subscriptions.delete(destination);
+    }
+  }
+
+  send(destination, messagePayload) {
     if (!this.client || !this.connected) {
-      console.warn('STOMP client not connected. Falling back to HTTP.');
+      console.warn('STOMP client not connected for send to', destination);
       return false;
     }
 
-    this.client.publish({
-      destination: `/app/chat.sendMessage/${matchId}`,
-      body: JSON.stringify(messagePayload),
-    });
-    return true;
+    try {
+      this.client.publish({
+        destination,
+        body: typeof messagePayload === 'string' ? messagePayload : JSON.stringify(messagePayload),
+      });
+      return true;
+    } catch (err) {
+      console.error('Failed to publish STOMP frame:', err);
+      return false;
+    }
+  }
+
+  publish(options) {
+    if (!this.client || !this.connected) {
+      return false;
+    }
+    try {
+      this.client.publish(options);
+      return true;
+    } catch (err) {
+      console.error('Failed to publish options:', err);
+      return false;
+    }
+  }
+
+  subscribeToMatch(matchId, callback) {
+    return this.subscribe(`/topic/match.${matchId}`, callback);
+  }
+
+  sendMessage(matchId, messagePayload) {
+    return this.send(`/app/chat.sendMessage/${matchId}`, messagePayload);
   }
 
   disconnect() {

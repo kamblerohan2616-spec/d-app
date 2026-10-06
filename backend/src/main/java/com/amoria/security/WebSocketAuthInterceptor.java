@@ -29,6 +29,9 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
     private static final Pattern MATCH_SUBSCRIBE_PATTERN =
             Pattern.compile("^/topic/match\\.(\\d+)(?:\\..*)?$");
 
+    private static final Pattern USER_CALL_SUBSCRIBE_PATTERN =
+            Pattern.compile("^/topic/user\\.(\\d+)\\.call$");
+
     private static final Pattern MATCH_SEND_PATTERN =
             Pattern.compile("^/app/chat\\.(?:sendMessage|typing)/(\\d+)(?:/.*)?$");
 
@@ -129,6 +132,16 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         Long matchId = null;
 
         if (StompCommand.SUBSCRIBE.equals(command)) {
+            Matcher userCallMatcher = USER_CALL_SUBSCRIBE_PATTERN.matcher(destination);
+            if (userCallMatcher.matches()) {
+                Long targetUserId = Long.parseLong(userCallMatcher.group(1));
+                if (!targetUserId.equals(userId)) {
+                    log.warn("STOMP SUBSCRIBE unauthorized attempt by user ID {} for user channel {}", userId, targetUserId);
+                    throw new AccessDeniedException("Unauthorized: You can only subscribe to your own call notifications.");
+                }
+                return;
+            }
+
             Matcher matcher = MATCH_SUBSCRIBE_PATTERN.matcher(destination);
             if (matcher.matches()) {
                 matchId = Long.parseLong(matcher.group(1));

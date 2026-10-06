@@ -144,7 +144,7 @@ public class ChatService {
         return match;
     }
 
-    private MessageResponse mapToMessageResponse(Message msg, Long currentUserId) {
+    public MessageResponse mapToMessageResponse(Message msg, Long currentUserId) {
         boolean isMe = msg.getSender().getId().equals(currentUserId);
 
         MessageResponse res = new MessageResponse();

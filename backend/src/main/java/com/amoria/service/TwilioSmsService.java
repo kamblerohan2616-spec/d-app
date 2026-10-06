@@ -11,11 +11,11 @@ import org.springframework.stereotype.Service;
 @Service
 @Profile("!dev")
 public class TwilioSmsService implements SmsService {
-    @Value("\${amoria.sms.twilio.account-sid:}")
+    @Value("${amoria.sms.twilio.account-sid:}")
     private String accountSid;
-    @Value("\${amoria.sms.twilio.auth-token:}")
+    @Value("${amoria.sms.twilio.auth-token:}")
     private String authToken;
-    @Value("\${amoria.sms.twilio.from-number:}")
+    @Value("${amoria.sms.twilio.from-number:}")
     private String fromNumber;
 
     @Override

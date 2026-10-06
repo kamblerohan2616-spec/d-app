@@ -69,6 +69,7 @@ public class DailyIntroductionServiceTest {
         candidateUser = new User("candidate@amoria.test", "hash");
         candidateUser.setId(2L);
         candidateUser.setStatus(UserStatus.ACTIVE);
+        candidateUser.setIdentityVerified(true);
 
         candidateProfile = new UserProfile(candidateUser);
         candidateProfile.setGender(Gender.FEMALE);

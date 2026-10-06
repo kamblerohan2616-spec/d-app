@@ -15,6 +15,8 @@ import {
   Heart,
   AlertCircle,
   MoreVertical,
+  Phone,
+  Video,
 } from 'lucide-react';
 import chatApi from '../api/chatApi';
 import matchApi from '../api/matchApi';
@@ -23,6 +25,8 @@ import wsService from '../api/websocket';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
+import { useCall } from '../calling/CallContext';
+import { CallHistoryItem } from '../calling/CallHistoryItem';
 import { VerificationBadge, CompatibilityBadge } from '../components/ui/Badges';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { Modal } from '../components/ui/Overlays';
@@ -32,6 +36,7 @@ import { formatMessageTime } from '../utils/formatters';
 export const ChatPage = () => {
   const { matchId } = useParams();
   const { user } = useAuth();
+  const { startCall } = useCall();
   const navigate = useNavigate();
   const toast = useToast();
   const { t } = useTranslation();
@@ -140,8 +145,8 @@ export const ChatPage = () => {
     loadChat();
 
     // Subscribe to STOMP WebSocket topic for this match
-    const topic = '/topic/matches/' + matchId + '/messages';
-    wsService.connect(() => {
+    const topic = `/topic/match.${matchId}`;
+    wsService.connect(null, () => {
       if (subscriptionRef.current) {
         subscriptionRef.current.unsubscribe();
       }
@@ -450,8 +455,58 @@ export const ChatPage = () => {
           </div>
         </div>
 
-        {/* Propose a Date Action Button (Signature Relationship Feature) */}
+        {/* Action Buttons: Audio Call, Video Call, Propose a Date */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => startCall(Number(matchId), 'AUDIO')}
+            title="Start Audio Call"
+            aria-label="Start Audio Call"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              borderRadius: 'var(--radius-full)',
+              backgroundColor: 'var(--color-surface)',
+              color: 'var(--color-primary)',
+              border: '1px solid var(--color-border)',
+              cursor: 'pointer',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-primary-soft)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-surface)'; }}
+          >
+            <Phone size={16} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => startCall(Number(matchId), 'VIDEO')}
+            title="Start Video Call"
+            aria-label="Start Video Call"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              borderRadius: 'var(--radius-full)',
+              backgroundColor: 'var(--color-surface)',
+              color: 'var(--color-primary)',
+              border: '1px solid var(--color-border)',
+              cursor: 'pointer',
+              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-primary-soft)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-surface)'; }}
+          >
+            <Video size={16} />
+          </button>
+
           <button
             type="button"
             onClick={() => setDateModalOpen(true)}
@@ -549,6 +604,10 @@ export const ChatPage = () => {
           </div>
         ) : (
           messages.map((msg) => {
+            if (msg.messageType === 'CALL' || msg.content?.startsWith('📹') || msg.content?.startsWith('📞')) {
+              return <CallHistoryItem key={msg.id} message={msg} currentUserId={user?.id} />;
+            }
+
             const isMe = msg.senderId === user?.id;
 
             return (

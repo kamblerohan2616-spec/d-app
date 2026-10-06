@@ -10,9 +10,9 @@ import org.springframework.stereotype.Service;
 @Profile("!dev")
 public class SmtpEmailService implements EmailService {
     private final JavaMailSender mailSender;
-    @Value("\${app.mail.from}")
+    @Value("${app.mail.from}")
     private String from;
-    @Value("\${app.frontend.url}")
+    @Value("${app.frontend.url}")
     private String frontendUrl;
 
     public SmtpEmailService(JavaMailSender mailSender) {

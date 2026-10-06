@@ -51,15 +51,20 @@ import AdminSettingsPage from './pages/admin/AdminSettingsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 
+// Calling System
+import { CallProvider, CallModal } from './calling';
+
 function App() {
   return (
     <BrowserRouter>
       <LanguageProvider>
         <AuthProvider>
-        <ToastProvider>
-          <Routes>
-            {/* Landing Page */}
-            <Route path="/" element={<LandingPage />} />
+          <ToastProvider>
+            <CallProvider>
+              <CallModal />
+              <Routes>
+                {/* Landing Page */}
+                <Route path="/" element={<LandingPage />} />
 
             {/* Guest / Auth Routes (AuthLayout) */}
             <Route element={<AuthLayout />}>
@@ -165,8 +170,9 @@ function App() {
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
-        </ToastProvider>
-              </AuthProvider>
+            </CallProvider>
+          </ToastProvider>
+        </AuthProvider>
       </LanguageProvider>
     </BrowserRouter>
   );
