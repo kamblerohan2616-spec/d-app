@@ -98,12 +98,13 @@ public class AuthService {
             throw new ConflictException("Email is already registered. Please log in or use a different email.");
         }
 
-        // Validate age >= 18
-        if (request.getDateOfBirth() != null) {
-            int age = Period.between(request.getDateOfBirth(), LocalDate.now()).getYears();
-            if (age < 18) {
-                throw new BadRequestException("You must be at least 18 years old to join Amoria.");
-            }
+        // Date of birth is required so Amoria can enforce its 18+ policy.
+        if (request.getDateOfBirth() == null) {
+            throw new BadRequestException("Date of birth is required. Amoria is available only to members aged 18 and above.");
+        }
+        int age = Period.between(request.getDateOfBirth(), LocalDate.now()).getYears();
+        if (age < 18) {
+            throw new BadRequestException("You must be at least 18 years old to join Amoria.");
         }
 
         // Default role ROLE_USER
