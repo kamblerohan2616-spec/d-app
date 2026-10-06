@@ -14,6 +14,9 @@ import com.amoria.repository.MatchRepository;
 import com.amoria.repository.MessageRepository;
 import com.amoria.repository.NotificationRepository;
 import com.amoria.repository.UserRepository;
+import com.amoria.repository.UserPreferenceRepository;
+import com.amoria.entity.UserPreference;
+import com.amoria.entity.enums.MessagePermission;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +35,7 @@ public class ChatService {
     private final UserRepository userRepository;
     private final BlockRepository blockRepository;
     private final NotificationRepository notificationRepository;
+    private final UserPreferenceRepository preferenceRepository;
     private final MembershipEntitlementService entitlementService;
 
     public ChatService(MatchRepository matchRepository,
@@ -39,12 +43,14 @@ public class ChatService {
                        UserRepository userRepository,
                        BlockRepository blockRepository,
                        NotificationRepository notificationRepository,
+                       UserPreferenceRepository preferenceRepository,
                        MembershipEntitlementService entitlementService) {
         this.matchRepository = matchRepository;
         this.messageRepository = messageRepository;
         this.userRepository = userRepository;
         this.blockRepository = blockRepository;
         this.notificationRepository = notificationRepository;
+        this.preferenceRepository = preferenceRepository;
         this.entitlementService = entitlementService;
     }
 
@@ -77,8 +83,14 @@ public class ChatService {
 
         User otherUser = match.getUser1().getId().equals(senderId) ? match.getUser2() : match.getUser1();
 
-        if (blockRepository.isBlocked(senderId, otherUser.getId())) {
+        if (blockRepository.isBlocked(senderId, otherUser.getId()) || blockRepository.isBlocked(otherUser.getId(), senderId)) {
             throw new ForbiddenException("Communication is blocked with this user.");
+        }
+
+        UserPreference otherPreference = preferenceRepository.findByUserId(otherUser.getId()).orElse(null);
+        MessagePermission permission = otherPreference != null ? otherPreference.getMessagePermission() : MessagePermission.EVERYONE;
+        if (permission == MessagePermission.VERIFIED_MEMBERS && !userRepository.findById(senderId).map(User::isVerified).orElse(false)) {
+            throw new ForbiddenException("This member only accepts messages from verified members.");
         }
 
         User sender = userRepository.findById(senderId)
@@ -146,8 +158,12 @@ public class ChatService {
         res.setAttachmentUrl(msg.getAttachmentUrl());
 
         // Read receipt entitlement: sender can only see read status if their plan includes read receipts
+        User recipient = msg.getSender().getId().equals(msg.getMatch().getUser1().getId())
+                ? msg.getMatch().getUser2() : msg.getMatch().getUser1();
+        UserPreference recipientPreference = preferenceRepository.findByUserId(recipient.getId()).orElse(null);
+        boolean recipientAllowsReadReceipts = recipientPreference == null || !Boolean.FALSE.equals(recipientPreference.getReadReceiptsEnabled());
         boolean canSeeReadStatus = !isMe || (entitlementService != null && entitlementService.hasReadReceipts(currentUserId));
-        res.setRead(canSeeReadStatus ? msg.isRead() : false);
+        res.setRead(canSeeReadStatus && recipientAllowsReadReceipts ? msg.isRead() : false);
         res.setTimestamp(msg.getCreatedAt());
 
         DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("hh:mm a");
