@@ -35,6 +35,7 @@ public class UserProfileService {
     private final PhotoAccessRequestRepository photoAccessRequestRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final AuditLogRepository auditLogRepository;
+    private final DailyIntroductionRepository dailyIntroductionRepository;
 
     public UserProfileService(UserRepository userRepository,
                               UserProfileRepository profileRepository,
@@ -47,7 +48,8 @@ public class UserProfileService {
                               MembershipEntitlementService entitlementService,
                               PhotoAccessRequestRepository photoAccessRequestRepository,
                               RefreshTokenRepository refreshTokenRepository,
-                              AuditLogRepository auditLogRepository) {
+                              AuditLogRepository auditLogRepository,
+                              DailyIntroductionRepository dailyIntroductionRepository) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.preferenceRepository = preferenceRepository;
@@ -60,6 +62,7 @@ public class UserProfileService {
         this.photoAccessRequestRepository = photoAccessRequestRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.auditLogRepository = auditLogRepository;
+        this.dailyIntroductionRepository = dailyIntroductionRepository;
     }
 
     public UserProfileService(UserRepository userRepository,
@@ -73,7 +76,7 @@ public class UserProfileService {
                               MembershipEntitlementService entitlementService) {
         this(userRepository, profileRepository, preferenceRepository, photoRepository,
              matchRepository, blockRepository, fileStorageService, authService,
-             entitlementService, null, null, null);
+             entitlementService, null, null, null, null);
     }
 
     public static class PhotoViewResult {
@@ -251,6 +254,9 @@ public class UserProfileService {
 
         profile.setProfileCompletionPercentage(calculateCompletion(profile, user));
         UserProfile savedProfile = profileRepository.save(profile);
+        if (dailyIntroductionRepository != null) {
+            dailyIntroductionRepository.deleteByUserId(userId);
+        }
 
         UserPreference preference = preferenceRepository.findByUserId(userId).orElse(null);
         return authService.mapToUserProfileResponse(user, savedProfile, preference);
@@ -310,6 +316,9 @@ public class UserProfileService {
         }
 
         UserPreference savedPreference = preferenceRepository.save(preference);
+        if (dailyIntroductionRepository != null) {
+            dailyIntroductionRepository.deleteByUserId(userId);
+        }
         UserProfile profile = profileRepository.findByUserId(userId).orElse(null);
 
         return authService.mapToUserProfileResponse(user, profile, savedPreference);
