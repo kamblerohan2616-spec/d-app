@@ -26,6 +26,7 @@ public class DiscoveryService {
     private final ProfileBoostRepository profileBoostRepository;
     private final CompatibilityService compatibilityService;
     private final MatchmakerRecommendationRepository matchmakerRecommendationRepository;
+    private final MatchRepository matchRepository;
 
     public DiscoveryService(UserRepository userRepository,
                             UserProfileRepository profileRepository,
@@ -35,7 +36,8 @@ public class DiscoveryService {
                             BlockRepository blockRepository,
                             ProfileBoostRepository profileBoostRepository,
                             CompatibilityService compatibilityService,
-                            MatchmakerRecommendationRepository matchmakerRecommendationRepository) {
+                            MatchmakerRecommendationRepository matchmakerRecommendationRepository,
+                            MatchRepository matchRepository) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.preferenceRepository = preferenceRepository;
@@ -45,6 +47,7 @@ public class DiscoveryService {
         this.profileBoostRepository = profileBoostRepository;
         this.compatibilityService = compatibilityService;
         this.matchmakerRecommendationRepository = matchmakerRecommendationRepository;
+        this.matchRepository = matchRepository;
     }
 
     public DiscoveryService(UserRepository userRepository,
@@ -56,7 +59,7 @@ public class DiscoveryService {
                             ProfileBoostRepository profileBoostRepository,
                             CompatibilityService compatibilityService) {
         this(userRepository, profileRepository, preferenceRepository, photoRepository,
-             likeRepository, blockRepository, profileBoostRepository, compatibilityService, null);
+             likeRepository, blockRepository, profileBoostRepository, compatibilityService, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -145,8 +148,14 @@ public class DiscoveryService {
             }
 
             UserPreference candPref = candidateUser.getPreference();
-            if (candPref != null && candPref.getProfileVisibility() == ProfileVisibility.HIDDEN) {
-                continue;
+            if (candPref != null) {
+                if (candPref.getProfileVisibility() == ProfileVisibility.HIDDEN) {
+                    continue;
+                }
+                if (candPref.getProfileVisibility() == ProfileVisibility.MATCHES_ONLY
+                        && !isMutualMatch(currentUserId, candidateUser.getId())) {
+                    continue;
+                }
             }
 
             if (targetGender != null && targetGender != Gender.OTHER && candidateProfile.getGender() != targetGender) {
@@ -297,10 +306,12 @@ public class DiscoveryService {
             User candidateUser = candidateProfile.getUser();
 
             CompatibilityService.CompatibilityResult result = compatibilityService.calculateCompatibility(currentProfile, candidateProfile);
-            int organicScore = result != null ? result.getScore() : 50;
+            Integer organicScore = result != null ? result.getScore() : null;
 
             boolean isBoosted = profileBoostRepository.hasActiveBoost(candidateUser.getId(), now);
-            double rankingScore = (double) organicScore + (isBoosted ? 15.0 : 0.0);
+            double rankingScore = organicScore != null
+                    ? organicScore + (isBoosted ? 15.0 : 0.0)
+                    : -1.0;
 
             DiscoveryProfileResponse item = new DiscoveryProfileResponse();
             item.setId(candidateUser.getId());
@@ -367,7 +378,9 @@ public class DiscoveryService {
         if (sectionStr != null && !sectionStr.isBlank()) {
             switch (sectionStr.toLowerCase()) {
                 case "highest_compatibility":
-                    rankedCandidates.sort((a, b) -> Integer.compare(b.getCompatibilityScore(), a.getCompatibilityScore()));
+                    rankedCandidates.sort(Comparator.comparing(
+                            DiscoveryProfileResponse::getCompatibilityScore,
+                            Comparator.nullsLast(Comparator.reverseOrder())));
                     break;
                 case "nearby":
                     rankedCandidates = rankedCandidates.stream()
@@ -410,6 +423,11 @@ public class DiscoveryService {
         }
 
         return rankedCandidates;
+    }
+
+    private boolean isMutualMatch(Long viewerId, Long candidateId) {
+        return matchRepository != null
+                && matchRepository.findActiveMatchBetweenUsers(viewerId, candidateId).isPresent();
     }
 
     private boolean isDealbreakerViolated(UserPreference preference, UserProfile candidate) {
