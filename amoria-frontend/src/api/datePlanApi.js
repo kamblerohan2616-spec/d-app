@@ -17,7 +17,13 @@ export const datePlanApi = {
     return api.put(`/dates/${id}/complete`);
   },
 
-  submitFeedback: async (id, feedback, privateNotes = '') => {
+  submitFeedback: async (id, feedbackOrData, maybeNotes = '') => {
+    let feedback = feedbackOrData;
+    let privateNotes = maybeNotes;
+    if (typeof feedbackOrData === 'object' && feedbackOrData !== null) {
+      feedback = feedbackOrData.feedback || feedbackOrData.rating || '';
+      privateNotes = feedbackOrData.privateNotes || maybeNotes || '';
+    }
     return api.post(`/dates/${id}/feedback`, { feedback, privateNotes });
   },
 

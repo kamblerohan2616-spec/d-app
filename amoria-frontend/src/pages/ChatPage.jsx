@@ -242,6 +242,29 @@ export const ChatPage = () => {
     }
   };
 
+    const handleRetryMessage = async (failedMsg) => {
+    if (!failedMsg || !failedMsg.content) return;
+    setMessages((prev) =>
+      prev.map((m) => (m.id === failedMsg.id ? { ...m, status: 'SENDING' } : m))
+    );
+    try {
+      const res = await chatApi.sendMessage(matchId, failedMsg.content, 'TEXT');
+      if (res.success && res.data?.id) {
+        const serverMessage = res.data;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === failedMsg.id ? { ...serverMessage, isPending: false, status: 'SENT' } : m
+          )
+        );
+      }
+    } catch {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === failedMsg.id ? { ...m, status: 'FAILED' } : m))
+      );
+      toast.error('Retry failed. Please check connection.');
+    }
+  };
+
   const handleSendMessage = async (e) => {
     if (e) e.preventDefault();
     const trimmed = inputText.trim();
@@ -571,6 +594,27 @@ export const ChatPage = () => {
                   {isMe && (
                     msg.status === 'SENDING' ? (
                       <Loader2 size={11} className="animate-spin" />
+                    ) : msg.status === 'FAILED' ? (
+                      <button
+                        type="button"
+                        onClick={() => handleRetryMessage(msg)}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '3px',
+                          border: 'none',
+                          background: 'none',
+                          color: 'var(--color-danger, #E03131)',
+                          fontSize: '11px',
+                          fontWeight: '600',
+                          cursor: 'pointer',
+                          padding: 0,
+                        }}
+                        title="Tap to retry sending"
+                      >
+                        <AlertCircle size={12} />
+                        <span>Retry</span>
+                      </button>
                     ) : (
                       <CheckCheck size={13} color="var(--color-primary)" />
                     )

@@ -233,7 +233,7 @@ export const LandingPage = () => {
               maxWidth: '560px',
             }}
           >
-            {t('landing.heroSubtitle', 'Amoria moves beyond endless swiping. Every member is verified, introductions are algorithmically curated through 5-pillar compatibility, and privacy is protected by default.')}
+            {t('landing.heroSubtitle', 'Amoria moves beyond endless swiping. Trust-focused member verification, introductions thoughtfully curated through 5-pillar compatibility, and privacy protected by default.')}
           </p>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center', marginTop: '6px' }}>
@@ -500,7 +500,7 @@ export const LandingPage = () => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
           <div style={{ padding: '24px', backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
             <ShieldCheck size={26} color="var(--color-accent-gold)" style={{ marginBottom: '12px' }} />
-            <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px' }}>Verified Member Community</h4>
+            <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px' }}>Authenticity & Trust Verification</h4>
             <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
               Every profile undergoes government ID verification and liveness checks by our Trust & Safety desk before entering matching circulation.
             </p>
@@ -516,7 +516,7 @@ export const LandingPage = () => {
 
           <div style={{ padding: '24px', backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
             <ShieldAlert size={26} color="var(--color-success)" style={{ marginBottom: '12px' }} />
-            <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px' }}>Zero Algorithmic Manipulation</h4>
+            <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px' }}>Intentional, Transparent Introductions</h4>
             <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
               No gamified swipes, no casino algorithms designed to keep you single. Amoria's sole objective is helping you graduate into a committed relationship.
             </p>

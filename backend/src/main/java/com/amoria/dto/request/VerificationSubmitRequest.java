@@ -27,11 +27,15 @@ public class VerificationSubmitRequest {
     public void setIdType(String idType) { this.idType = idType; }
     public String getVerificationType() { return idType; }
     public void setVerificationType(String type) { this.idType = type; }
+    public String getDocumentType() { return idType; }
+    public void setDocumentType(String type) { this.idType = type; }
 
     public String getIdHash() { return idHash; }
     public void setIdHash(String idHash) { this.idHash = idHash; }
     public String getDocumentUrl() { return idHash; }
     public void setDocumentUrl(String url) { this.idHash = url; }
+    public String getDocumentNumber() { return idHash; }
+    public void setDocumentNumber(String number) { this.idHash = number; }
 
     public String getSelfieUrl() { return selfieUrl; }
     public void setSelfieUrl(String selfieUrl) { this.selfieUrl = selfieUrl; }

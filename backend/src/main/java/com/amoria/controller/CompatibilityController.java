@@ -49,6 +49,12 @@ public class CompatibilityController {
 
         Map<String, Object> response = new HashMap<>();
         response.put("score", result.getScore());
+        response.put("overallScore", result.getScore());
+        response.put("relationshipIntentions", result.getRelationshipIntentions());
+        response.put("coreValuesFamily", result.getCoreValuesFamily());
+        response.put("lifestyle", result.getLifestyle());
+        response.put("interests", result.getInterests());
+        response.put("proximity", result.getProximity());
         response.put("whyConnect", result.getWhyConnect());
         response.put("distanceKm", result.getDistanceKm());
         response.put("label", scoreLabel(result.getScore()));

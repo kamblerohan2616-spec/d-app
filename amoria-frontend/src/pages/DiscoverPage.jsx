@@ -81,6 +81,11 @@ export const DiscoverPage = () => {
             id: item.candidateUserId || item.profile?.id,
             compatibilityScore: item.compatibilityScore,
             compatibilityLabel: item.compatibilityLabel,
+            relationshipIntentions: item.relationshipIntentions,
+            coreValuesFamily: item.coreValuesFamily,
+            lifestylePillar: item.lifestylePillar,
+            interestsScore: item.interestsScore,
+            proximityScore: item.proximityScore,
             whyConnect: item.whyConnect,
             distanceKm: item.distanceKm,
             photos: item.profile?.photos || [],
@@ -275,15 +280,15 @@ export const DiscoverPage = () => {
     ? (currentCandidate.name || `${currentCandidate.firstName || 'Member'} ${currentCandidate.lastName || ''}`.trim())
     : '';
 
-  const compatibilityScore = currentCandidate?.compatibilityScore || 92;
+  const compatibilityScore = currentCandidate?.compatibilityScore ?? null;
 
-  // 5 Pillar breakdown calculation for signature experience
+  // Real 5 Pillar breakdown from compatibility evaluation
   const pillars = [
-    { label: t('compatibility.intentions', 'Relationship Intentions'), weight: '30%', score: Math.min(100, compatibilityScore + 4) },
-    { label: t('compatibility.family', 'Core Values & Family'), weight: '25%', score: Math.max(70, compatibilityScore - 2) },
-    { label: t('compatibility.lifestyle', 'Lifestyle Rhythms'), weight: '20%', score: Math.min(98, compatibilityScore + 1) },
-    { label: t('compatibility.interests', 'Passions & Shared Interests'), weight: '15%', score: Math.max(65, compatibilityScore - 6) },
-    { label: t('compatibility.proximity', 'Local Proximity'), weight: '10%', score: Math.min(100, compatibilityScore + 5) },
+    { label: t('compatibility.intentions', 'Relationship Intentions'), weight: '30%', score: currentCandidate?.relationshipIntentions ?? null },
+    { label: t('compatibility.family', 'Core Values & Family'), weight: '25%', score: currentCandidate?.coreValuesFamily ?? null },
+    { label: t('compatibility.lifestyle', 'Lifestyle Rhythms'), weight: '20%', score: currentCandidate?.lifestylePillar ?? null },
+    { label: t('compatibility.interests', 'Passions & Shared Interests'), weight: '15%', score: currentCandidate?.interestsScore ?? null },
+    { label: t('compatibility.proximity', 'Local Proximity'), weight: '10%', score: currentCandidate?.proximityScore ?? null },
   ];
 
   return (
@@ -568,8 +573,8 @@ export const DiscoverPage = () => {
                 <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '13px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
                   {t('compatibility.pillarsTitle', '5-Pillar Compatibility Breakdown')}
                 </span>
-                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-success)' }}>
-                  {compatibilityScore}% Match
+                <span style={{ fontSize: '12px', fontWeight: '700', color: compatibilityScore ? 'var(--color-success)' : 'var(--color-text-tertiary)' }}>
+                  {compatibilityScore ? `${compatibilityScore}% ${t('compatibility.match', 'Match')}` : t('compatibility.evaluating', 'Compatibility Analysis')}
                 </span>
               </div>
 
@@ -578,14 +583,16 @@ export const DiscoverPage = () => {
                   <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--color-text-secondary)' }}>
                       <span>{p.label} <span style={{ color: 'var(--color-text-tertiary)' }}>({p.weight})</span></span>
-                      <span style={{ fontWeight: '600', color: 'var(--color-text-primary)' }}>{p.score}%</span>
+                      <span style={{ fontWeight: '600', color: p.score !== null ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)' }}>
+                        {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'Not enough data')}
+                      </span>
                     </div>
                     <div style={{ width: '100%', height: '5px', backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
                       <div
                         style={{
-                          width: `${p.score}%`,
+                          width: p.score !== null ? `${p.score}%` : '0%',
                           height: '100%',
-                          backgroundColor: p.score >= 85 ? 'var(--color-success)' : 'var(--color-primary)',
+                          backgroundColor: p.score !== null && p.score >= 85 ? 'var(--color-success)' : 'var(--color-primary)',
                           borderRadius: 'var(--radius-full)',
                           transition: 'width 0.6s ease',
                         }}

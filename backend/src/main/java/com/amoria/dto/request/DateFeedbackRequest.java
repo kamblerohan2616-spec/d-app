@@ -9,6 +9,9 @@ public class DateFeedbackRequest {
     public String getFeedback() { return feedback; }
     public void setFeedback(String feedback) { this.feedback = feedback; }
 
+    public String getRating() { return feedback; }
+    public void setRating(String rating) { this.feedback = rating; }
+
     public String getPrivateNotes() { return privateNotes; }
     public void setPrivateNotes(String privateNotes) { this.privateNotes = privateNotes; }
 }

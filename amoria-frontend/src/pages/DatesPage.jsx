@@ -8,20 +8,18 @@ import {
   MapPin,
   Clock,
   Coffee,
-  Heart,
   CheckCircle2,
   XCircle,
-  AlertCircle,
   MessageCircle,
   Sparkles,
-  ChevronRight,
   Lock,
   CalendarHeart,
   Utensils,
   Footprints,
   Palette,
   Video,
-  FileText
+  FileText,
+  RotateCcw
 } from 'lucide-react';
 import { PrimaryButton, SecondaryButton, GhostButton } from '../components/ui/Buttons';
 import { StatusBadge, Badge } from '../components/ui/Badges';
@@ -39,9 +37,8 @@ const DATE_TYPE_CONFIG = {
 };
 
 const STAGES = [
-  { key: 'PROPOSED', label: 'Proposed' },
+  { key: 'PENDING', label: 'Proposed' },
   { key: 'ACCEPTED', label: 'Accepted' },
-  { key: 'SCHEDULED', label: 'Confirmed' },
   { key: 'COMPLETED', label: 'Completed' },
   { key: 'REFLECTION', label: 'Reflection' }
 ];
@@ -63,8 +60,12 @@ export const DatesPage = () => {
 
   // Cancellation Modal
   const [cancelModal, setCancelModal] = useState(null);
-  const [cancelReason, setCancelReason] = useState('');
   const [submittingCancel, setSubmittingCancel] = useState(false);
+
+  // Reschedule Modal
+  const [rescheduleModal, setRescheduleModal] = useState(null);
+  const [counterSuggestion, setCounterSuggestion] = useState('');
+  const [submittingReschedule, setSubmittingReschedule] = useState(false);
 
   useEffect(() => {
     fetchDates();
@@ -84,35 +85,54 @@ export const DatesPage = () => {
     }
   };
 
-  const handleRespond = async (dateId, status) => {
+  const handleRespond = async (dateId, status, suggestion = '') => {
     try {
-      await datePlanApi.respondToDate(dateId, status);
-      toast.success(status === 'ACCEPTED' ? 'Date invitation accepted!' : 'Date invitation declined');
+      await datePlanApi.respondToDate(dateId, status, suggestion);
+      toast.success(
+        status === 'ACCEPTED' ? 'Date invitation confirmed!' :
+        status === 'RESCHEDULE_REQUESTED' ? 'Reschedule proposal submitted.' :
+        'Date invitation declined.'
+      );
       fetchDates();
     } catch (err) {
       toast.error(err.message || 'Failed to update invitation status');
     }
   };
 
+  const handleRescheduleSubmit = async (e) => {
+    e.preventDefault();
+    if (!rescheduleModal) return;
+    try {
+      setSubmittingReschedule(true);
+      await datePlanApi.respondToDate(rescheduleModal.id, 'RESCHEDULE_REQUESTED', counterSuggestion.trim());
+      toast.success('Reschedule request sent to your connection.');
+      setRescheduleModal(null);
+      setCounterSuggestion('');
+      fetchDates();
+    } catch (err) {
+      toast.error(err.message || 'Failed to submit reschedule proposal');
+    } finally {
+      setSubmittingReschedule(false);
+    }
+  };
+
   const handleComplete = async (dateId) => {
     try {
       await datePlanApi.completeDate(dateId);
-      toast.success('Date marked as completed! Take a moment to record your confidential reflection.');
+      toast.success('Date marked as completed! You may now submit your private reflection.');
       fetchDates();
     } catch (err) {
       toast.error(err.message || 'Failed to mark date as complete');
     }
   };
 
-  const handleCancelSubmit = async (e) => {
-    e.preventDefault();
+  const handleCancelSubmit = async () => {
     if (!cancelModal) return;
     try {
       setSubmittingCancel(true);
-      await datePlanApi.cancelDate(cancelModal.id, cancelReason);
+      await datePlanApi.cancelDate(cancelModal.id);
       toast.info('Date plan cancelled');
       setCancelModal(null);
-      setCancelReason('');
       fetchDates();
     } catch (err) {
       toast.error(err.message || 'Failed to cancel date');
@@ -127,9 +147,8 @@ export const DatesPage = () => {
     try {
       setSubmittingFeedback(true);
       await datePlanApi.submitFeedback(feedbackModal.id, {
-        rating: feedbackChoice,
+        feedback: feedbackChoice,
         privateNotes: privateNotes.trim(),
-        wouldMeetAgain: feedbackChoice === 'WOULD_MEET_AGAIN' || feedbackChoice === 'GOOD_CONNECTION'
       });
       toast.success('Your confidential reflection has been saved safely.');
       setFeedbackModal(null);
@@ -145,7 +164,7 @@ export const DatesPage = () => {
   const filteredDates = useMemo(() => {
     if (activeTab === 'ALL') return dates;
     if (activeTab === 'UPCOMING') {
-      return dates.filter(d => ['PROPOSED', 'ACCEPTED', 'SCHEDULED'].includes(d.status));
+      return dates.filter(d => ['PENDING', 'PROPOSED', 'ACCEPTED', 'SCHEDULED', 'RESCHEDULE_REQUESTED'].includes(d.status));
     }
     if (activeTab === 'COMPLETED') {
       return dates.filter(d => d.status === 'COMPLETED');
@@ -157,10 +176,9 @@ export const DatesPage = () => {
   }, [dates, activeTab]);
 
   const getStageIndex = (status, hasFeedback) => {
-    if (status === 'PROPOSED') return 0;
-    if (status === 'ACCEPTED') return 1;
-    if (status === 'SCHEDULED') return 2;
-    if (status === 'COMPLETED') return hasFeedback ? 4 : 3;
+    if (status === 'PENDING' || status === 'PROPOSED' || status === 'RESCHEDULE_REQUESTED') return 0;
+    if (status === 'ACCEPTED' || status === 'SCHEDULED') return 1;
+    if (status === 'COMPLETED') return hasFeedback ? 3 : 2;
     return -1;
   };
 
@@ -178,7 +196,7 @@ export const DatesPage = () => {
         borderBottom: '1px solid var(--color-border)'
       }}>
         <div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--color-gold-text)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '6px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--color-accent-gold-text)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '6px' }}>
             <CalendarHeart size={15} />
             <span>Intentional Courtship</span>
           </div>
@@ -186,7 +204,7 @@ export const DatesPage = () => {
             Your Dates & Courtship Journey
           </h1>
           <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '6px', maxWidth: '640px', lineHeight: 1.5 }}>
-            Moving from online connection to thoughtful, memorable real-life courtship. Keep track of invitations, confirmed plans, and private post-date reflections.
+            Moving from thoughtful connection to meaningful real-life dates. Coordinate invitations, confirm plans, and record private post-date reflections.
           </p>
         </div>
 
@@ -209,7 +227,7 @@ export const DatesPage = () => {
       }}>
         {[
           { key: 'ALL', label: 'All Dates (' + dates.length + ')' },
-          { key: 'UPCOMING', label: 'Active & Upcoming (' + dates.filter(d => ['PROPOSED', 'ACCEPTED', 'SCHEDULED'].includes(d.status)).length + ')' },
+          { key: 'UPCOMING', label: 'Active & Upcoming (' + dates.filter(d => ['PENDING', 'PROPOSED', 'ACCEPTED', 'SCHEDULED', 'RESCHEDULE_REQUESTED'].includes(d.status)).length + ')' },
           { key: 'COMPLETED', label: 'Completed (' + dates.filter(d => d.status === 'COMPLETED').length + ')' },
           { key: 'PAST', label: 'Archived (' + dates.filter(d => ['CANCELLED', 'DECLINED'].includes(d.status)).length + ')' },
         ].map(tab => (
@@ -255,14 +273,17 @@ export const DatesPage = () => {
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {filteredDates.map((dateItem) => {
-            const isProposer = user && (user.id === dateItem.proposerId || user.userId === dateItem.proposerId);
+            const currentUserId = user?.id || user?.userId;
+            const isProposer = currentUserId && dateItem.proposerId === currentUserId;
             const otherUser = isProposer ? dateItem.recipient : dateItem.proposer;
             const otherName = otherUser ? (otherUser.firstName || otherUser.fullName || 'Your Connection') : 'Your Connection';
             const otherPhoto = otherUser?.primaryPhotoUrl || otherUser?.photoUrl;
             const typeConfig = DATE_TYPE_CONFIG[dateItem.dateType] || DATE_TYPE_CONFIG.DEFAULT;
             const TypeIcon = typeConfig.icon;
-            const stageIdx = getStageIndex(dateItem.status, Boolean(dateItem.hasFeedback || dateItem.feedbackSubmitted));
+            const hasMyFeedback = Boolean(dateItem.myFeedback || dateItem.hasFeedback);
+            const stageIdx = getStageIndex(dateItem.status, hasMyFeedback);
             const isPast = ['CANCELLED', 'DECLINED'].includes(dateItem.status);
+            const isReschedule = dateItem.status === 'RESCHEDULE_REQUESTED';
 
             return (
               <div
@@ -270,7 +291,7 @@ export const DatesPage = () => {
                 style={{
                   backgroundColor: '#FFFFFF',
                   borderRadius: 'var(--radius-xl)',
-                  border: '1px solid var(--color-border)',
+                  border: isReschedule ? '1.5px solid var(--color-accent-gold-border)' : '1px solid var(--color-border)',
                   boxShadow: 'var(--shadow-card)',
                   padding: '24px',
                   display: 'flex',
@@ -311,14 +332,32 @@ export const DatesPage = () => {
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {dateItem.status === 'COMPLETED' && (
-                      <Badge variant={dateItem.hasFeedback ? 'gold' : 'neutral'} icon={dateItem.hasFeedback ? Lock : Sparkles}>
-                        {dateItem.hasFeedback ? 'Private Reflection Saved' : 'Reflection Pending'}
+                      <Badge variant={hasMyFeedback ? 'gold' : 'neutral'} icon={hasMyFeedback ? Lock : Sparkles}>
+                        {hasMyFeedback ? 'Private Reflection Saved' : 'Reflection Available'}
                       </Badge>
                     )}
                   </div>
                 </div>
 
-                {/* Visual Courtship Journey Progress (if active or completed) */}
+                {/* Reschedule Counter Suggestion Banner if applicable */}
+                {isReschedule && dateItem.counterSuggestion && (
+                  <div style={{
+                    padding: '12px 16px',
+                    borderRadius: 'var(--radius-lg)',
+                    backgroundColor: 'var(--color-accent-gold-soft)',
+                    border: '1px solid var(--color-accent-gold-border)',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '10px'
+                  }}>
+                    <RotateCcw size={16} color="var(--color-accent-gold-text)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <div style={{ fontSize: '13px', color: 'var(--color-accent-gold-text)' }}>
+                      <strong>Reschedule Proposal:</strong> "{dateItem.counterSuggestion}"
+                    </div>
+                  </div>
+                )}
+
+                {/* Courtship Journey Progress (if active or completed) */}
                 {!isPast && (
                   <div style={{
                     padding: '14px 18px',
@@ -327,7 +366,6 @@ export const DatesPage = () => {
                     border: '1px solid var(--color-border)'
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative' }}>
-                      {/* Connecting Line */}
                       <div style={{
                         position: 'absolute',
                         top: '12px',
@@ -337,12 +375,11 @@ export const DatesPage = () => {
                         backgroundColor: 'var(--color-border)',
                         zIndex: 0
                       }} />
-                      {/* Active Progress Line */}
                       <div style={{
                         position: 'absolute',
                         top: '12px',
                         left: '20px',
-                        width: `${(Math.max(0, stageIdx) / 4) * 100}%`,
+                        width: `${(Math.max(0, stageIdx) / 3) * 100}%`,
                         maxWidth: 'calc(100% - 40px)',
                         height: '2px',
                         backgroundColor: 'var(--color-primary)',
@@ -466,7 +503,7 @@ export const DatesPage = () => {
                         Venue / Location
                       </span>
                       <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
-                        {dateItem.locationName || 'To be decided together'}
+                        {dateItem.locationName || dateItem.location || 'To be decided together'}
                       </div>
                       {dateItem.locationAddress && (
                         <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
@@ -519,16 +556,59 @@ export const DatesPage = () => {
                   </div>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
-                    {/* Proposer waiting for response */}
-                    {isProposer && dateItem.status === 'PROPOSED' && (
-                      <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
-                        Waiting for {otherName}'s response...
-                      </span>
+                    {/* Proposer waiting for initial response */}
+                    {isProposer && (dateItem.status === 'PENDING' || dateItem.status === 'PROPOSED') && (
+                      <>
+                        <GhostButton
+                          size="sm"
+                          onClick={() => setCancelModal(dateItem)}
+                          style={{ color: 'var(--color-danger)' }}
+                        >
+                          Cancel Invitation
+                        </GhostButton>
+                        <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
+                          Waiting for {otherName}'s response...
+                        </span>
+                      </>
                     )}
 
-                    {/* Recipient receiving proposal */}
-                    {!isProposer && dateItem.status === 'PROPOSED' && (
+                    {/* Recipient receiving initial proposal */}
+                    {!isProposer && (dateItem.status === 'PENDING' || dateItem.status === 'PROPOSED') && (
                       <>
+                        <SecondaryButton
+                          size="sm"
+                          icon={XCircle}
+                          onClick={() => handleRespond(dateItem.id, 'DECLINED')}
+                        >
+                          Decline
+                        </SecondaryButton>
+                        <SecondaryButton
+                          size="sm"
+                          icon={RotateCcw}
+                          onClick={() => setRescheduleModal(dateItem)}
+                        >
+                          Reschedule
+                        </SecondaryButton>
+                        <PrimaryButton
+                          size="sm"
+                          icon={CheckCircle2}
+                          onClick={() => handleRespond(dateItem.id, 'ACCEPTED')}
+                        >
+                          Accept Date
+                        </PrimaryButton>
+                      </>
+                    )}
+
+                    {/* Reschedule Requested State */}
+                    {isReschedule && (
+                      <>
+                        <GhostButton
+                          size="sm"
+                          onClick={() => setCancelModal(dateItem)}
+                          style={{ color: 'var(--color-danger)' }}
+                        >
+                          Cancel Date
+                        </GhostButton>
                         <SecondaryButton
                           size="sm"
                           icon={XCircle}
@@ -541,12 +621,12 @@ export const DatesPage = () => {
                           icon={CheckCircle2}
                           onClick={() => handleRespond(dateItem.id, 'ACCEPTED')}
                         >
-                          Accept Date
+                          Accept Changes
                         </PrimaryButton>
                       </>
                     )}
 
-                    {/* Accepted / Scheduled states */}
+                    {/* Accepted / Confirmed states */}
                     {['ACCEPTED', 'SCHEDULED'].includes(dateItem.status) && (
                       <>
                         <GhostButton
@@ -556,6 +636,13 @@ export const DatesPage = () => {
                         >
                           Cancel Date
                         </GhostButton>
+                        <SecondaryButton
+                          size="sm"
+                          icon={RotateCcw}
+                          onClick={() => setRescheduleModal(dateItem)}
+                        >
+                          Reschedule
+                        </SecondaryButton>
                         <PrimaryButton
                           size="sm"
                           icon={CheckCircle2}
@@ -570,15 +657,17 @@ export const DatesPage = () => {
                     {dateItem.status === 'COMPLETED' && (
                       <PrimaryButton
                         size="sm"
-                        variant={dateItem.hasFeedback ? 'secondary' : 'primary'}
-                        icon={dateItem.hasFeedback ? Lock : Sparkles}
+                        variant={hasMyFeedback ? 'secondary' : 'primary'}
+                        icon={hasMyFeedback ? Lock : Sparkles}
                         onClick={() => {
                           setFeedbackModal(dateItem);
-                          setPrivateNotes(dateItem.privateNotes || '');
-                          if (dateItem.rating) setFeedbackChoice(dateItem.rating);
+                          setPrivateNotes(dateItem.myPrivateNotes || dateItem.privateNotes || '');
+                          if (dateItem.myFeedback || dateItem.rating) {
+                            setFeedbackChoice(dateItem.myFeedback || dateItem.rating);
+                          }
                         }}
                       >
-                        {dateItem.hasFeedback ? 'View Confidential Reflection' : 'Add Private Reflection'}
+                        {hasMyFeedback ? 'View Confidential Reflection' : 'Add Private Reflection'}
                       </PrimaryButton>
                     )}
                   </div>
@@ -587,6 +676,53 @@ export const DatesPage = () => {
             );
           })}
         </div>
+      )}
+
+      {/* Reschedule Proposal Modal */}
+      {rescheduleModal && (
+        <Modal
+          isOpen={true}
+          onClose={() => setRescheduleModal(null)}
+          title="Propose Date Reschedule"
+          size="sm"
+        >
+          <div style={{ padding: '4px' }}>
+            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '16px' }}>
+              Suggest an alternative time, day, or venue to your connection.
+            </p>
+            <form onSubmit={handleRescheduleSubmit}>
+              <div style={{ marginBottom: '18px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                  Alternative Time or Counter Proposal *
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={counterSuggestion}
+                  onChange={(e) => setCounterSuggestion(e.target.value)}
+                  placeholder="e.g., Can we meet on Saturday at 18:30 instead? Looking forward to it..."
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--color-border)',
+                    fontSize: '13px',
+                    fontFamily: 'inherit',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <SecondaryButton type="button" onClick={() => setRescheduleModal(null)}>
+                  Cancel
+                </SecondaryButton>
+                <PrimaryButton type="submit" disabled={submittingReschedule}>
+                  {submittingReschedule ? 'Sending...' : 'Send Reschedule Request'}
+                </PrimaryButton>
+              </div>
+            </form>
+          </div>
+        </Modal>
       )}
 
       {/* Private Reflection Modal */}
@@ -612,7 +748,7 @@ export const DatesPage = () => {
             }}>
               <Lock size={18} style={{ flexShrink: 0 }} />
               <span>
-                <strong>100% Confidential.</strong> Your match will never be notified or shown this reflection. It helps Amoria calibrate your compatibility recommendations.
+                <strong>100% Confidential.</strong> Your match will never be notified or shown your personal notes.
               </span>
             </div>
 
@@ -699,7 +835,7 @@ export const DatesPage = () => {
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
                 <SecondaryButton type="button" onClick={() => setFeedbackModal(null)}>
-                  Cancel
+                  Close
                 </SecondaryButton>
                 <PrimaryButton type="submit" disabled={submittingFeedback}>
                   {submittingFeedback ? 'Saving...' : 'Save Private Reflection'}
@@ -719,43 +855,22 @@ export const DatesPage = () => {
           size="sm"
         >
           <div style={{ padding: '4px' }}>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '16px' }}>
-              Are you sure you want to cancel this scheduled date? A polite notification will be shared with your match.
+            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '20px' }}>
+              Are you sure you want to cancel this scheduled date? Both members will see the plan as cancelled.
             </p>
-            <form onSubmit={handleCancelSubmit}>
-              <div style={{ marginBottom: '18px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
-                  Reason for Cancellation (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={cancelReason}
-                  onChange={(e) => setCancelReason(e.target.value)}
-                  placeholder="e.g., Unforeseen schedule conflict..."
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--color-border)',
-                    fontSize: '13px',
-                    fontFamily: 'inherit',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <SecondaryButton type="button" onClick={() => setCancelModal(null)}>
-                  Keep Date
-                </SecondaryButton>
-                <PrimaryButton
-                  type="submit"
-                  disabled={submittingCancel}
-                  style={{ backgroundColor: 'var(--color-danger)' }}
-                >
-                  {submittingCancel ? 'Cancelling...' : 'Confirm Cancellation'}
-                </PrimaryButton>
-              </div>
-            </form>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <SecondaryButton type="button" onClick={() => setCancelModal(null)}>
+                Keep Date
+              </SecondaryButton>
+              <PrimaryButton
+                type="button"
+                onClick={handleCancelSubmit}
+                disabled={submittingCancel}
+                style={{ backgroundColor: 'var(--color-danger)' }}
+              >
+                {submittingCancel ? 'Cancelling...' : 'Confirm Cancellation'}
+              </PrimaryButton>
+            </div>
           </div>
         </Modal>
       )}

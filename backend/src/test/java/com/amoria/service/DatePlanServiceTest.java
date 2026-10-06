@@ -159,6 +159,42 @@ public class DatePlanServiceTest {
     }
 
     @Test
+    @DisplayName("State machine: cannot respond to an already COMPLETED date")
+    void respondToDate_AlreadyCompleted_ThrowsBadRequest() {
+        DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().minusDays(1), "19:00", "Cafe", "COFFEE", null);
+        plan.setId(1000L);
+        plan.setStatus("COMPLETED");
+
+        when(userRepository.findById(200L)).thenReturn(Optional.of(user2));
+        when(datePlanRepository.findById(1000L)).thenReturn(Optional.of(plan));
+
+        RespondDateRequest req = new RespondDateRequest();
+        req.setStatus("ACCEPTED");
+
+        assertThrows(BadRequestException.class, () -> datePlanService.respondToDate(200L, 1000L, req));
+    }
+
+    @Test
+    @DisplayName("State machine: reschedule request correctly sets RESCHEDULE_REQUESTED and stores counter suggestion")
+    void respondToDate_Reschedule_SetsRescheduleRequested() {
+        DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().plusDays(2), "19:00", "Cafe", "COFFEE", null);
+        plan.setId(1000L);
+        plan.setStatus("PENDING");
+
+        when(userRepository.findById(200L)).thenReturn(Optional.of(user2));
+        when(datePlanRepository.findById(1000L)).thenReturn(Optional.of(plan));
+        when(datePlanRepository.save(any(DatePlan.class))).thenAnswer(i -> i.getArgument(0));
+
+        RespondDateRequest req = new RespondDateRequest();
+        req.setStatus("RESCHEDULE");
+        req.setCounterSuggestion("Can we meet at 20:00 instead?");
+
+        DatePlanResponse resp = datePlanService.respondToDate(200L, 1000L, req);
+        assertEquals("RESCHEDULE_REQUESTED", resp.getStatus());
+        assertEquals("Can we meet at 20:00 instead?", resp.getCounterSuggestion());
+    }
+
+    @Test
     @DisplayName("State machine: cannot complete a date that is still PENDING")
     void completeDate_PendingDate_ThrowsBadRequest() {
         DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().plusDays(2), "19:00", "Cafe", "COFFEE", null);
@@ -172,11 +208,56 @@ public class DatePlanServiceTest {
     }
 
     @Test
-    @DisplayName("Feedback isolation: private feedback is only returned to the author")
+    @DisplayName("State machine: cannot complete a date that was CANCELLED")
+    void completeDate_CancelledDate_ThrowsBadRequest() {
+        DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().plusDays(2), "19:00", "Cafe", "COFFEE", null);
+        plan.setId(1000L);
+        plan.setStatus("CANCELLED");
+
+        when(userRepository.findById(100L)).thenReturn(Optional.of(user1));
+        when(datePlanRepository.findById(1000L)).thenReturn(Optional.of(plan));
+
+        assertThrows(BadRequestException.class, () -> datePlanService.completeDate(100L, 1000L));
+    }
+
+    @Test
+    @DisplayName("State machine: completeDate on ACCEPTED date transitions to COMPLETED")
+    void completeDate_AcceptedDate_TransitionsToCompleted() {
+        DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().plusDays(1), "19:00", "Cafe", "COFFEE", null);
+        plan.setId(1000L);
+        plan.setStatus("ACCEPTED");
+
+        when(userRepository.findById(100L)).thenReturn(Optional.of(user1));
+        when(datePlanRepository.findById(1000L)).thenReturn(Optional.of(plan));
+        when(datePlanRepository.save(any(DatePlan.class))).thenAnswer(i -> i.getArgument(0));
+
+        DatePlanResponse resp = datePlanService.completeDate(100L, 1000L);
+        assertEquals("COMPLETED", resp.getStatus());
+    }
+
+    @Test
+    @DisplayName("Reflection guard: cannot submit reflection on a date that is not COMPLETED")
+    void submitFeedback_NotCompleted_ThrowsBadRequest() {
+        DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().plusDays(1), "19:00", "Bistro", "DINNER", null);
+        plan.setId(1000L);
+        plan.setStatus("ACCEPTED");
+
+        when(userRepository.findById(100L)).thenReturn(Optional.of(user1));
+        when(datePlanRepository.findById(1000L)).thenReturn(Optional.of(plan));
+
+        DateFeedbackRequest feedbackReq = new DateFeedbackRequest();
+        feedbackReq.setFeedback("WOULD_MEET_AGAIN");
+        feedbackReq.setPrivateNotes("Wonderful conversation");
+
+        assertThrows(BadRequestException.class, () -> datePlanService.submitFeedback(100L, 1000L, feedbackReq));
+    }
+
+    @Test
+    @DisplayName("Feedback isolation: private feedback on COMPLETED date is only returned to the author")
     void submitFeedback_FeedbackIsolation() {
         DatePlan plan = new DatePlan(500L, 100L, 200L, LocalDate.now().minusDays(1), "19:00", "Bistro", "DINNER", null);
         plan.setId(1000L);
-        plan.setStatus("ACCEPTED");
+        plan.setStatus("COMPLETED");
 
         when(userRepository.findById(100L)).thenReturn(Optional.of(user1));
         when(datePlanRepository.findById(1000L)).thenReturn(Optional.of(plan));

@@ -46,8 +46,8 @@ public class DatePlanService {
 
     private User validateActiveUser(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
-        if (Boolean.TRUE.equals(user.isDeleted()) || user.getStatus() == UserStatus.BANNED || user.getStatus() == UserStatus.SUSPENDED) {
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (user.isDeleted() || user.getStatus() == UserStatus.BANNED || user.getStatus() == UserStatus.SUSPENDED) {
             throw new ForbiddenException("Account is not active.");
         }
         return user;
@@ -60,17 +60,19 @@ public class DatePlanService {
         Match match = matchRepository.findById(req.getMatchId())
                 .orElseThrow(() -> new ResourceNotFoundException("Match not found"));
 
-        if (!match.getUserOne().getId().equals(userId) && !match.getUserTwo().getId().equals(userId)) {
-            throw new ForbiddenException("You are not a participant in this connection.");
+        if (!match.getUser1().getId().equals(userId) && !match.getUser2().getId().equals(userId)) {
+            throw new ForbiddenException("Unauthorized to schedule date for this match.");
         }
 
-        User partner = match.getOtherUser(userId);
-        if (Boolean.TRUE.equals(partner.isDeleted()) || partner.getStatus() == UserStatus.BANNED || partner.getStatus() == UserStatus.SUSPENDED) {
-            throw new ForbiddenException("Connection partner is unavailable.");
+        if (!match.isActive()) {
+            throw new BadRequestException("Cannot propose a date for an inactive match.");
         }
 
+        User partner = match.getUser1().getId().equals(userId) ? match.getUser2() : match.getUser1();
+
+        // Safety: Block verification
         if (blockRepository.isBlocked(userId, partner.getId()) || blockRepository.isBlocked(partner.getId(), userId)) {
-            throw new ForbiddenException("Cannot schedule a date with this member.");
+            throw new ForbiddenException("Unable to coordinate dates due to active safety restrictions.");
         }
 
         DatePlan plan = new DatePlan(
@@ -112,22 +114,31 @@ public class DatePlanService {
         }
 
         // Strict state transitions:
-        // PENDING -> ACCEPTED, DECLINED, RESCHEDULE, CANCELLED
-        // RESCHEDULE -> ACCEPTED, DECLINED, CANCELLED
+        // PENDING -> ACCEPTED, DECLINED, RESCHEDULE_REQUESTED, CANCELLED
+        // RESCHEDULE_REQUESTED -> ACCEPTED, DECLINED, RESCHEDULE_REQUESTED, CANCELLED
         String currentStatus = plan.getStatus();
         if ("CANCELLED".equals(currentStatus) || "DECLINED".equals(currentStatus) || "COMPLETED".equals(currentStatus)) {
             throw new BadRequestException("Cannot respond to a date that is already " + currentStatus);
         }
 
         String targetStatus = req.getStatus() != null ? req.getStatus().trim().toUpperCase() : "ACCEPTED";
-        if (!targetStatus.equals("ACCEPTED") && !targetStatus.equals("DECLINED") && !targetStatus.equals("RESCHEDULE")) {
-            throw new BadRequestException("Status must be ACCEPTED, DECLINED, or RESCHEDULE");
+        if (!targetStatus.equals("ACCEPTED") && !targetStatus.equals("DECLINED") &&
+            !targetStatus.equals("RESCHEDULE") && !targetStatus.equals("RESCHEDULE_REQUESTED")) {
+            throw new BadRequestException("Status must be ACCEPTED, DECLINED, or RESCHEDULE_REQUESTED");
         }
 
-        plan.setStatus(targetStatus.equals("RESCHEDULE") ? "PENDING" : targetStatus);
-        if (req.getCounterSuggestion() != null) {
-            plan.setCounterSuggestion(req.getCounterSuggestion());
+        if (targetStatus.equals("RESCHEDULE") || targetStatus.equals("RESCHEDULE_REQUESTED")) {
+            plan.setStatus("RESCHEDULE_REQUESTED");
+            if (req.getCounterSuggestion() != null && !req.getCounterSuggestion().isBlank()) {
+                plan.setCounterSuggestion(req.getCounterSuggestion().trim());
+            }
+        } else {
+            plan.setStatus(targetStatus);
+            if (req.getCounterSuggestion() != null) {
+                plan.setCounterSuggestion(req.getCounterSuggestion());
+            }
         }
+
         DatePlan saved = datePlanRepository.save(plan);
 
         // Notify other user
@@ -137,7 +148,8 @@ public class DatePlanService {
             notification.setUser(otherUser);
             notification.setType("DATE_STATUS");
             notification.setTitle("Date Invitation Update");
-            notification.setMessage("Your date invitation is now " + targetStatus.toLowerCase() + ".");
+            String displayStatus = plan.getStatus().equals("RESCHEDULE_REQUESTED") ? "reschedule request" : plan.getStatus().toLowerCase();
+            notification.setMessage("Your date invitation is now " + displayStatus + ".");
             notification.setLink("/dates");
             notification.setRead(false);
             notificationRepository.save(notification);
@@ -178,7 +190,7 @@ public class DatePlanService {
             throw new ForbiddenException("Unauthorized to complete this date plan.");
         }
 
-        // Only ACCEPTED dates can be marked COMPLETED
+        // Only ACCEPTED dates can transition to COMPLETED
         if (!"ACCEPTED".equals(plan.getStatus())) {
             throw new BadRequestException("Only ACCEPTED dates can transition to COMPLETED. Current status: " + plan.getStatus());
         }
@@ -199,8 +211,9 @@ public class DatePlanService {
             throw new ForbiddenException("Unauthorized to provide feedback on this date plan.");
         }
 
-        if ("CANCELLED".equals(plan.getStatus()) || "DECLINED".equals(plan.getStatus())) {
-            throw new BadRequestException("Cannot submit feedback for a date that was " + plan.getStatus());
+        // Date must be COMPLETED before submitting private reflection
+        if (!"COMPLETED".equals(plan.getStatus())) {
+            throw new BadRequestException("Date must be marked as COMPLETED before submitting private reflection. Current status: " + plan.getStatus());
         }
 
         if (plan.getProposerId().equals(userId)) {
@@ -211,11 +224,6 @@ public class DatePlanService {
             plan.setRecipientNotes(req.getPrivateNotes());
         }
 
-        // Auto mark complete if both agreed or feedback is logged
-        if ("ACCEPTED".equals(plan.getStatus())) {
-            plan.setStatus("COMPLETED");
-        }
-
         DatePlan saved = datePlanRepository.save(plan);
         return DatePlanResponse.fromEntity(saved, userId);
     }
@@ -223,7 +231,8 @@ public class DatePlanService {
     @Transactional(readOnly = true)
     public List<DatePlanResponse> getMyDates(Long userId) {
         validateActiveUser(userId);
-        return datePlanRepository.findAllForUser(userId).stream()
+        List<DatePlan> dates = datePlanRepository.findAllForUser(userId);
+        return dates.stream()
                 .map(d -> DatePlanResponse.fromEntity(d, userId))
                 .collect(Collectors.toList());
     }
@@ -235,8 +244,8 @@ public class DatePlanService {
         Match match = matchRepository.findById(matchId)
                 .orElseThrow(() -> new ResourceNotFoundException("Match not found"));
 
-        if (!match.getUserOne().getId().equals(userId) && !match.getUserTwo().getId().equals(userId)) {
-            throw new ForbiddenException("You are not a participant in this connection.");
+        if (!match.getUser1().getId().equals(userId) && !match.getUser2().getId().equals(userId)) {
+            throw new ForbiddenException("Unauthorized to view date plans for this match.");
         }
 
         return datePlanRepository.findTopByMatchIdOrderByCreatedAtDesc(matchId)

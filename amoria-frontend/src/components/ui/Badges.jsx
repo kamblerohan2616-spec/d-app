@@ -1,30 +1,63 @@
-﻿import React, { useState } from 'react';
-import { ShieldCheck, Sparkles, Check, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  ShieldCheck,
+  Sparkles,
+  ChevronDown,
+  ChevronUp,
+  Heart,
+  CheckCircle,
+  XCircle,
+  Clock,
+  Lock,
+} from 'lucide-react';
 
 export const Badge = ({
   children,
-  variant = 'neutral', // neutral, primary, gold, success, warning, danger, info
-  size = 'md', // sm, md, lg
+  variant = 'neutral', // primary, gold, success, warning, danger, neutral
+  size = 'md', // sm, md
   icon: Icon,
-  className = '',
-  style = {},
   onClick,
+  style = {},
+  className = '',
 }) => {
-  const styles = {
-    neutral: { bg: 'var(--color-surface-subtle)', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' },
-    primary: { bg: 'var(--color-primary-soft)', color: 'var(--color-primary)', border: '1px solid rgba(184, 50, 79, 0.18)' },
-    gold: { bg: 'var(--color-accent-gold-soft)', color: 'var(--color-accent-gold-text)', border: '1px solid var(--color-accent-gold-border)' },
-    success: { bg: 'var(--color-success-soft)', color: 'var(--color-success)', border: '1px solid var(--color-success-border)' },
-    warning: { bg: 'var(--color-warning-soft)', color: 'var(--color-warning)', border: '1px solid var(--color-warning-border)' },
-    danger: { bg: 'var(--color-danger-soft)', color: 'var(--color-danger)', border: '1px solid var(--color-danger-border)' },
-    info: { bg: 'var(--color-info-soft)', color: 'var(--color-info)', border: '1px solid var(--color-info-border)' },
-  }[variant] || { bg: 'var(--color-surface-subtle)', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' };
+  const variantStyles = {
+    primary: {
+      bg: 'var(--color-primary-soft)',
+      color: 'var(--color-primary)',
+      border: '1px solid rgba(184, 50, 79, 0.2)',
+    },
+    gold: {
+      bg: 'var(--color-accent-gold-soft)',
+      color: 'var(--color-accent-gold-text)',
+      border: '1px solid var(--color-accent-gold-border)',
+    },
+    success: {
+      bg: 'var(--color-success-soft)',
+      color: 'var(--color-success)',
+      border: '1px solid var(--color-success-border)',
+    },
+    warning: {
+      bg: 'var(--color-warning-soft)',
+      color: 'var(--color-warning)',
+      border: '1px solid var(--color-warning-border)',
+    },
+    danger: {
+      bg: 'var(--color-danger-soft)',
+      color: 'var(--color-danger)',
+      border: '1px solid var(--color-danger-border)',
+    },
+    neutral: {
+      bg: 'var(--color-surface-subtle)',
+      color: 'var(--color-text-secondary)',
+      border: '1px solid var(--color-border)',
+    },
+  };
 
-  const sizeStyle = {
-    sm: { fontSize: '11px', padding: '2px 8px', height: '22px' },
-    md: { fontSize: '12px', padding: '4px 12px', height: '26px' },
-    lg: { fontSize: '13px', padding: '6px 14px', height: '32px' },
-  }[size];
+  const sizeStyle = size === 'sm'
+    ? { padding: '2px 8px', fontSize: '11px', borderRadius: 'var(--radius-full)' }
+    : { padding: '4px 12px', fontSize: '12px', borderRadius: 'var(--radius-full)' };
+
+  const styles = variantStyles[variant] || variantStyles.neutral;
 
   return (
     <span
@@ -32,10 +65,9 @@ export const Badge = ({
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: '5px',
-        borderRadius: 'var(--radius-full)',
-        fontFamily: 'var(--font-family-body)',
-        fontWeight: '500',
+        gap: '4px',
+        fontFamily: 'var(--font-family-brand)',
+        fontWeight: '600',
         backgroundColor: styles.bg,
         color: styles.color,
         border: styles.border,
@@ -54,12 +86,21 @@ export const Badge = ({
 };
 
 export const VerificationBadge = ({
-  label = 'Verified Identity',
+  status = 'APPROVED',
+  label,
   size = 'md',
   showText = true,
   className = '',
 }) => {
   const iconSize = size === 'sm' ? 12 : 14;
+
+  const isApproved = status === 'APPROVED' || status === 'VERIFIED';
+  const isPending = status === 'PENDING' || status === 'UNDER_REVIEW';
+
+  const displayLabel = label || (isApproved ? 'Verified Member' : isPending ? 'Under Review' : 'Identity Verification');
+  const bg = isApproved ? 'var(--color-accent-gold-soft)' : 'var(--color-surface-subtle)';
+  const color = isApproved ? 'var(--color-accent-gold-text)' : 'var(--color-text-secondary)';
+  const border = isApproved ? 'var(--color-accent-gold-border)' : 'var(--color-border)';
 
   return (
     <span
@@ -69,20 +110,20 @@ export const VerificationBadge = ({
         gap: '5px',
         padding: showText ? '3px 10px' : '4px',
         borderRadius: 'var(--radius-full)',
-        backgroundColor: 'var(--color-accent-gold-soft)',
-        color: 'var(--color-accent-gold-text)',
-        border: '1px solid var(--color-accent-gold-border)',
+        backgroundColor: bg,
+        color: color,
+        border: `1px solid ${border}`,
         fontFamily: 'var(--font-family-brand)',
         fontSize: size === 'sm' ? '11px' : '12px',
         fontWeight: '600',
-        boxShadow: '0 1px 3px rgba(197, 160, 89, 0.12)',
+        boxShadow: isApproved ? '0 1px 3px rgba(197, 160, 89, 0.12)' : 'none',
         userSelect: 'none',
       }}
-      title="Government ID & Biometric Verification Confirmed by Amoria Trust Desk"
+      title="Identity details reviewed and verified by Amoria staff"
       className={className}
     >
-      <ShieldCheck size={iconSize} color="var(--color-accent-gold)" strokeWidth={2.4} />
-      {showText && <span>{label}</span>}
+      <ShieldCheck size={iconSize} color={isApproved ? 'var(--color-accent-gold)' : 'var(--color-text-tertiary)'} strokeWidth={2.4} />
+      {showText && <span>{displayLabel}</span>}
     </span>
   );
 };
@@ -99,22 +140,27 @@ export const CompatibilityBadge = ({
 
   const getTier = (s) => {
     if (tier) return tier;
-    if (s >= 90) return 'Exceptional Resonance';
-    if (s >= 80) return 'Strong Alignment';
-    if (s >= 70) return 'Harmonious Connection';
-    return 'Moderate Harmony';
+    if (s >= 85) return 'Exceptional Resonance';
+    if (s >= 70) return 'Strong Alignment';
+    if (s >= 55) return 'Harmonious Potential';
+    return 'Promising Connection';
   };
 
   const currentTier = getTier(score);
 
-  // 5 Pillars breakdown data
-  const pillars = breakdown || [
-    { label: 'Relationship Intentions', weight: '30%', score: Math.min(100, score + 4) },
-    { label: 'Values & Family', weight: '25%', score: Math.max(70, score - 2) },
-    { label: 'Lifestyle Rhythms', weight: '20%', score: Math.min(98, score + 1) },
-    { label: 'Passions & Interests', weight: '15%', score: Math.max(65, score - 6) },
-    { label: 'Local Proximity', weight: '10%', score: Math.min(100, score + 5) },
-  ];
+  // Parse 5 Pillars real breakdown data (NEVER fabricate scores)
+  let pillars = null;
+  if (Array.isArray(breakdown) && breakdown.length > 0) {
+    pillars = breakdown;
+  } else if (breakdown && typeof breakdown === 'object') {
+    pillars = [
+      { label: 'Relationship Intentions', weight: '30%', score: breakdown.relationshipIntentions },
+      { label: 'Core Values & Family', weight: '25%', score: breakdown.coreValuesFamily },
+      { label: 'Lifestyle Rhythms', weight: '20%', score: breakdown.lifestyle },
+      { label: 'Passions & Interests', weight: '15%', score: breakdown.interests },
+      { label: 'Local Proximity', weight: '10%', score: breakdown.proximity },
+    ].filter(p => p.score !== undefined && p.score !== null);
+  }
 
   return (
     <div style={{ position: 'relative', display: 'inline-block' }} className={className}>
@@ -135,16 +181,6 @@ export const CompatibilityBadge = ({
           cursor: interactive ? 'pointer' : 'default',
           transition: 'all var(--transition-fast)',
           userSelect: 'none',
-        }}
-        onMouseEnter={(e) => {
-          if (interactive) {
-            e.currentTarget.style.backgroundColor = '#E2F2E8';
-          }
-        }}
-        onMouseLeave={(e) => {
-          if (interactive) {
-            e.currentTarget.style.backgroundColor = 'var(--color-success-soft)';
-          }
         }}
       >
         <Sparkles size={size === 'sm' ? 13 : 15} color="var(--color-success)" />
@@ -167,41 +203,58 @@ export const CompatibilityBadge = ({
             top: 'calc(100% + 8px)',
             left: 0,
             zIndex: 'var(--z-dropdown)',
-            width: '280px',
             backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-lg)',
+            borderRadius: 'var(--radius-xl)',
             border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-float)',
-            padding: '16px',
-            animation: 'fadeIn var(--transition-base)',
+            boxShadow: 'var(--shadow-modal)',
+            padding: '20px',
+            width: '320px',
+            animation: 'fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-            <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '13px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+            <span style={{ fontFamily: 'var(--font-family-brand)', fontWeight: '700', fontSize: '14px', color: 'var(--color-text-primary)' }}>
               5-Pillar Compatibility Breakdown
+            </span>
+            <span style={{ fontSize: '14px', fontWeight: '800', color: 'var(--color-primary)' }}>
+              {score}%
             </span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {pillars.map((p, idx) => (
-              <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--color-text-secondary)' }}>
-                  <span>{p.label} <span style={{ color: 'var(--color-text-tertiary)' }}>({p.weight})</span></span>
-                  <span style={{ fontWeight: '600', color: 'var(--color-text-primary)' }}>{p.score}%</span>
+          {pillars && pillars.length > 0 ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {pillars.map((p, idx) => (
+                <div key={idx}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '3px' }}>
+                    <span style={{ color: 'var(--color-text-secondary)', fontWeight: '500' }}>
+                      {p.label} <span style={{ opacity: 0.6, fontSize: '10px' }}>({p.weight})</span>
+                    </span>
+                    <span style={{ fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                      {p.score !== undefined ? `${p.score}%` : 'Not enough data'}
+                    </span>
+                  </div>
+                  <div style={{ width: '100%', height: '6px', backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        width: `${p.score || 0}%`,
+                        height: '100%',
+                        backgroundColor: (p.score || 0) >= 80 ? 'var(--color-primary)' : (p.score || 0) >= 60 ? 'var(--color-accent-gold)' : 'var(--color-text-tertiary)',
+                        borderRadius: 'var(--radius-full)',
+                        transition: 'width 0.4s ease',
+                      }}
+                    />
+                  </div>
                 </div>
-                <div style={{ width: '100%', height: '5px', backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
-                  <div
-                    style={{
-                      width: `${p.score}%`,
-                      height: '100%',
-                      backgroundColor: p.score >= 85 ? 'var(--color-success)' : 'var(--color-primary)',
-                      borderRadius: 'var(--radius-full)',
-                      transition: 'width 0.6s ease',
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
+          ) : (
+            <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: 1.5, margin: 0 }}>
+              Calculated across mutual relationship intentions, core values, lifestyle habits, passions, and geographical proximity.
+            </p>
+          )}
+
+          <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid var(--color-border)', fontSize: '11px', color: 'var(--color-text-tertiary)', textAlign: 'center' }}>
+            Verified Authentic Alignment Metrics
           </div>
         </div>
       )}
@@ -210,18 +263,24 @@ export const CompatibilityBadge = ({
 };
 
 export const StatusBadge = ({
-  status = 'active', // active, pending, accepted, scheduled, completed, declined
+  status = 'active',
   label,
   size = 'md',
 }) => {
+  const norm = (status || '').toLowerCase();
+
   const configs = {
     active: { label: label || 'Active', color: 'var(--color-success)', bg: 'var(--color-success-soft)', border: 'var(--color-success-border)' },
     pending: { label: label || 'Awaiting Response', color: 'var(--color-warning)', bg: 'var(--color-warning-soft)', border: 'var(--color-warning-border)' },
+    proposed: { label: label || 'Proposed', color: 'var(--color-warning)', bg: 'var(--color-warning-soft)', border: 'var(--color-warning-border)' },
     accepted: { label: label || 'Confirmed', color: 'var(--color-success)', bg: 'var(--color-success-soft)', border: 'var(--color-success-border)' },
     scheduled: { label: label || 'Scheduled', color: 'var(--color-info)', bg: 'var(--color-info-soft)', border: 'var(--color-info-border)' },
     completed: { label: label || 'Completed', color: 'var(--color-primary)', bg: 'var(--color-primary-soft)', border: 'rgba(184, 50, 79, 0.2)' },
     declined: { label: label || 'Declined', color: 'var(--color-danger)', bg: 'var(--color-danger-soft)', border: 'var(--color-danger-border)' },
-  }[status] || { label: label || status, color: 'var(--color-text-secondary)', bg: 'var(--color-surface-subtle)', border: 'var(--color-border)' };
+    cancelled: { label: label || 'Cancelled', color: 'var(--color-danger)', bg: 'var(--color-danger-soft)', border: 'var(--color-danger-border)' },
+    reschedule_requested: { label: label || 'Reschedule Requested', color: 'var(--color-accent-gold-text)', bg: 'var(--color-accent-gold-soft)', border: 'var(--color-accent-gold-border)' },
+    reschedule: { label: label || 'Reschedule Requested', color: 'var(--color-accent-gold-text)', bg: 'var(--color-accent-gold-soft)', border: 'var(--color-accent-gold-border)' },
+  }[norm] || { label: label || status, color: 'var(--color-text-secondary)', bg: 'var(--color-surface-subtle)', border: 'var(--color-border)' };
 
   return (
     <span
@@ -267,34 +326,21 @@ export const InterestChip = ({
       display: 'inline-flex',
       alignItems: 'center',
       gap: '6px',
-      padding: '7px 14px',
+      padding: '8px 16px',
       borderRadius: 'var(--radius-full)',
-      fontSize: '13px',
-      fontFamily: 'var(--font-family-body)',
-      fontWeight: selected ? '600' : '500',
-      backgroundColor: selected ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+      border: selected ? '1.5px solid var(--color-primary)' : '1px solid var(--color-border)',
+      backgroundColor: selected ? 'var(--color-primary-soft)' : '#FFFFFF',
       color: selected ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-      border: `1.5px solid ${selected ? 'var(--color-primary)' : 'var(--color-border)'}`,
+      fontFamily: 'var(--font-family-body)',
+      fontSize: '13px',
+      fontWeight: selected ? '600' : '400',
       cursor: disabled ? 'not-allowed' : 'pointer',
+      opacity: disabled ? 0.6 : 1,
       transition: 'all var(--transition-fast)',
-      outline: 'none',
-      userSelect: 'none',
-    }}
-    onMouseEnter={(e) => {
-      if (!disabled && !selected) {
-        e.currentTarget.style.borderColor = 'var(--color-border-hover)';
-        e.currentTarget.style.backgroundColor = 'var(--color-surface-subtle)';
-      }
-    }}
-    onMouseLeave={(e) => {
-      if (!disabled && !selected) {
-        e.currentTarget.style.borderColor = 'var(--color-border)';
-        e.currentTarget.style.backgroundColor = 'var(--color-surface)';
-      }
+      boxShadow: selected ? 'var(--shadow-subtle)' : 'none',
     }}
   >
-    {Icon && <Icon size={14} />}
+    {Icon && <Icon size={14} color={selected ? 'var(--color-primary)' : 'var(--color-text-tertiary)'} />}
     <span>{label}</span>
-    {selected && <Check size={13} strokeWidth={2.5} color="var(--color-primary)" />}
   </button>
 );

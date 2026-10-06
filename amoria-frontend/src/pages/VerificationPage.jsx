@@ -11,6 +11,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import safetyApi from '../api/safetyApi';
+import { useTranslation } from '../i18n/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
@@ -24,6 +25,7 @@ const DOC_TYPES = [
 ];
 
 export const VerificationPage = () => {
+  const { t } = useTranslation();
   const { user, refreshUser } = useAuth();
   const toast = useToast();
 
@@ -100,7 +102,7 @@ export const VerificationPage = () => {
           Community Verification
         </h1>
         <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: 1.6 }}>
-          Amoria requires identity verification to ensure a safe, authentic environment free from impersonators or fake profiles.
+          {t('verification.subtitle', 'Amoria provides trust-focused member verification to cultivate an authentic, intentional community. Submit your identity details for confidential review by our safety team.')}
         </p>
       </div>
 
@@ -143,10 +145,10 @@ export const VerificationPage = () => {
                   <VerificationBadge status={status} />
                 </div>
                 <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
-                  {status === 'APPROVED' && 'Your profile displays the verified emblem. Fellow members know you are authentic.'}
-                  {status === 'UNDER_REVIEW' && 'Your credentials have been submitted and are currently undergoing manual compliance check.'}
-                  {status === 'REJECTED' && (statusData?.rejectionReason || 'Document could not be validated. Please resubmit with clear details.')}
-                  {status === 'NOT_SUBMITTED' && 'You have not submitted identity documentation yet. Complete below to earn the verified badge.'}
+                  {status === 'APPROVED' && t('verification.approvedDesc', 'Your profile displays the verified emblem. Fellow members know you are authentic.')}
+                  {status === 'UNDER_REVIEW' && t('verification.underReviewDesc', 'Your credentials have been submitted and are currently undergoing manual compliance review by our trust team.')}
+                  {status === 'REJECTED' && (statusData?.rejectionReason || t('verification.rejectedDesc', 'Document could not be validated. Please resubmit with clear details.'))}
+                  {status === 'NOT_SUBMITTED' && t('verification.notSubmittedDesc', 'You have not submitted identity details yet. Complete below to request verification.')}
                 </p>
               </div>
             </div>
@@ -233,7 +235,7 @@ export const VerificationPage = () => {
               }}>
                 <Lock size={16} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
                 <span>
-                  All document details are encrypted and strictly used for authentication. Details are never visible on your public dating profile.
+                  {t('verification.privacyNotice', 'Submit your identity document details for manual review. Reviewed confidentially by our internal safety team. Details are never visible on your public dating profile.')}
                 </span>
               </div>
 

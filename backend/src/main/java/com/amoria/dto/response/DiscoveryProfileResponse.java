@@ -36,6 +36,26 @@ public class DiscoveryProfileResponse {
     private boolean photoShieldActive;
     private Integer distanceKm;
     private double discoveryRankingScore;
+    private Integer relationshipIntentions;
+    private Integer coreValuesFamily;
+    private Integer lifestylePillar;
+    private Integer interestsScore;
+    private Integer proximityScore;
+
+    public Integer getRelationshipIntentions() { return relationshipIntentions; }
+    public void setRelationshipIntentions(Integer score) { this.relationshipIntentions = score; }
+
+    public Integer getCoreValuesFamily() { return coreValuesFamily; }
+    public void setCoreValuesFamily(Integer score) { this.coreValuesFamily = score; }
+
+    public Integer getLifestylePillar() { return lifestylePillar; }
+    public void setLifestylePillar(Integer score) { this.lifestylePillar = score; }
+
+    public Integer getInterestsScore() { return interestsScore; }
+    public void setInterestsScore(Integer score) { this.interestsScore = score; }
+
+    public Integer getProximityScore() { return proximityScore; }
+    public void setProximityScore(Integer score) { this.proximityScore = score; }
 
     public DiscoveryProfileResponse() {}
 

@@ -183,19 +183,22 @@ public class DailyIntroductionService {
 
             try {
                 UserProfileResponse profileDto = userProfileService.getProfile(userId, candidateId);
-                responseList.add(new DailyIntroductionResponse(
-                        candidateId,
-                        profileDto,
-                        sc.result.getScore(),
-                        label,
-                        sc.result.getWhyConnect(),
-                        sc.result.getDistanceKm(),
-                        today
-                ));
+                responseList.add(initDailyResponse(candidateId, profileDto, sc.result, label, today));
             } catch (Exception ignored) {}
         }
 
         return responseList;
+    }
+
+
+    private DailyIntroductionResponse initDailyResponse(Long candidateId, UserProfileResponse profileDto, CompatibilityService.CompatibilityResult result, String label, LocalDate date) {
+        DailyIntroductionResponse r = new DailyIntroductionResponse(candidateId, profileDto, result.getScore(), label, result.getWhyConnect(), result.getDistanceKm(), date);
+        r.setRelationshipIntentions(result.getRelationshipIntentions());
+        r.setCoreValuesFamily(result.getCoreValuesFamily());
+        r.setLifestylePillar(result.getLifestyle());
+        r.setInterestsScore(result.getInterests());
+        r.setProximityScore(result.getProximity());
+        return r;
     }
 
     private static class ScoredCandidate {

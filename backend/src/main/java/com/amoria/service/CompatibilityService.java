@@ -4,11 +4,7 @@ import com.amoria.entity.UserProfile;
 import com.amoria.entity.enums.RelationshipIntention;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Service
 public class CompatibilityService {
@@ -17,15 +13,31 @@ public class CompatibilityService {
         private final int score;
         private final List<String> whyConnect;
         private final Integer distanceKm;
+        private final int relationshipIntentions;
+        private final int coreValuesFamily;
+        private final int lifestyle;
+        private final int interests;
+        private final int proximity;
 
         public CompatibilityResult(int score, List<String> whyConnect) {
-            this(score, whyConnect, null);
+            this(score, whyConnect, null, score, score, score, score, score);
         }
 
         public CompatibilityResult(int score, List<String> whyConnect, Integer distanceKm) {
+            this(score, whyConnect, distanceKm, score, score, score, score, score);
+        }
+
+        public CompatibilityResult(int score, List<String> whyConnect, Integer distanceKm,
+                                   int relationshipIntentions, int coreValuesFamily,
+                                   int lifestyle, int interests, int proximity) {
             this.score = score;
-            this.whyConnect = whyConnect;
+            this.whyConnect = whyConnect != null ? whyConnect : Collections.emptyList();
             this.distanceKm = distanceKm;
+            this.relationshipIntentions = relationshipIntentions;
+            this.coreValuesFamily = coreValuesFamily;
+            this.lifestyle = lifestyle;
+            this.interests = interests;
+            this.proximity = proximity;
         }
 
         public int getScore() {
@@ -38,6 +50,26 @@ public class CompatibilityService {
 
         public Integer getDistanceKm() {
             return distanceKm;
+        }
+
+        public int getRelationshipIntentions() {
+            return relationshipIntentions;
+        }
+
+        public int getCoreValuesFamily() {
+            return coreValuesFamily;
+        }
+
+        public int getLifestyle() {
+            return lifestyle;
+        }
+
+        public int getInterests() {
+            return interests;
+        }
+
+        public int getProximity() {
+            return proximity;
         }
     }
 
@@ -60,7 +92,7 @@ public class CompatibilityService {
 
     public CompatibilityResult calculateCompatibility(UserProfile userA, UserProfile userB) {
         if (userA == null || userB == null) {
-            return new CompatibilityResult(50, Collections.singletonList("New intentional connection"), null);
+            return new CompatibilityResult(50, Collections.singletonList("New intentional connection"), null, 50, 50, 50, 50, 50);
         }
 
         double score = 0.0;
@@ -113,12 +145,18 @@ public class CompatibilityService {
 
         int finalScore = (int) Math.round(Math.min(100.0, Math.max(20.0, score)));
 
+        int pIntention = (int) Math.round(Math.min(100.0, Math.max(0.0, (intentionScore / 30.0) * 100.0)));
+        int pValues = (int) Math.round(Math.min(100.0, Math.max(0.0, (valuesScore / 25.0) * 100.0)));
+        int pLifestyle = (int) Math.round(Math.min(100.0, Math.max(0.0, (lifestyleScore / 20.0) * 100.0)));
+        int pInterests = (int) Math.round(Math.min(100.0, Math.max(0.0, (interestsScore / 15.0) * 100.0)));
+        int pProximity = (int) Math.round(Math.min(100.0, Math.max(0.0, (locationScore / 10.0) * 100.0)));
+
         if (reasons.isEmpty()) {
             reasons.add("Shared commitment to mindful dating and intentional partnership");
             reasons.add("Complementary life stages and mutual goals");
         }
 
-        return new CompatibilityResult(finalScore, reasons, distanceKm);
+        return new CompatibilityResult(finalScore, reasons, distanceKm, pIntention, pValues, pLifestyle, pInterests, pProximity);
     }
 
     private double calculateIntentionScore(RelationshipIntention a, RelationshipIntention b, List<String> reasons) {
