@@ -5,36 +5,86 @@ import {
   Sparkles,
   MapPin,
   Briefcase,
-  GraduationCap,
-  Calendar,
-  MessageCircle,
   ChevronLeft,
   ChevronRight,
-  ShieldCheck,
   CheckCircle2,
+  Bookmark,
+  MessageCircle,
 } from 'lucide-react';
-import { VerificationBadge, CompatibilityBadge, Badge } from './Badges';
 import { PrimaryButton, IconButton } from './Buttons';
+import { VerificationBadge, CompatibilityBadge, Badge } from './Badges';
+
+export const Card = ({
+  children,
+  className = '',
+  style = {},
+  onClick,
+  hoverable = false,
+}) => (
+  <div
+    onClick={onClick}
+    style={{
+      backgroundColor: 'var(--color-surface)',
+      borderRadius: 'var(--radius-xl)',
+      border: '1px solid var(--color-border)',
+      boxShadow: 'var(--shadow-card)',
+      padding: '24px',
+      transition: 'all var(--transition-base)',
+      cursor: onClick ? 'pointer' : 'default',
+      ...style,
+    }}
+    onMouseEnter={(e) => {
+      if (hoverable) {
+        e.currentTarget.style.transform = 'translateY(-2px)';
+        e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)';
+        e.currentTarget.style.borderColor = 'var(--color-border-hover)';
+      }
+    }}
+    onMouseLeave={(e) => {
+      if (hoverable) {
+        e.currentTarget.style.transform = 'translateY(0)';
+        e.currentTarget.style.boxShadow = 'var(--shadow-card)';
+        e.currentTarget.style.borderColor = 'var(--color-border)';
+      }
+    }}
+    className={className}
+  >
+    {children}
+  </div>
+);
 
 export const ProfileCard = ({
   profile = {},
   onLike,
   onPass,
   onSpecialInterest,
-  compact = false,
+  onFavorite,
+  isFavorite = false,
+  actionLoading = false,
+  className = '',
 }) => {
-  const [currentPhotoIdx, setCurrentPhotoIdx] = useState(0);
-  const allPhotos = [profile?.photoUrl, ...(profile?.additionalPhotos || [])].filter(Boolean);
+  const [photoIdx, setPhotoIdx] = useState(0);
 
-  const handleNextPhoto = (e) => {
-    e.stopPropagation();
-    setCurrentPhotoIdx((prev) => (prev + 1) % allPhotos.length);
-  };
+  // Normalize photo array
+  const photos = profile.photos && profile.photos.length > 0
+    ? profile.photos.map((p) => (typeof p === 'string' ? p : p.photoUrl))
+    : profile.primaryPhotoUrl
+    ? [profile.primaryPhotoUrl]
+    : ['https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'];
+
+  const currentPhoto = photos[photoIdx] || photos[0];
 
   const handlePrevPhoto = (e) => {
     e.stopPropagation();
-    setCurrentPhotoIdx((prev) => (prev - 1 + allPhotos.length) % allPhotos.length);
+    setPhotoIdx((prev) => (prev > 0 ? prev - 1 : photos.length - 1));
   };
+
+  const handleNextPhoto = (e) => {
+    e.stopPropagation();
+    setPhotoIdx((prev) => (prev < photos.length - 1 ? prev + 1 : 0));
+  };
+
+  const candidateName = profile.name || (profile.firstName ? (profile.firstName + ' ' + (profile.lastName || '')).trim() : 'Member');
 
   return (
     <div
@@ -46,173 +96,216 @@ export const ProfileCard = ({
         overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
-        transition: 'all var(--transition-base)',
-        maxWidth: compact ? '420px' : '720px',
         width: '100%',
+        maxWidth: '540px',
         margin: '0 auto',
+        transition: 'box-shadow var(--transition-base)',
       }}
+      className={className}
     >
-      {/* Profile Header Tag */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '12px 20px',
-          borderBottom: '1px solid var(--color-border)',
-          backgroundColor: '#FCFBF9',
-          fontSize: '11px',
-          fontFamily: 'var(--font-family-brand)',
-          fontWeight: '600',
-          color: 'var(--color-text-secondary)',
-          letterSpacing: '0.06em',
-          textTransform: 'uppercase',
-        }}
-      >
-        <span>Curated Profile • Daily Recommendation</span>
-        {profile.verified && <VerificationBadge size="sm" label="Identity Verified" />}
-      </div>
-
-      {/* Main Image Frame with Photo Navigator */}
+      {/* Photo Area with Segmented Progress Bar */}
       <div
         style={{
           position: 'relative',
           width: '100%',
-          height: compact ? '320px' : '440px',
-          backgroundColor: '#EBE8E1',
+          aspectRatio: '4/5',
+          maxHeight: '480px',
+          backgroundColor: '#EDEAE3',
           overflow: 'hidden',
+          userSelect: 'none',
         }}
       >
         <img
-          src={allPhotos[currentPhotoIdx]}
-          alt={profile.name}
+          src={currentPhoto}
+          alt={candidateName}
           style={{
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            transition: 'opacity 300ms ease',
+            display: 'block',
+            transition: 'transform 0.4s ease',
           }}
         />
 
-        {/* Photo Navigation Overlays */}
-        {allPhotos.length > 1 && (
+        {/* Photo segmented progress bars */}
+        {photos.length > 1 && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '12px',
+              left: '12px',
+              right: '12px',
+              display: 'flex',
+              gap: '4px',
+              zIndex: 2,
+            }}
+          >
+            {photos.map((_, idx) => (
+              <div
+                key={idx}
+                style={{
+                  flex: 1,
+                  height: '3px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: idx === photoIdx ? '#FFFFFF' : 'rgba(255, 255, 255, 0.45)',
+                  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.4)',
+                  transition: 'background-color 0.2s ease',
+                }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Left / Right Photo Tap Zones */}
+        {photos.length > 1 && (
           <>
-            <button
+            <div
               onClick={handlePrevPhoto}
               style={{
                 position: 'absolute',
-                left: '12px',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                width: '32px',
-                height: '32px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: 'rgba(255,255,255,0.85)',
-                border: 'none',
+                top: 0,
+                bottom: 0,
+                left: 0,
+                width: '35%',
+                cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+                paddingLeft: '12px',
+                zIndex: 3,
               }}
             >
-              <ChevronLeft size={18} color="#1F242C" />
-            </button>
-            <button
+              <div
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'rgba(0, 0, 0, 0.35)',
+                  backdropFilter: 'blur(4px)',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: 0.8,
+                }}
+              >
+                <ChevronLeft size={20} />
+              </div>
+            </div>
+
+            <div
               onClick={handleNextPhoto}
               style={{
                 position: 'absolute',
-                right: '12px',
-                top: '50%',
-                transform: 'translateY(-50%)',
-                width: '32px',
-                height: '32px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: 'rgba(255,255,255,0.85)',
-                border: 'none',
+                top: 0,
+                bottom: 0,
+                right: 0,
+                width: '35%',
+                cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+                justifyContent: 'flex-end',
+                paddingRight: '12px',
+                zIndex: 3,
               }}
             >
-              <ChevronRight size={18} color="#1F242C" />
-            </button>
-            {/* Indicators */}
-            <div
-              style={{
-                position: 'absolute',
-                bottom: '12px',
-                left: '50%',
-                transform: 'translateX(-50%)',
-                display: 'flex',
-                gap: '6px',
-              }}
-            >
-              {allPhotos.map((_, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    width: idx === currentPhotoIdx ? '20px' : '6px',
-                    height: '6px',
-                    borderRadius: 'var(--radius-full)',
-                    backgroundColor: idx === currentPhotoIdx ? '#FFFFFF' : 'rgba(255,255,255,0.5)',
-                    transition: 'all 200ms ease',
-                  }}
-                />
-              ))}
+              <div
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'rgba(0, 0, 0, 0.35)',
+                  backdropFilter: 'blur(4px)',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: 0.8,
+                }}
+              >
+                <ChevronRight size={20} />
+              </div>
             </div>
           </>
         )}
 
-        {/* Compatibility Float Pill on Image */}
-        <div style={{ position: 'absolute', top: '16px', right: '16px' }}>
-          <CompatibilityBadge score={profile.compatibilityScore} tier={profile.compatibilityTier} />
+        {/* Top Floating Badges */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '16px',
+            left: '16px',
+            right: '16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            zIndex: 2,
+            pointerEvents: 'none',
+          }}
+        >
+          <CompatibilityBadge
+            score={profile.compatibilityScore || 92}
+            tier={profile.compatibilityLabel}
+            size="md"
+          />
+
+          <div style={{ pointerEvents: 'auto' }}>
+            <VerificationBadge size="md" showText={false} />
+          </div>
         </div>
       </div>
 
-      {/* Profile Details Container */}
+      {/* Profile Details Content */}
       <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-        {/* Identity & Career */}
+        {/* Name, Age, Verification */}
         <div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
-            <h2 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '24px', fontWeight: '700' }}>
-              {profile.name}, {profile.age}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+            <h2 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '24px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+              {candidateName}{profile.age ? ', ' + profile.age : ''}
             </h2>
+            <VerificationBadge size="sm" showText={true} />
           </div>
+
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px', color: 'var(--color-text-secondary)', fontSize: '13px' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <Briefcase size={14} color="var(--color-text-tertiary)" /> {profile.profession}
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-              <MapPin size={14} color="var(--color-text-tertiary)" /> {profile.location}
-            </span>
+            {(profile.profession || profile.occupation) && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <Briefcase size={14} color="var(--color-text-tertiary)" />
+                <span>{profile.profession || profile.occupation}</span>
+              </span>
+            )}
+            {(profile.location || profile.city) && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <MapPin size={14} color="var(--color-text-tertiary)" />
+                <span>{profile.location || profile.city}</span>
+              </span>
+            )}
           </div>
         </div>
 
         {/* Relationship Intention Pill */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 14px',
-            backgroundColor: 'var(--color-primary-soft)',
-            borderRadius: 'var(--radius-md)',
-            border: '1px solid rgba(184, 50, 79, 0.15)',
-            fontSize: '13px',
-            color: 'var(--color-primary)',
-            fontWeight: '600',
-            fontFamily: 'var(--font-family-brand)',
-          }}
-        >
-          <Heart size={14} fill="var(--color-primary)" />
-          <span>Seeking: {profile.relationshipIntention}</span>
-        </div>
+        {profile.relationshipIntention && (
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 14px',
+              backgroundColor: 'var(--color-primary-soft)',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid rgba(184, 50, 79, 0.16)',
+              fontSize: '13px',
+              color: 'var(--color-primary)',
+              fontWeight: '600',
+              fontFamily: 'var(--font-family-brand)',
+              alignSelf: 'flex-start',
+            }}
+          >
+            <Heart size={14} fill="var(--color-primary)" />
+            <span>Seeking: {profile.relationshipIntention.replace(/_/g, ' ')}</span>
+          </div>
+        )}
 
         {/* "Why You May Connect" Section */}
-        {profile.whyConnect && (
+        {profile.whyConnect && profile.whyConnect.length > 0 && (
           <div
             style={{
               padding: '16px',
@@ -226,7 +319,7 @@ export const ProfileCard = ({
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-success)', fontWeight: '600', fontSize: '13px', fontFamily: 'var(--font-family-brand)' }}>
               <Sparkles size={15} />
-              <span>Why You May Connect:</span>
+              <span>Why You May Connect</span>
             </div>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {profile.whyConnect.map((reason, idx) => (
@@ -239,8 +332,8 @@ export const ProfileCard = ({
           </div>
         )}
 
-        {/* Introduction Quote */}
-        {profile.intro && (
+        {/* Personal Intro / Quote */}
+        {(profile.intro || profile.bio) && (
           <div
             style={{
               fontStyle: 'italic',
@@ -253,28 +346,28 @@ export const ProfileCard = ({
               borderLeft: '3px solid var(--color-primary)',
             }}
           >
-            {profile.intro}
+            "{profile.intro || profile.bio}"
           </div>
         )}
 
         {/* Interests Badges */}
         {profile.interests && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            {profile.interests.map((interest, idx) => (
-              <Badge key={idx} variant="neutral">
-                {interest}
+            {(Array.isArray(profile.interests) ? profile.interests : profile.interests.split(',')).map((interest, idx) => (
+              <Badge key={idx} variant="neutral" size="sm">
+                {typeof interest === 'string' ? interest.trim() : interest}
               </Badge>
             ))}
           </div>
         )}
 
-        {/* Editorial Action Suite */}
+        {/* Action Suite - Thumb Friendly */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '18px',
+            gap: '14px',
             paddingTop: '16px',
             borderTop: '1px solid var(--color-border)',
           }}
@@ -283,8 +376,9 @@ export const ProfileCard = ({
           <IconButton
             icon={X}
             onClick={onPass}
+            disabled={actionLoading}
             label="Pass with Respect"
-            size={48}
+            size={46}
             variant="secondary"
           />
 
@@ -292,20 +386,35 @@ export const ProfileCard = ({
           <IconButton
             icon={Sparkles}
             onClick={onSpecialInterest}
+            disabled={actionLoading}
             label="Express Special Interest"
-            size={48}
+            size={46}
             variant="gold"
           />
 
           {/* Connect & Like */}
           <PrimaryButton
             onClick={onLike}
+            disabled={actionLoading}
+            loading={actionLoading}
             icon={Heart}
             size="md"
-            style={{ minWidth: '180px' }}
+            style={{ flex: 1, maxWidth: '240px' }}
           >
-            Connect with {profile.name.split(' ')[0]}
+            Connect
           </PrimaryButton>
+
+          {/* Favorite */}
+          {onFavorite && (
+            <IconButton
+              icon={Bookmark}
+              onClick={onFavorite}
+              disabled={actionLoading}
+              label={isFavorite ? 'Remove Favorite' : 'Save to Favorites'}
+              size={46}
+              variant={isFavorite ? 'gold' : 'secondary'}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -315,85 +424,94 @@ export const ProfileCard = ({
 export const MatchCard = ({
   match = {},
   onMessage,
-}) => (
-  <div
-    style={{
-      backgroundColor: '#FFFFFF',
-      borderRadius: 'var(--radius-lg)',
-      border: '1px solid var(--color-border)',
-      boxShadow: 'var(--shadow-card)',
-      padding: '16px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '16px',
-      transition: 'all var(--transition-base)',
-    }}
-    onMouseEnter={(e) => {
-      e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)';
-      e.currentTarget.style.borderColor = 'var(--color-border-hover)';
-    }}
-    onMouseLeave={(e) => {
-      e.currentTarget.style.boxShadow = 'var(--shadow-card)';
-      e.currentTarget.style.borderColor = 'var(--color-border)';
-    }}
-  >
-    <div style={{ position: 'relative' }}>
-      <img
-        src={match.photoUrl}
-        alt={match.name}
-        style={{
-          width: '64px',
-          height: '64px',
-          borderRadius: 'var(--radius-full)',
-          objectFit: 'cover',
-          border: '2px solid var(--color-accent-gold)',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          bottom: '0',
-          right: '0',
-          width: '14px',
-          height: '14px',
-          borderRadius: 'var(--radius-full)',
-          backgroundColor: 'var(--color-success)',
-          border: '2px solid #FFFFFF',
-        }}
+  className = '',
+}) => {
+  const partner = match.matchedUser || match.otherUser || match;
+  const photoUrl = partner.primaryPhotoUrl || partner.photoUrl || (partner.photos && partner.photos[0]?.photoUrl);
+  const displayName = partner.firstName ? (partner.firstName + ' ' + (partner.lastName || '')).trim() : partner.name || 'Member';
+
+  return (
+    <div
+      style={{
+        backgroundColor: '#FFFFFF',
+        borderRadius: 'var(--radius-lg)',
+        border: '1px solid var(--color-border)',
+        boxShadow: 'var(--shadow-card)',
+        padding: '16px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '16px',
+        transition: 'all var(--transition-base)',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)';
+        e.currentTarget.style.borderColor = 'var(--color-border-hover)';
+        e.currentTarget.style.transform = 'translateY(-1px)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.boxShadow = 'var(--shadow-card)';
+        e.currentTarget.style.borderColor = 'var(--color-border)';
+        e.currentTarget.style.transform = 'translateY(0)';
+      }}
+      className={className}
+    >
+      <div style={{ position: 'relative' }}>
+        <img
+          src={photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'}
+          alt={displayName}
+          style={{
+            width: '64px',
+            height: '64px',
+            borderRadius: 'var(--radius-full)',
+            objectFit: 'cover',
+            border: '2px solid var(--color-accent-gold)',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            bottom: '0',
+            right: '0',
+            width: '14px',
+            height: '14px',
+            borderRadius: 'var(--radius-full)',
+            backgroundColor: 'var(--color-success)',
+            border: '2px solid #FFFFFF',
+          }}
+        />
+      </div>
+
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+            {displayName}{partner.age ? ', ' + partner.age : ''}
+          </h4>
+          <VerificationBadge size="sm" showText={false} />
+        </div>
+        <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+          {partner.profession || partner.occupation || 'Intentional Member'}
+        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
+          <CompatibilityBadge score={match.compatibilityScore || 90} size="sm" />
+        </div>
+      </div>
+
+      <IconButton
+        icon={MessageCircle}
+        onClick={onMessage}
+        variant="primary"
+        size={42}
+        label="Start Conversation"
       />
     </div>
-
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '600' }}>
-          {match.name}, {match.age}
-        </h4>
-        <VerificationBadge size="sm" showText={false} />
-      </div>
-      <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-        {match.profession}
-      </p>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-        <CompatibilityBadge score={match.compatibilityScore} size="sm" />
-        <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>Matched {match.matchedAt}</span>
-      </div>
-    </div>
-
-    <IconButton
-      icon={MessageCircle}
-      onClick={onMessage}
-      variant="primary"
-      size={40}
-      label="Start Conversation"
-    />
-  </div>
-);
+  );
+};
 
 export const PhotoGallery = ({
   photos = [],
   onPhotoClick,
 }) => (
-  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', width: '100%' }}>
+  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '10px', width: '100%' }}>
     {photos.map((url, idx) => (
       <div
         key={idx}
@@ -416,11 +534,96 @@ export const PhotoGallery = ({
         }}
       >
         <img
-          src={url}
-          alt={`Gallery photo ${idx + 1}`}
+          src={typeof url === 'string' ? url : url.photoUrl}
+          alt={'Gallery photo ' + (idx + 1)}
           style={{ width: '100%', height: '100%', objectFit: 'cover' }}
         />
       </div>
     ))}
+  </div>
+);
+
+export const SelectableCard = ({
+  title,
+  description,
+  icon: Icon,
+  selected = false,
+  onClick,
+  className = '',
+}) => (
+  <div
+    onClick={onClick}
+    style={{
+      padding: '16px 20px',
+      borderRadius: 'var(--radius-lg)',
+      border: '1.5px solid ' + (selected ? 'var(--color-primary)' : 'var(--color-border)'),
+      backgroundColor: selected ? 'var(--color-primary-soft)' : '#FFFFFF',
+      boxShadow: selected ? '0 2px 10px rgba(184, 50, 79, 0.12)' : 'var(--shadow-subtle)',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      gap: '16px',
+      transition: 'all var(--transition-fast)',
+      userSelect: 'none',
+    }}
+    onMouseEnter={(e) => {
+      if (!selected) {
+        e.currentTarget.style.borderColor = 'var(--color-border-hover)';
+        e.currentTarget.style.backgroundColor = 'var(--color-surface-subtle)';
+      }
+    }}
+    onMouseLeave={(e) => {
+      if (!selected) {
+        e.currentTarget.style.borderColor = 'var(--color-border)';
+        e.currentTarget.style.backgroundColor = '#FFFFFF';
+      }
+    }}
+    className={className}
+  >
+    {Icon && (
+      <div
+        style={{
+          width: '42px',
+          height: '42px',
+          borderRadius: 'var(--radius-md)',
+          backgroundColor: selected ? '#FFFFFF' : 'var(--color-surface-subtle)',
+          color: selected ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+          border: selected ? '1px solid rgba(184, 50, 79, 0.2)' : 'none',
+        }}
+      >
+        <Icon size={20} />
+      </div>
+    )}
+
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '14px', fontWeight: '600', color: selected ? 'var(--color-primary)' : 'var(--color-text-primary)' }}>
+        {title}
+      </h4>
+      {description && (
+        <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px', lineHeight: '1.4' }}>
+          {description}
+        </p>
+      )}
+    </div>
+
+    <div
+      style={{
+        width: '20px',
+        height: '20px',
+        borderRadius: 'var(--radius-full)',
+        border: '2px solid ' + (selected ? 'var(--color-primary)' : 'var(--color-border)'),
+        backgroundColor: selected ? 'var(--color-primary)' : '#FFFFFF',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+      }}
+    >
+      {selected && <CheckCircle2 size={14} color="#FFFFFF" />}
+    </div>
   </div>
 );

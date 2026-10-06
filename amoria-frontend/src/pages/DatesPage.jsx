@@ -1,20 +1,70 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { datePlanApi } from '../api/datePlanApi';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Calendar, MapPin, Clock, Coffee, Heart, CheckCircle2, XCircle, AlertCircle, MessageCircle } from 'lucide-react';
-import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
+import {
+  Calendar,
+  MapPin,
+  Clock,
+  Coffee,
+  Heart,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  MessageCircle,
+  Sparkles,
+  ChevronRight,
+  Lock,
+  CalendarHeart,
+  Utensils,
+  Footprints,
+  Palette,
+  Video,
+  FileText
+} from 'lucide-react';
+import { PrimaryButton, SecondaryButton, GhostButton } from '../components/ui/Buttons';
+import { StatusBadge, Badge } from '../components/ui/Badges';
+import { Modal } from '../components/ui/Overlays';
+import { EmptyState, SkeletonLoader } from '../components/ui/Feedback';
 import { formatDate } from '../utils/formatters';
+
+const DATE_TYPE_CONFIG = {
+  COFFEE: { label: 'Coffee & Conversation', icon: Coffee, color: '#B8324F' },
+  DINNER: { label: 'Romantic Dinner', icon: Utensils, color: '#C5A059' },
+  WALK: { label: 'Walk & Talk', icon: Footprints, color: '#2D8A66' },
+  ACTIVITY: { label: 'Cultural / Art Outing', icon: Palette, color: '#6A5ACD' },
+  VIRTUAL: { label: 'Virtual Video Date', icon: Video, color: '#2B6CB0' },
+  DEFAULT: { label: 'Curated Date', icon: CalendarHeart, color: '#B8324F' }
+};
+
+const STAGES = [
+  { key: 'PROPOSED', label: 'Proposed' },
+  { key: 'ACCEPTED', label: 'Accepted' },
+  { key: 'SCHEDULED', label: 'Confirmed' },
+  { key: 'COMPLETED', label: 'Completed' },
+  { key: 'REFLECTION', label: 'Reflection' }
+];
 
 export const DatesPage = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const toast = useToast();
+
   const [dates, setDates] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [feedbackModal, setFeedbackModal] = useState(null); // datePlan object
+  const [activeTab, setActiveTab] = useState('ALL'); // ALL, UPCOMING, COMPLETED, PAST
+
+  // Private Feedback Modal
+  const [feedbackModal, setFeedbackModal] = useState(null);
   const [feedbackChoice, setFeedbackChoice] = useState('WOULD_MEET_AGAIN');
   const [privateNotes, setPrivateNotes] = useState('');
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
+
+  // Cancellation Modal
+  const [cancelModal, setCancelModal] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [submittingCancel, setSubmittingCancel] = useState(false);
 
   useEffect(() => {
     fetchDates();
@@ -25,10 +75,10 @@ export const DatesPage = () => {
       setLoading(true);
       const res = await datePlanApi.getMyDates();
       if (res && res.data) {
-        setDates(res.data);
+        setDates(Array.isArray(res.data) ? res.data : []);
       }
     } catch (err) {
-      toast.error('Failed to load scheduled dates: ' + (err.message || 'Server error'));
+      toast.error('Unable to load your courtship dates: ' + (err.message || 'Network error'));
     } finally {
       setLoading(false);
     }
@@ -37,31 +87,37 @@ export const DatesPage = () => {
   const handleRespond = async (dateId, status) => {
     try {
       await datePlanApi.respondToDate(dateId, status);
-      toast.success(`Date ${status.toLowerCase()}`);
+      toast.success(status === 'ACCEPTED' ? 'Date invitation accepted!' : 'Date invitation declined');
       fetchDates();
     } catch (err) {
-      toast.error('Could not update date: ' + (err.message || 'Error'));
-    }
-  };
-
-  const handleCancel = async (dateId) => {
-    if (!window.confirm('Are you sure you want to cancel this scheduled date?')) return;
-    try {
-      await datePlanApi.cancelDate(dateId);
-      toast.info('Date cancelled');
-      fetchDates();
-    } catch (err) {
-      toast.error('Could not cancel date: ' + (err.message || 'Error'));
+      toast.error(err.message || 'Failed to update invitation status');
     }
   };
 
   const handleComplete = async (dateId) => {
     try {
       await datePlanApi.completeDate(dateId);
-      toast.success('Date marked as completed! You can now share private feedback.');
+      toast.success('Date marked as completed! Take a moment to record your confidential reflection.');
       fetchDates();
     } catch (err) {
-      toast.error('Could not complete date: ' + (err.message || 'Error'));
+      toast.error(err.message || 'Failed to mark date as complete');
+    }
+  };
+
+  const handleCancelSubmit = async (e) => {
+    e.preventDefault();
+    if (!cancelModal) return;
+    try {
+      setSubmittingCancel(true);
+      await datePlanApi.cancelDate(cancelModal.id, cancelReason);
+      toast.info('Date plan cancelled');
+      setCancelModal(null);
+      setCancelReason('');
+      fetchDates();
+    } catch (err) {
+      toast.error(err.message || 'Failed to cancel date');
+    } finally {
+      setSubmittingCancel(false);
     }
   };
 
@@ -70,279 +126,574 @@ export const DatesPage = () => {
     if (!feedbackModal) return;
     try {
       setSubmittingFeedback(true);
-      await datePlanApi.submitFeedback(feedbackModal.id, feedbackChoice, privateNotes);
-      toast.success('Private feedback recorded. This is kept completely confidential.');
+      await datePlanApi.submitFeedback(feedbackModal.id, {
+        rating: feedbackChoice,
+        privateNotes: privateNotes.trim(),
+        wouldMeetAgain: feedbackChoice === 'WOULD_MEET_AGAIN' || feedbackChoice === 'GOOD_CONNECTION'
+      });
+      toast.success('Your confidential reflection has been saved safely.');
       setFeedbackModal(null);
       setPrivateNotes('');
       fetchDates();
     } catch (err) {
-      toast.error('Could not save feedback: ' + (err.message || 'Error'));
+      toast.error(err.message || 'Failed to submit reflection');
     } finally {
       setSubmittingFeedback(false);
     }
   };
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'ACCEPTED':
-        return <span style={{ backgroundColor: '#E8F5E9', color: '#2E7D32', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600' }}>Confirmed</span>;
-      case 'PENDING':
-        return <span style={{ backgroundColor: '#FFF3E0', color: '#E65100', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600' }}>Awaiting Response</span>;
-      case 'DECLINED':
-        return <span style={{ backgroundColor: '#FFEBEE', color: '#C62828', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600' }}>Declined</span>;
-      case 'CANCELLED':
-        return <span style={{ backgroundColor: '#ECEFF1', color: '#546E7A', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600' }}>Cancelled</span>;
-      case 'COMPLETED':
-        return <span style={{ backgroundColor: '#F3E5F5', color: '#7B1FA2', padding: '3px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: '600' }}>Completed</span>;
-      default:
-        return null;
+  const filteredDates = useMemo(() => {
+    if (activeTab === 'ALL') return dates;
+    if (activeTab === 'UPCOMING') {
+      return dates.filter(d => ['PROPOSED', 'ACCEPTED', 'SCHEDULED'].includes(d.status));
     }
+    if (activeTab === 'COMPLETED') {
+      return dates.filter(d => d.status === 'COMPLETED');
+    }
+    if (activeTab === 'PAST') {
+      return dates.filter(d => ['CANCELLED', 'DECLINED'].includes(d.status));
+    }
+    return dates;
+  }, [dates, activeTab]);
+
+  const getStageIndex = (status, hasFeedback) => {
+    if (status === 'PROPOSED') return 0;
+    if (status === 'ACCEPTED') return 1;
+    if (status === 'SCHEDULED') return 2;
+    if (status === 'COMPLETED') return hasFeedback ? 4 : 3;
+    return -1;
   };
 
-  if (loading) {
-    return (
-      <div style={{ padding: '40px 16px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
-        Loading your dating journey...
-      </div>
-    );
-  }
-
   return (
-    <div style={{ maxWidth: '850px', margin: '0 auto', padding: '24px 16px' }}>
-      <div style={{ marginBottom: '24px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: '700', color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Calendar size={26} color="var(--color-primary)" />
-          First Date Journey & Scheduling
-        </h1>
-        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Move from meaningful connection to real-world dates. Coordinate first dates, confirm details, and leave private post-date feedback.
-        </p>
-      </div>
-
-      {dates.length === 0 ? (
-        <div style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--color-border)',
-          padding: '48px 24px',
-          textAlign: 'center',
-          boxShadow: 'var(--shadow-sm)'
-        }}>
-          <Coffee size={48} color="var(--color-border)" style={{ margin: '0 auto 16px' }} />
-          <h3 style={{ fontSize: '18px', fontWeight: '600', color: 'var(--color-text-primary)', marginBottom: '8px' }}>
-            No Dates Scheduled Yet
-          </h3>
-          <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', maxWidth: '420px', margin: '0 auto 24px' }}>
-            When you're chatting with a mutual match, open the chat options and propose a first date to transition from messaging into real life.
+    <div style={{ maxWidth: '960px', width: '100%', margin: '0 auto', padding: '24px 16px 80px 16px' }}>
+      {/* Header */}
+      <div style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'flex-start',
+        justifyContent: 'space-between',
+        gap: '16px',
+        marginBottom: '28px',
+        paddingBottom: '20px',
+        borderBottom: '1px solid var(--color-border)'
+      }}>
+        <div>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--color-gold-text)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '6px' }}>
+            <CalendarHeart size={15} />
+            <span>Intentional Courtship</span>
+          </div>
+          <h1 style={{ fontSize: '28px', fontWeight: '700', color: 'var(--color-text-primary)', fontFamily: 'var(--font-brand)', margin: 0 }}>
+            Your Dates & Courtship Journey
+          </h1>
+          <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '6px', maxWidth: '640px', lineHeight: 1.5 }}>
+            Moving from online connection to thoughtful, memorable real-life courtship. Keep track of invitations, confirmed plans, and private post-date reflections.
           </p>
-          <SecondaryButton onClick={() => navigate('/matches')}>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px' }}>
+          <SecondaryButton onClick={() => navigate('/matches')} icon={MessageCircle}>
             View Matches
           </SecondaryButton>
         </div>
-      ) : (
+      </div>
+
+      {/* Filter Tabs */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        overflowX: 'auto',
+        paddingBottom: '12px',
+        marginBottom: '24px',
+        scrollbarWidth: 'none'
+      }}>
+        {[
+          { key: 'ALL', label: 'All Dates (' + dates.length + ')' },
+          { key: 'UPCOMING', label: 'Active & Upcoming (' + dates.filter(d => ['PROPOSED', 'ACCEPTED', 'SCHEDULED'].includes(d.status)).length + ')' },
+          { key: 'COMPLETED', label: 'Completed (' + dates.filter(d => d.status === 'COMPLETED').length + ')' },
+          { key: 'PAST', label: 'Archived (' + dates.filter(d => ['CANCELLED', 'DECLINED'].includes(d.status)).length + ')' },
+        ].map(tab => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            style={{
+              padding: '8px 18px',
+              borderRadius: 'var(--radius-full)',
+              fontSize: '13px',
+              fontWeight: activeTab === tab.key ? '600' : '500',
+              border: 'none',
+              backgroundColor: activeTab === tab.key ? 'var(--color-primary)' : 'var(--color-surface)',
+              color: activeTab === tab.key ? '#FFFFFF' : 'var(--color-text-secondary)',
+              boxShadow: activeTab === tab.key ? 'var(--shadow-card)' : 'inset 0 0 0 1px var(--color-border)',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              transition: 'all var(--transition-fast)'
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Content */}
+      {loading ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {dates.map((dateItem) => (
-            <div
-              key={dateItem.id}
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 'var(--radius-lg)',
-                border: '1px solid var(--color-border)',
-                padding: '20px',
-                boxShadow: 'var(--shadow-sm)'
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <div style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: 'var(--radius-md)',
-                    backgroundColor: 'var(--color-primary-soft)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'var(--color-primary)'
-                  }}>
-                    <Coffee size={20} />
+          <SkeletonLoader count={3} type="card" />
+        </div>
+      ) : filteredDates.length === 0 ? (
+        <EmptyState
+          icon={CalendarHeart}
+          title={activeTab === 'ALL' ? 'No courtship dates scheduled yet' : 'No dates in this category'}
+          description={
+            activeTab === 'ALL'
+              ? 'When you and a mutual match feel aligned, use the "Propose a Date" action inside your chat to coordinate a thoughtful meet-up.'
+              : 'You have no dates under this filter right now.'
+          }
+          actionLabel="Explore Your Matches"
+          onAction={() => navigate('/matches')}
+        />
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {filteredDates.map((dateItem) => {
+            const isProposer = user && (user.id === dateItem.proposerId || user.userId === dateItem.proposerId);
+            const otherUser = isProposer ? dateItem.recipient : dateItem.proposer;
+            const otherName = otherUser ? (otherUser.firstName || otherUser.fullName || 'Your Connection') : 'Your Connection';
+            const otherPhoto = otherUser?.primaryPhotoUrl || otherUser?.photoUrl;
+            const typeConfig = DATE_TYPE_CONFIG[dateItem.dateType] || DATE_TYPE_CONFIG.DEFAULT;
+            const TypeIcon = typeConfig.icon;
+            const stageIdx = getStageIndex(dateItem.status, Boolean(dateItem.hasFeedback || dateItem.feedbackSubmitted));
+            const isPast = ['CANCELLED', 'DECLINED'].includes(dateItem.status);
+
+            return (
+              <div
+                key={dateItem.id}
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 'var(--radius-xl)',
+                  border: '1px solid var(--color-border)',
+                  boxShadow: 'var(--shadow-card)',
+                  padding: '24px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '20px',
+                  position: 'relative',
+                  overflow: 'hidden'
+                }}
+              >
+                {/* Top Banner / Type Badge */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div style={{
+                      width: '42px',
+                      height: '42px',
+                      borderRadius: 'var(--radius-lg)',
+                      backgroundColor: 'var(--color-primary-soft)',
+                      color: 'var(--color-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      <TypeIcon size={22} />
+                    </div>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                          {typeConfig.label}
+                        </span>
+                        <StatusBadge status={dateItem.status} />
+                      </div>
+                      <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
+                        {isProposer ? 'Proposed by you' : `Proposed by ${otherName}`}
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <h3 style={{ fontSize: '16px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
-                      {dateItem.dateType} Date
-                    </h3>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-                      <Calendar size={13} />
-                      <span>{formatDate(dateItem.proposedDate)}</span>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {dateItem.status === 'COMPLETED' && (
+                      <Badge variant={dateItem.hasFeedback ? 'gold' : 'neutral'} icon={dateItem.hasFeedback ? Lock : Sparkles}>
+                        {dateItem.hasFeedback ? 'Private Reflection Saved' : 'Reflection Pending'}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+
+                {/* Visual Courtship Journey Progress (if active or completed) */}
+                {!isPast && (
+                  <div style={{
+                    padding: '14px 18px',
+                    borderRadius: 'var(--radius-lg)',
+                    backgroundColor: 'var(--color-surface-subtle)',
+                    border: '1px solid var(--color-border)'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'relative' }}>
+                      {/* Connecting Line */}
+                      <div style={{
+                        position: 'absolute',
+                        top: '12px',
+                        left: '20px',
+                        right: '20px',
+                        height: '2px',
+                        backgroundColor: 'var(--color-border)',
+                        zIndex: 0
+                      }} />
+                      {/* Active Progress Line */}
+                      <div style={{
+                        position: 'absolute',
+                        top: '12px',
+                        left: '20px',
+                        width: `${(Math.max(0, stageIdx) / 4) * 100}%`,
+                        maxWidth: 'calc(100% - 40px)',
+                        height: '2px',
+                        backgroundColor: 'var(--color-primary)',
+                        transition: 'width 0.4s ease',
+                        zIndex: 1
+                      }} />
+
+                      {STAGES.map((stg, idx) => {
+                        const isDone = stageIdx >= idx;
+                        const isCurrent = stageIdx === idx;
+                        return (
+                          <div
+                            key={stg.key}
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              position: 'relative',
+                              zIndex: 2
+                            }}
+                          >
+                            <div style={{
+                              width: '24px',
+                              height: '24px',
+                              borderRadius: 'var(--radius-full)',
+                              backgroundColor: isDone ? 'var(--color-primary)' : '#FFFFFF',
+                              color: isDone ? '#FFFFFF' : 'var(--color-text-tertiary)',
+                              border: `2px solid ${isDone ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '11px',
+                              fontWeight: '700',
+                              boxShadow: isCurrent ? '0 0 0 3px rgba(184, 50, 79, 0.2)' : 'none'
+                            }}>
+                              {isDone ? <CheckCircle2 size={14} /> : idx + 1}
+                            </div>
+                            <span style={{
+                              fontSize: '11px',
+                              marginTop: '6px',
+                              fontWeight: isCurrent ? '700' : '500',
+                              color: isCurrent ? 'var(--color-primary)' : isDone ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)'
+                            }}>
+                              {stg.label}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Details Section */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                  gap: '16px',
+                  padding: '16px',
+                  borderRadius: 'var(--radius-lg)',
+                  backgroundColor: '#FFFFFF',
+                  border: '1px solid var(--color-border)'
+                }}>
+                  {/* Partner snippet */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                    <div style={{
+                      width: '56px',
+                      height: '56px',
+                      borderRadius: 'var(--radius-full)',
+                      overflow: 'hidden',
+                      backgroundColor: 'var(--color-primary-soft)',
+                      flexShrink: 0,
+                      border: '2px solid var(--color-border)'
+                    }}>
+                      {otherPhoto ? (
+                        <img src={otherPhoto} alt={otherName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-primary)', fontWeight: '700' }}>
+                          {otherName.charAt(0)}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-tertiary)', fontWeight: '600' }}>
+                        With
+                      </span>
+                      <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                        {otherName}
+                      </div>
+                      {otherUser?.age && (
+                        <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+                          {otherUser.age} • {otherUser.location || 'Curated Match'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Date & Time */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                    <Calendar size={18} style={{ color: 'var(--color-primary)', marginTop: '2px', flexShrink: 0 }} />
+                    <div>
+                      <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-tertiary)', fontWeight: '600' }}>
+                        Proposed Date & Time
+                      </span>
+                      <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+                        {dateItem.proposedDate ? formatDate(dateItem.proposedDate) : 'Flexible timing'}
+                      </div>
                       {dateItem.proposedTime && (
-                        <>
-                          <Clock size={13} style={{ marginLeft: '6px' }} />
+                        <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
+                          <Clock size={12} />
                           <span>{dateItem.proposedTime}</span>
-                        </>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Location */}
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                    <MapPin size={18} style={{ color: 'var(--color-primary)', marginTop: '2px', flexShrink: 0 }} />
+                    <div>
+                      <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-tertiary)', fontWeight: '600' }}>
+                        Venue / Location
+                      </span>
+                      <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+                        {dateItem.locationName || 'To be decided together'}
+                      </div>
+                      {dateItem.locationAddress && (
+                        <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                          {dateItem.locationAddress}
+                        </div>
                       )}
                     </div>
                   </div>
                 </div>
 
-                <div>
-                  {getStatusBadge(dateItem.status)}
-                </div>
-              </div>
+                {/* Notes if any */}
+                {dateItem.notes && (
+                  <div style={{
+                    fontSize: '13px',
+                    color: 'var(--color-text-secondary)',
+                    backgroundColor: 'var(--color-surface-subtle)',
+                    padding: '12px 16px',
+                    borderRadius: 'var(--radius-md)',
+                    borderLeft: '3px solid var(--color-primary)',
+                    fontStyle: 'italic',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '8px'
+                  }}>
+                    <FileText size={16} style={{ color: 'var(--color-primary)', flexShrink: 0, marginTop: '2px' }} />
+                    <span>"{dateItem.notes}"</span>
+                  </div>
+                )}
 
-              {dateItem.location && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', color: 'var(--color-text-primary)', marginBottom: '8px' }}>
-                  <MapPin size={15} color="var(--color-primary)" />
-                  <span>{dateItem.location}</span>
-                </div>
-              )}
-
-              {dateItem.notes && (
+                {/* Action Tray */}
                 <div style={{
-                  fontSize: '13px',
-                  color: 'var(--color-text-secondary)',
-                  backgroundColor: 'var(--color-surface-subtle)',
-                  padding: '8px 12px',
-                  borderRadius: 'var(--radius-md)',
-                  marginBottom: '14px'
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  paddingTop: '12px',
+                  borderTop: '1px solid var(--color-border)'
                 }}>
-                  "{dateItem.notes}"
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {otherUser?.id && (
+                      <SecondaryButton
+                        size="sm"
+                        icon={MessageCircle}
+                        onClick={() => navigate(`/chat?with=${otherUser.id}`)}
+                      >
+                        Open Chat
+                      </SecondaryButton>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+                    {/* Proposer waiting for response */}
+                    {isProposer && dateItem.status === 'PROPOSED' && (
+                      <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)', fontStyle: 'italic' }}>
+                        Waiting for {otherName}'s response...
+                      </span>
+                    )}
+
+                    {/* Recipient receiving proposal */}
+                    {!isProposer && dateItem.status === 'PROPOSED' && (
+                      <>
+                        <SecondaryButton
+                          size="sm"
+                          icon={XCircle}
+                          onClick={() => handleRespond(dateItem.id, 'DECLINED')}
+                        >
+                          Decline
+                        </SecondaryButton>
+                        <PrimaryButton
+                          size="sm"
+                          icon={CheckCircle2}
+                          onClick={() => handleRespond(dateItem.id, 'ACCEPTED')}
+                        >
+                          Accept Date
+                        </PrimaryButton>
+                      </>
+                    )}
+
+                    {/* Accepted / Scheduled states */}
+                    {['ACCEPTED', 'SCHEDULED'].includes(dateItem.status) && (
+                      <>
+                        <GhostButton
+                          size="sm"
+                          onClick={() => setCancelModal(dateItem)}
+                          style={{ color: 'var(--color-danger)' }}
+                        >
+                          Cancel Date
+                        </GhostButton>
+                        <PrimaryButton
+                          size="sm"
+                          icon={CheckCircle2}
+                          onClick={() => handleComplete(dateItem.id)}
+                        >
+                          Mark as Completed
+                        </PrimaryButton>
+                      </>
+                    )}
+
+                    {/* Completed state: Reflection action */}
+                    {dateItem.status === 'COMPLETED' && (
+                      <PrimaryButton
+                        size="sm"
+                        variant={dateItem.hasFeedback ? 'secondary' : 'primary'}
+                        icon={dateItem.hasFeedback ? Lock : Sparkles}
+                        onClick={() => {
+                          setFeedbackModal(dateItem);
+                          setPrivateNotes(dateItem.privateNotes || '');
+                          if (dateItem.rating) setFeedbackChoice(dateItem.rating);
+                        }}
+                      >
+                        {dateItem.hasFeedback ? 'View Confidential Reflection' : 'Add Private Reflection'}
+                      </PrimaryButton>
+                    )}
+                  </div>
                 </div>
-              )}
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', paddingTop: '12px', borderTop: '1px solid var(--color-border)' }}>
-                {dateItem.status === 'PENDING' && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => handleRespond(dateItem.id, 'ACCEPTED')}
-                      style={{ padding: '6px 14px', backgroundColor: 'var(--color-primary)', color: '#FFFFFF', border: 'none', borderRadius: 'var(--radius-md)', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}
-                    >
-                      Accept Date
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRespond(dateItem.id, 'DECLINED')}
-                      style={{ padding: '6px 14px', backgroundColor: 'transparent', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: '13px', cursor: 'pointer' }}
-                    >
-                      Decline
-                    </button>
-                  </>
-                )}
-
-                {dateItem.status === 'ACCEPTED' && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => handleComplete(dateItem.id)}
-                      style={{ padding: '6px 14px', backgroundColor: 'var(--color-primary-soft)', color: 'var(--color-primary)', border: 'none', borderRadius: 'var(--radius-md)', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}
-                    >
-                      Mark as Completed
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleCancel(dateItem.id)}
-                      style={{ padding: '6px 14px', backgroundColor: 'transparent', color: 'var(--color-danger, #E53935)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', fontSize: '13px', cursor: 'pointer' }}
-                    >
-                      Cancel Date
-                    </button>
-                  </>
-                )}
-
-                {(dateItem.status === 'COMPLETED' || dateItem.status === 'ACCEPTED') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFeedbackModal(dateItem);
-                      setFeedbackChoice(dateItem.myFeedback || 'WOULD_MEET_AGAIN');
-                      setPrivateNotes(dateItem.myPrivateNotes || '');
-                    }}
-                    style={{ padding: '6px 14px', backgroundColor: '#FFFFFF', color: 'var(--color-primary)', border: '1px solid var(--color-primary)', borderRadius: 'var(--radius-md)', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}
-                  >
-                    {dateItem.hasFeedback ? 'Update Private Feedback' : 'Add Post-Date Feedback'}
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => navigate(`/messages/${dateItem.matchId}`)}
-                  style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: 'var(--color-text-secondary)', fontSize: '13px', cursor: 'pointer' }}
-                >
-                  <MessageCircle size={15} /> Open Chat
-                </button>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
-      {/* Private Feedback Modal */}
+      {/* Private Reflection Modal */}
       {feedbackModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1000,
-          padding: '16px'
-        }}>
-          <div style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-lg)',
-            maxWidth: '480px',
-            width: '100%',
-            padding: '24px',
-            boxShadow: 'var(--shadow-lg)'
-          }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>
-              Private Post-Date Reflection
-            </h3>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '16px' }}>
-              This feedback is 100% confidential. Your match will never see your ratings or private reflection.
-            </p>
+        <Modal
+          isOpen={true}
+          onClose={() => setFeedbackModal(null)}
+          title="Private Post-Date Reflection"
+          size="md"
+        >
+          <div style={{ padding: '4px' }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '12px 14px',
+              borderRadius: 'var(--radius-md)',
+              backgroundColor: 'var(--color-primary-soft)',
+              color: 'var(--color-primary)',
+              fontSize: '13px',
+              marginBottom: '18px',
+              lineHeight: 1.5
+            }}>
+              <Lock size={18} style={{ flexShrink: 0 }} />
+              <span>
+                <strong>100% Confidential.</strong> Your match will never be notified or shown this reflection. It helps Amoria calibrate your compatibility recommendations.
+              </span>
+            </div>
 
             <form onSubmit={handleSubmitFeedback}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '16px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)', marginBottom: '10px' }}>
+                How did you feel about your time together?
+              </label>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '18px' }}>
                 {[
-                  { id: 'WOULD_MEET_AGAIN', label: 'Would meet again (Great connection)' },
-                  { id: 'GOOD_CONNECTION', label: 'Good conversation (Still deciding)' },
-                  { id: 'NOT_A_MATCH', label: 'Polite date, but not a romantic match' },
-                  { id: 'SAFETY_CONCERN', label: 'Safety or behavioral concern' },
-                ].map((opt) => (
-                  <label key={opt.id} style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    padding: '10px 12px',
-                    borderRadius: 'var(--radius-md)',
-                    border: `1.5px solid ${feedbackChoice === opt.id ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                    cursor: 'pointer',
-                    fontSize: '13px'
-                  }}>
-                    <input
-                      type="radio"
-                      name="feedback"
-                      value={opt.id}
-                      checked={feedbackChoice === opt.id}
-                      onChange={() => setFeedbackChoice(opt.id)}
-                    />
-                    <span>{opt.label}</span>
-                  </label>
+                  {
+                    id: 'WOULD_MEET_AGAIN',
+                    title: '✨ Wonderful connection',
+                    desc: 'Great emotional & values alignment — would love to meet again'
+                  },
+                  {
+                    id: 'GOOD_CONNECTION',
+                    title: '☕ Pleasant conversation',
+                    desc: 'Enjoyed each other’s company — still exploring potential'
+                  },
+                  {
+                    id: 'NOT_A_MATCH',
+                    title: '🕊️ Cordial, but not a romantic fit',
+                    desc: 'Polite interaction, though long-term romantic chemistry was missing'
+                  },
+                  {
+                    id: 'SAFETY_CONCERN',
+                    title: '⚠️ Safety or behavioral concern',
+                    desc: 'Boundary violation, misleading profile, or uncomfortable behavior'
+                  }
+                ].map(opt => (
+                  <div
+                    key={opt.id}
+                    onClick={() => setFeedbackChoice(opt.id)}
+                    style={{
+                      padding: '12px 14px',
+                      borderRadius: 'var(--radius-lg)',
+                      border: `1.5px solid ${feedbackChoice === opt.id ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                      backgroundColor: feedbackChoice === opt.id ? 'var(--color-primary-soft)' : '#FFFFFF',
+                      cursor: 'pointer',
+                      transition: 'all var(--transition-fast)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+                        {opt.title}
+                      </span>
+                      <input
+                        type="radio"
+                        name="feedbackRating"
+                        checked={feedbackChoice === opt.id}
+                        onChange={() => setFeedbackChoice(opt.id)}
+                        style={{ accentColor: 'var(--color-primary)' }}
+                      />
+                    </div>
+                    <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
+                      {opt.desc}
+                    </p>
+                  </div>
                 ))}
               </div>
 
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '500', marginBottom: '6px' }}>Private Personal Notes</label>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)', marginBottom: '6px' }}>
+                  Personal Private Journal Notes (Optional)
+                </label>
                 <textarea
                   rows={3}
                   value={privateNotes}
                   onChange={(e) => setPrivateNotes(e.target.value)}
-                  placeholder="Record personal notes about your thoughts or conversation topics..."
-                  style={{ width: '100%', padding: '10px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', fontSize: '13px', resize: 'vertical' }}
+                  placeholder="Record what you learned about their values, communication style, or things you liked..."
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--color-border)',
+                    fontSize: '13px',
+                    fontFamily: 'inherit',
+                    resize: 'vertical',
+                    boxSizing: 'border-box'
+                  }}
                 />
               </div>
 
@@ -351,12 +702,62 @@ export const DatesPage = () => {
                   Cancel
                 </SecondaryButton>
                 <PrimaryButton type="submit" disabled={submittingFeedback}>
-                  {submittingFeedback ? 'Saving...' : 'Submit Reflection'}
+                  {submittingFeedback ? 'Saving...' : 'Save Private Reflection'}
                 </PrimaryButton>
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
+      )}
+
+      {/* Cancel Date Modal */}
+      {cancelModal && (
+        <Modal
+          isOpen={true}
+          onClose={() => setCancelModal(null)}
+          title="Cancel Date Plan"
+          size="sm"
+        >
+          <div style={{ padding: '4px' }}>
+            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '16px' }}>
+              Are you sure you want to cancel this scheduled date? A polite notification will be shared with your match.
+            </p>
+            <form onSubmit={handleCancelSubmit}>
+              <div style={{ marginBottom: '18px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                  Reason for Cancellation (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="e.g., Unforeseen schedule conflict..."
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--color-border)',
+                    fontSize: '13px',
+                    fontFamily: 'inherit',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <SecondaryButton type="button" onClick={() => setCancelModal(null)}>
+                  Keep Date
+                </SecondaryButton>
+                <PrimaryButton
+                  type="submit"
+                  disabled={submittingCancel}
+                  style={{ backgroundColor: 'var(--color-danger)' }}
+                >
+                  {submittingCancel ? 'Cancelling...' : 'Confirm Cancellation'}
+                </PrimaryButton>
+              </div>
+            </form>
+          </div>
+        </Modal>
       )}
     </div>
   );

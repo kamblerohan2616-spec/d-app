@@ -1,212 +1,26 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   Compass,
-  Heart,
   Users,
   MessageCircle,
+  Calendar,
   User,
-  Shield,
-  Bell,
-  Search,
+  LogOut,
   ChevronLeft,
   ChevronRight,
-  LogOut,
-  SlidersHorizontal,
 } from 'lucide-react';
-import { VerificationBadge } from './Badges';
 
-export const DesktopNav = ({
+export const MobileBottomNavigation = ({
   activeTab = 'discover',
-  onTabChange,
-  unreadMessages = 1,
-  pendingLikes = 4,
-  mutualMatches = 2,
-  user = { name: 'Member', avatarUrl: '', verified: false },
-  onOpenFilters,
+  onSelect,
+  unreadMsgCount = 0,
+  unreadDatesCount = 0,
 }) => {
   const tabs = [
     { id: 'discover', label: 'Discover', icon: Compass },
-    { id: 'likes', label: 'Likes Received', icon: Heart, badge: pendingLikes },
-    { id: 'matches', label: 'Matches', icon: Users, badge: mutualMatches },
-    { id: 'messages', label: 'Messages', icon: MessageCircle, badge: unreadMessages },
-  ];
-
-  return (
-    <header
-      style={{
-        height: 'var(--header-height)',
-        backgroundColor: '#FFFFFF',
-        borderBottom: '1px solid var(--color-border)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 'var(--z-sticky)',
-        boxShadow: 'var(--shadow-subtle)',
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 'var(--container-max-width)',
-          height: '100%',
-          margin: '0 auto',
-          padding: '0 24px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        {/* Brand Logo */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-          <span style={{
-            fontFamily: 'var(--font-family-brand)',
-            fontSize: '22px',
-            fontWeight: '800',
-            letterSpacing: '-0.02em',
-            color: 'var(--color-text-primary)',
-          }}>
-            Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
-          </span>
-          <span style={{
-            fontSize: '11px',
-            fontFamily: 'var(--font-family-brand)',
-            fontWeight: '600',
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            color: 'var(--color-accent-gold)',
-            backgroundColor: 'var(--color-accent-gold-soft)',
-            padding: '2px 8px',
-            borderRadius: 'var(--radius-full)',
-            border: '1px solid var(--color-accent-gold-border)',
-          }}>
-            Intentional
-          </span>
-        </div>
-
-        {/* Center Navigation Tabs */}
-        <nav style={{ display: 'flex', alignItems: 'center', gap: '8px', height: '100%' }}>
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => onTabChange && onTabChange(tab.id)}
-                style={{
-                  height: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '0 16px',
-                  backgroundColor: 'transparent',
-                  border: 'none',
-                  borderBottom: isActive ? '3px solid var(--color-primary)' : '3px solid transparent',
-                  color: isActive ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-                  fontFamily: 'var(--font-family-brand)',
-                  fontSize: '14px',
-                  fontWeight: isActive ? '600' : '500',
-                  cursor: 'pointer',
-                  transition: 'all var(--transition-fast)',
-                }}
-              >
-                <Icon size={18} />
-                <span>{tab.label}</span>
-                {tab.badge > 0 && (
-                  <span
-                    style={{
-                      backgroundColor: isActive ? 'var(--color-primary)' : 'var(--color-surface-subtle)',
-                      color: isActive ? '#FFFFFF' : 'var(--color-text-primary)',
-                      fontSize: '11px',
-                      fontWeight: '700',
-                      padding: '2px 7px',
-                      borderRadius: 'var(--radius-full)',
-                      border: isActive ? 'none' : '1px solid var(--color-border)',
-                    }}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Right Tools & User Avatar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          {onOpenFilters && (
-            <button
-              onClick={onOpenFilters}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 12px',
-                borderRadius: 'var(--radius-lg)',
-                border: '1px solid var(--color-border)',
-                backgroundColor: 'var(--color-surface-subtle)',
-                color: 'var(--color-text-secondary)',
-                fontSize: '13px',
-                cursor: 'pointer',
-                fontFamily: 'var(--font-family-brand)',
-                fontWeight: '500',
-              }}
-            >
-              <SlidersHorizontal size={15} />
-              <span>Filters</span>
-            </button>
-          )}
-
-          {/* User Avatar with Verification and Online Dot */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
-            <div style={{ position: 'relative' }}>
-              <img
-                src={user.avatarUrl}
-                alt={user.name}
-                style={{
-                  width: '38px',
-                  height: '38px',
-                  borderRadius: 'var(--radius-full)',
-                  objectFit: 'cover',
-                  border: '1.5px solid var(--color-border)',
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: '0',
-                  right: '0',
-                  width: '10px',
-                  height: '10px',
-                  borderRadius: 'var(--radius-full)',
-                  backgroundColor: 'var(--color-success)',
-                  border: '1.5px solid #FFFFFF',
-                }}
-              />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
-                  {user.name}
-                </span>
-                {user.verified && <VerificationBadge size="sm" showText={false} />}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </header>
-  );
-};
-
-export const MobileBottomNav = ({
-  activeTab = 'discover',
-  onTabChange,
-  unreadMessages = 1,
-  pendingLikes = 4,
-}) => {
-  const tabs = [
-    { id: 'discover', label: 'Discover', icon: Compass },
-    { id: 'likes', label: 'Likes', icon: Heart, badge: pendingLikes },
     { id: 'matches', label: 'Matches', icon: Users },
-    { id: 'messages', label: 'Messages', icon: MessageCircle, badge: unreadMessages },
+    { id: 'messages', label: 'Messages', icon: MessageCircle, badge: unreadMsgCount },
+    { id: 'dates', label: 'Dates', icon: Calendar, badge: unreadDatesCount },
     { id: 'profile', label: 'Profile', icon: User },
   ];
 
@@ -217,35 +31,43 @@ export const MobileBottomNav = ({
         bottom: 0,
         left: 0,
         right: 0,
-        height: 'var(--bottom-nav-height)',
-        backgroundColor: '#FFFFFF',
+        height: 'calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px))',
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        backgroundColor: 'rgba(255, 255, 255, 0.96)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
         borderTop: '1px solid var(--color-border)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-around',
         zIndex: 'var(--z-bottom-nav)',
-        boxShadow: '0 -2px 10px rgba(31, 36, 44, 0.05)',
+        boxShadow: '0 -3px 14px rgba(28, 32, 36, 0.05)',
       }}
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
+
         return (
           <button
             key={tab.id}
-            onClick={() => onTabChange && onTabChange(tab.id)}
+            type="button"
+            onClick={() => onSelect && onSelect(tab.id)}
             style={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '4px',
+              gap: '3px',
               backgroundColor: 'transparent',
               border: 'none',
               color: isActive ? 'var(--color-primary)' : 'var(--color-text-tertiary)',
               cursor: 'pointer',
               position: 'relative',
               padding: '6px 12px',
+              minWidth: '48px',
+              minHeight: '48px',
+              transition: 'color var(--transition-fast), transform var(--transition-fast)',
             }}
           >
             <div style={{ position: 'relative' }}>
@@ -255,9 +77,10 @@ export const MobileBottomNav = ({
                   style={{
                     position: 'absolute',
                     top: '-4px',
-                    right: '-6px',
-                    width: '16px',
+                    right: '-7px',
+                    minWidth: '16px',
                     height: '16px',
+                    padding: '0 4px',
                     borderRadius: 'var(--radius-full)',
                     backgroundColor: 'var(--color-primary)',
                     color: '#FFFFFF',
@@ -266,6 +89,7 @@ export const MobileBottomNav = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    boxShadow: '0 1px 3px rgba(184, 50, 79, 0.3)',
                   }}
                 >
                   {tab.badge}
@@ -294,9 +118,10 @@ export const Tabs = ({
       return (
         <button
           key={tab.id}
+          type="button"
           onClick={() => onChange(tab.id)}
           style={{
-            padding: variant === 'pill' ? '8px 16px' : '12px 4px',
+            padding: variant === 'pill' ? '8px 16px' : '12px 6px',
             borderRadius: variant === 'pill' ? 'var(--radius-full)' : '0',
             backgroundColor: variant === 'pill' && isActive ? 'var(--color-primary)' : 'transparent',
             color: variant === 'pill'
@@ -312,6 +137,7 @@ export const Tabs = ({
             alignItems: 'center',
             gap: '6px',
             transition: 'all var(--transition-fast)',
+            outline: 'none',
           }}
         >
           <span>{tab.label}</span>
@@ -337,8 +163,9 @@ export const Sidebar = ({
   items = [], // { id, label, icon: Icon, badge, active }
   activeId,
   onSelect,
-  adminTitle = 'Amoria Admin',
+  adminTitle = 'Amoria Operations',
   role = 'SUPER_ADMIN',
+  onLogout,
 }) => (
   <aside
     style={{
@@ -378,6 +205,7 @@ export const Sidebar = ({
         return (
           <button
             key={item.id}
+            type="button"
             onClick={() => onSelect(item.id)}
             style={{
               display: 'flex',
@@ -394,13 +222,14 @@ export const Sidebar = ({
               fontWeight: isActive ? '600' : '500',
               textAlign: 'left',
               transition: 'all var(--transition-fast)',
+              outline: 'none',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               {Icon && <Icon size={18} />}
               <span>{item.label}</span>
             </div>
-            {item.badge && (
+            {item.badge !== undefined && (
               <span
                 style={{
                   fontSize: '11px',
@@ -420,25 +249,29 @@ export const Sidebar = ({
     </div>
 
     {/* Bottom Logout */}
-    <button
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px',
-        padding: '10px 14px',
-        borderRadius: 'var(--radius-md)',
-        border: 'none',
-        backgroundColor: 'transparent',
-        color: 'var(--color-danger)',
-        fontSize: '13px',
-        fontFamily: 'var(--font-family-brand)',
-        fontWeight: '600',
-        cursor: 'pointer',
-      }}
-    >
-      <LogOut size={16} />
-      <span>Sign Out</span>
-    </button>
+    {onLogout && (
+      <button
+        type="button"
+        onClick={onLogout}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          padding: '10px 14px',
+          borderRadius: 'var(--radius-md)',
+          border: 'none',
+          backgroundColor: 'transparent',
+          color: 'var(--color-danger)',
+          fontSize: '13px',
+          fontFamily: 'var(--font-family-brand)',
+          fontWeight: '600',
+          cursor: 'pointer',
+        }}
+      >
+        <LogOut size={16} />
+        <span>Sign Out</span>
+      </button>
+    )}
   </aside>
 );
 
@@ -449,6 +282,7 @@ export const Pagination = ({
 }) => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', padding: '16px 0' }}>
     <button
+      type="button"
       onClick={() => onPageChange(Math.max(1, currentPage - 1))}
       disabled={currentPage === 1}
       style={{
@@ -470,6 +304,7 @@ export const Pagination = ({
       Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
     </span>
     <button
+      type="button"
       onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
       disabled={currentPage === totalPages}
       style={{

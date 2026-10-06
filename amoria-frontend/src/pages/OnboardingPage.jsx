@@ -15,6 +15,7 @@ import profileApi from '../api/profileApi';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
+import { ProgressBar } from '../components/ui/Feedback';
 
 export const OnboardingPage = () => {
   const { user, refreshUser } = useAuth();
@@ -33,22 +34,22 @@ export const OnboardingPage = () => {
     profession: user?.profession || '',
     education: user?.education || '',
     bio: user?.bio || '',
-    interests: user?.interests ? user.interests.split(',') : [],
+    interests: user?.interests ? (Array.isArray(user.interests) ? user.interests : user.interests.split(',')) : [],
   });
 
   const availableInterests = [
     'Architecture & Design',
-    'Literature',
+    'Literature & Philosophy',
     'Specialty Coffee',
-    'Hiking & Outdoors',
-    'Fine Arts',
-    'Classical & Folk Music',
-    'Culinary Arts',
+    'Hiking & Alpine Outdoors',
+    'Fine Arts & Museums',
+    'Classical, Acoustic & Jazz',
+    'Culinary Arts & Cooking',
     'Mindfulness & Meditation',
-    'Travel & Exploration',
-    'Philosophy & Ethics',
-    'Fitness & Running',
-    'Entrepreneurship',
+    'Travel & Global Exploration',
+    'Fitness, Running & Yoga',
+    'Entrepreneurship & Innovation',
+    'Social Impact & Volunteering',
   ];
 
   const handleInterestToggle = (interest) => {
@@ -89,7 +90,7 @@ export const OnboardingPage = () => {
         profession: form.profession.trim(),
         education: form.education.trim(),
         bio: form.bio.trim(),
-        interests: form.interests.join(','),
+        interests: Array.isArray(form.interests) ? form.interests.join(',') : form.interests,
       };
 
       const res = await profileApi.updateMyProfile(payload);
@@ -118,14 +119,26 @@ export const OnboardingPage = () => {
       }}
     >
       {/* Brand Header */}
-      <div style={{ marginBottom: '32px', textAlign: 'center' }}>
-        <h1 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '26px', fontWeight: '800' }}>
+      <div style={{ marginBottom: '28px', textAlign: 'center' }}>
+        <h1 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '28px', fontWeight: '800' }}>
           Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
         </h1>
         <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Profile Curation • Step {step} of 3
+          Profile Curation • {step <= 3 ? `Step ${step} of 3` : 'Welcome to Amoria'}
         </p>
       </div>
+
+      {/* Progress Bar */}
+      {step <= 3 && (
+        <div style={{ width: '100%', maxWidth: '560px', marginBottom: '20px' }}>
+          <ProgressBar
+            value={step}
+            max={3}
+            showPercentage={false}
+            color="var(--color-primary)"
+          />
+        </div>
+      )}
 
       {/* Card Container */}
       <div
@@ -141,13 +154,13 @@ export const OnboardingPage = () => {
       >
         {/* Step 1: Intention & Gender */}
         {step === 1 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
             <div>
               <h2 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '6px' }}>
                 Your Intentional Direction
               </h2>
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-                Amoria prioritizes members who are aligned on relationship goals.
+                Amoria prioritizes members who are aligned on relationship goals and emotional readiness.
               </p>
             </div>
 
@@ -162,14 +175,15 @@ export const OnboardingPage = () => {
                     type="button"
                     onClick={() => setForm((p) => ({ ...p, gender: g }))}
                     style={{
-                      height: '44px',
+                      height: '46px',
                       borderRadius: 'var(--radius-md)',
                       border: `1.5px solid ${form.gender === g ? 'var(--color-primary)' : 'var(--color-border)'}`,
                       backgroundColor: form.gender === g ? 'var(--color-primary-soft)' : '#FFFFFF',
                       color: form.gender === g ? 'var(--color-primary)' : 'var(--color-text-primary)',
                       fontWeight: form.gender === g ? '600' : '500',
-                      fontSize: '13px',
+                      fontSize: '13.5px',
                       cursor: 'pointer',
+                      transition: 'all var(--transition-fast)',
                     }}
                   >
                     {g === 'MALE' ? 'Man' : g === 'FEMALE' ? 'Woman' : 'Non-Binary'}
@@ -182,249 +196,270 @@ export const OnboardingPage = () => {
               <label style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
                 Relationship Intention *
               </label>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {[
-                  { id: 'MARRIAGE', label: 'Committed Partnership leading to Marriage (1–2 yrs)' },
-                  { id: 'LONG_TERM', label: 'Long-term Intentional Relationship' },
-                  { id: 'COMPANIONSHIP', label: 'Deep Emotional Companionship' },
+                  { id: 'MARRIAGE', label: 'Committed Partnership leading to Marriage', desc: 'Seeking a lifelong spouse with shared family values.' },
+                  { id: 'COMMITTED_RELATIONSHIP', label: 'Long-term Committed Relationship', desc: 'Devoted partnership leading naturally into a future together.' },
+                  { id: 'LIFE_PARTNER', label: 'Deep Emotional Companionship & Life Partnership', desc: 'Prioritizing mutual support, shared adventures, and intimacy.' },
                 ].map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setForm((p) => ({ ...p, relationshipIntention: item.id }))}
                     style={{
-                      padding: '12px 16px',
-                      borderRadius: 'var(--radius-md)',
+                      padding: '14px 16px',
+                      borderRadius: 'var(--radius-lg)',
                       border: `1.5px solid ${form.relationshipIntention === item.id ? 'var(--color-primary)' : 'var(--color-border)'}`,
                       backgroundColor: form.relationshipIntention === item.id ? 'var(--color-primary-soft)' : '#FFFFFF',
                       color: form.relationshipIntention === item.id ? 'var(--color-primary)' : 'var(--color-text-primary)',
-                      fontWeight: form.relationshipIntention === item.id ? '600' : '500',
                       fontSize: '13px',
                       textAlign: 'left',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      gap: '12px',
+                      transition: 'all var(--transition-fast)',
                     }}
                   >
-                    <span>{item.label}</span>
-                    {form.relationshipIntention === item.id && <Check size={16} />}
+                    <div>
+                      <strong style={{ display: 'block', fontSize: '13.5px', marginBottom: '2px' }}>{item.label}</strong>
+                      <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{item.desc}</span>
+                    </div>
+                    {form.relationshipIntention === item.id && <Check size={18} strokeWidth={2.5} />}
                   </button>
                 ))}
               </div>
             </div>
 
             <PrimaryButton onClick={handleNext} fullWidth size="md">
-              Continue to Location & Bio
+              Continue to Location & Career
             </PrimaryButton>
           </div>
         )}
 
-        {/* Step 2: Location, Profession, Education */}
+        {/* Step 2: Location & Education/Career */}
         {step === 2 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div>
               <h2 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '6px' }}>
-                Location & Career
+                Your Roots & Calling
               </h2>
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-                Help prospective matches understand your background and geography.
+                Help aligned members discover where you reside and what drives your everyday passions.
               </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', width: '100%' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
-                <label style={{ fontSize: '12px', fontWeight: '600' }}>City *</label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '14px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                  City *
+                </label>
                 <input
                   type="text"
                   value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  placeholder="e.g. San Francisco"
+                  onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
+                  placeholder="e.g. Mumbai, New York"
                   style={{
                     width: '100%',
-                    height: '44px',
-                    padding: '0 12px',
-                    fontSize: '14px',
+                    height: '46px',
+                    padding: '0 14px',
+                    borderRadius: 'var(--radius-lg)',
                     border: '1.5px solid var(--color-border)',
-                    borderRadius: 'var(--radius-md)',
+                    fontSize: '14px',
                     outline: 'none',
                   }}
                 />
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
-                <label style={{ fontSize: '12px', fontWeight: '600' }}>Country *</label>
+              <div>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                  Country *
+                </label>
                 <input
                   type="text"
                   value={form.country}
-                  onChange={(e) => setForm({ ...form, country: e.target.value })}
-                  placeholder="e.g. United States"
+                  onChange={(e) => setForm((p) => ({ ...p, country: e.target.value }))}
+                  placeholder="e.g. India, United States"
                   style={{
                     width: '100%',
-                    height: '44px',
-                    padding: '0 12px',
-                    fontSize: '14px',
+                    height: '46px',
+                    padding: '0 14px',
+                    borderRadius: 'var(--radius-lg)',
                     border: '1.5px solid var(--color-border)',
-                    borderRadius: 'var(--radius-md)',
+                    fontSize: '14px',
                     outline: 'none',
                   }}
                 />
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '12px', fontWeight: '600' }}>Profession / Role</label>
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                Profession / Calling
+              </label>
               <input
                 type="text"
                 value={form.profession}
-                onChange={(e) => setForm({ ...form, profession: e.target.value })}
-                placeholder="e.g. Architectural Designer"
+                onChange={(e) => setForm((p) => ({ ...p, profession: e.target.value }))}
+                placeholder="e.g. Architect, Software Engineer, Physician"
                 style={{
-                  height: '44px',
-                  padding: '0 12px',
-                  fontSize: '14px',
+                  width: '100%',
+                  height: '46px',
+                  padding: '0 14px',
+                  borderRadius: 'var(--radius-lg)',
                   border: '1.5px solid var(--color-border)',
-                  borderRadius: 'var(--radius-md)',
+                  fontSize: '14px',
                   outline: 'none',
                 }}
               />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '12px', fontWeight: '600' }}>Education</label>
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                Education
+              </label>
               <input
                 type="text"
                 value={form.education}
-                onChange={(e) => setForm({ ...form, education: e.target.value })}
-                placeholder="e.g. M.Arch, UC Berkeley"
+                onChange={(e) => setForm((p) => ({ ...p, education: e.target.value }))}
+                placeholder="e.g. Master of Architecture, MBA"
                 style={{
-                  height: '44px',
-                  padding: '0 12px',
-                  fontSize: '14px',
+                  width: '100%',
+                  height: '46px',
+                  padding: '0 14px',
+                  borderRadius: 'var(--radius-lg)',
                   border: '1.5px solid var(--color-border)',
-                  borderRadius: 'var(--radius-md)',
+                  fontSize: '14px',
                   outline: 'none',
                 }}
               />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '12px', fontWeight: '600' }}>About You / Introduction</label>
-              <textarea
-                value={form.bio}
-                onChange={(e) => setForm({ ...form, bio: e.target.value })}
-                placeholder="Share your values, what makes you feel alive, and what you cherish in a partner..."
-                rows={3}
-                style={{
-                  padding: '10px 12px',
-                  fontSize: '14px',
-                  border: '1.5px solid var(--color-border)',
-                  borderRadius: 'var(--radius-md)',
-                  outline: 'none',
-                  resize: 'vertical',
-                  fontFamily: 'inherit',
-                }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <SecondaryButton onClick={() => setStep(1)} size="md" style={{ width: '120px' }}>
+            <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+              <SecondaryButton onClick={() => setStep(1)} size="md">
                 Back
               </SecondaryButton>
               <PrimaryButton onClick={handleNext} fullWidth size="md">
-                Continue to Interests
+                Continue to Passions & Story
               </PrimaryButton>
             </div>
           </div>
         )}
 
-        {/* Step 3: Interests */}
+        {/* Step 3: Bio & Passions */}
         {step === 3 && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div>
               <h2 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '6px' }}>
-                Select Your Passions
+                Your Passions & Story
               </h2>
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-                Choose 3 to 6 interests that reflect your lifestyle and weekend rhythms.
+                Share a thoughtful introduction and choose up to 6 core interests that define your leisure time.
               </p>
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {availableInterests.map((interest) => {
-                const selected = form.interests.includes(interest);
-                return (
-                  <button
-                    key={interest}
-                    type="button"
-                    onClick={() => handleInterestToggle(interest)}
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: 'var(--radius-full)',
-                      border: `1.5px solid ${selected ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                      backgroundColor: selected ? 'var(--color-primary-soft)' : '#FFFFFF',
-                      color: selected ? 'var(--color-primary)' : 'var(--color-text-primary)',
-                      fontSize: '13px',
-                      fontWeight: selected ? '600' : '400',
-                      cursor: 'pointer',
-                      transition: 'all var(--transition-fast)',
-                    }}
-                  >
-                    {selected ? `✓ ${interest}` : interest}
-                  </button>
-                );
-              })}
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                Thoughtful Introduction / Personal Bio
+              </label>
+              <textarea
+                value={form.bio}
+                onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
+                placeholder="Share a glimpse into who you are, what brings you joy, and what meaningful companionship looks like to you..."
+                rows={4}
+                style={{
+                  width: '100%',
+                  padding: '12px 14px',
+                  borderRadius: 'var(--radius-lg)',
+                  border: '1.5px solid var(--color-border)',
+                  fontSize: '14px',
+                  outline: 'none',
+                  lineHeight: '1.5',
+                  resize: 'vertical',
+                }}
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '8px' }}>
+                Select Core Passions ({form.interests.length}/6):
+              </label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {availableInterests.map((interest) => {
+                  const selected = form.interests.includes(interest);
+                  return (
+                    <button
+                      key={interest}
+                      type="button"
+                      onClick={() => handleInterestToggle(interest)}
+                      style={{
+                        padding: '8px 14px',
+                        borderRadius: 'var(--radius-full)',
+                        border: `1.5px solid ${selected ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                        backgroundColor: selected ? 'var(--color-primary-soft)' : '#FFFFFF',
+                        color: selected ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                        fontSize: '12.5px',
+                        fontWeight: selected ? '600' : '500',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        transition: 'all var(--transition-fast)',
+                      }}
+                    >
+                      <span>{interest}</span>
+                      {selected && <Check size={14} strokeWidth={2.5} />}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
-              <SecondaryButton onClick={() => setStep(2)} size="md" style={{ width: '120px' }}>
+              <SecondaryButton onClick={() => setStep(2)} size="md">
                 Back
               </SecondaryButton>
-              <PrimaryButton
-                onClick={handleFinish}
-                loading={loading}
-                disabled={loading}
-                fullWidth
-                size="md"
-              >
-                Complete Profile
+              <PrimaryButton onClick={handleFinish} loading={loading} disabled={loading} fullWidth size="md">
+                Complete Onboarding
               </PrimaryButton>
             </div>
           </div>
         )}
 
-        {/* Step 4: Truthful Completion State */}
+        {/* Step 4: Celebration & Welcome */}
         {step === 4 && (
-          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '18px', padding: '16px 0' }}>
             <div
               style={{
-                width: '64px',
-                height: '64px',
+                width: '72px',
+                height: '72px',
                 borderRadius: 'var(--radius-full)',
-                backgroundColor: 'var(--color-success-soft)',
+                backgroundColor: 'var(--color-accent-gold-soft)',
+                color: 'var(--color-accent-gold-text)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: 'var(--color-success)',
+                boxShadow: '0 4px 16px rgba(197, 160, 89, 0.2)',
               }}
             >
-              <Check size={36} />
+              <ShieldCheck size={40} />
             </div>
 
-            <h2 style={{ fontSize: '22px', fontWeight: '700' }}>
-              Your Profile is Ready
+            <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text-primary)' }}>
+              Welcome to Amoria
             </h2>
 
-            <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
-              Your profile has been saved. Complete identity verification to unlock your verified badge and build trust with matches.
+            <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6', maxWidth: '420px' }}>
+              Your intentional profile is active. You can now explore your daily curated introductions, or dive deeper into the 5-pillar compatibility questionnaire.
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', marginTop: '12px' }}>
-              <PrimaryButton onClick={() => navigate('/verification')} fullWidth size="md">
-                Verify Identity Now
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', maxWidth: '320px', marginTop: '10px' }}>
+              <PrimaryButton onClick={() => navigate('/discover')} fullWidth size="md" icon={Compass}>
+                Explore Curated Introductions
               </PrimaryButton>
-              <SecondaryButton onClick={() => navigate('/discover')} fullWidth size="md">
-                Explore Discover First
+              <SecondaryButton onClick={() => navigate('/questionnaire')} fullWidth size="md" icon={Sparkles}>
+                Complete 5-Pillar Questionnaire
               </SecondaryButton>
             </div>
           </div>

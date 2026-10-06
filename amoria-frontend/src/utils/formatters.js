@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Currency & Text Formatters for Amoria Platform
  */
 
@@ -24,7 +24,7 @@ export const formatCurrency = (amount, currency = 'INR') => {
 };
 
 /**
- * Format relative time or clean date
+ * Format date in clean British/Indian standard
  */
 export const formatDate = (dateString) => {
   if (!dateString) return '';
@@ -45,4 +45,24 @@ export const formatMessageTime = (dateString) => {
   const date = new Date(dateString);
   if (isNaN(date.getTime())) return '';
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
+/**
+ * Format relative time (e.g., "Just now", "5m ago", "2h ago", "Yesterday", "3d ago")
+ */
+export const formatRelativeTime = (dateString) => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return '';
+  const now = new Date();
+  const diffSecs = Math.floor((now.getTime() - date.getTime()) / 1000);
+  if (diffSecs < 60) return 'Just now';
+  const diffMins = Math.floor(diffSecs / 60);
+  if (diffMins < 60) return `${diffMins}m ago`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return formatDate(dateString);
 };

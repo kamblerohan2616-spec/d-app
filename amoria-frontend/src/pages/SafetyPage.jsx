@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ShieldAlert,
   Ban,
@@ -7,6 +8,9 @@ import {
   Lock,
   HeartHandshake,
   CheckCircle2,
+  EyeOff,
+  PhoneCall,
+  Sparkles
 } from 'lucide-react';
 import safetyApi from '../api/safetyApi';
 import { useToast } from '../context/ToastContext';
@@ -14,17 +18,23 @@ import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { SkeletonLoader } from '../components/ui/Feedback';
 
 export const SafetyPage = () => {
+  const navigate = useNavigate();
   const toast = useToast();
 
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [unblockingId, setUnblockingId] = useState(null);
 
   const fetchBlocked = async () => {
     setLoading(true);
     try {
       const res = await safetyApi.getBlockedUsers();
-      if (res.success && Array.isArray(res.data)) {
+      if (res && res.success && Array.isArray(res.data)) {
         setBlockedUsers(res.data);
+      } else if (Array.isArray(res?.data)) {
+        setBlockedUsers(res.data);
+      } else if (Array.isArray(res)) {
+        setBlockedUsers(res);
       }
     } catch {
       // Soft fail
@@ -38,83 +48,172 @@ export const SafetyPage = () => {
   }, []);
 
   const handleUnblock = async (userId) => {
+    setUnblockingId(userId);
     try {
       const res = await safetyApi.unblockUser(userId);
       if (res.success) {
-        toast.success('Member unblocked.');
+        toast.success('Member unblocked successfully.');
         fetchBlocked();
       } else {
         toast.error(res.message || 'Failed to unblock member.');
       }
     } catch {
-      toast.error('Network error.');
+      toast.error('Network error while unblocking member.');
+    } finally {
+      setUnblockingId(null);
     }
   };
 
   return (
-    <div style={{ maxWidth: '780px', width: '100%', margin: '0 auto', padding: '16px 16px 40px 16px' }}>
-      <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ fontSize: '26px', fontWeight: '800' }}>
-          Safety & Boundary Center
+    <div style={{ maxWidth: '860px', width: '100%', margin: '0 auto', padding: '24px 16px 80px 16px' }}>
+      {/* Header */}
+      <div style={{
+        textAlign: 'center',
+        maxWidth: '640px',
+        margin: '0 auto 36px auto'
+      }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--color-primary)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '8px' }}>
+          <ShieldAlert size={16} />
+          <span>Safety & Boundaries Center</span>
+        </div>
+        <h1 style={{ fontSize: '30px', fontWeight: '700', color: 'var(--color-text-primary)', fontFamily: 'var(--font-brand)', margin: 0 }}>
+          Your Safety, Privacy & Control
         </h1>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Manage your blocked connections and review Amoria community integrity commitments.
+        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: 1.6 }}>
+          Amoria was built on mutual respect and genuine emotional safety. We empower you with complete privacy controls, discreet blocking, and strict member verification.
         </p>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-        {/* Blocked Members Section */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-card)',
-            padding: '24px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-            <Ban size={20} color="var(--color-danger)" />
-            <h2 style={{ fontSize: '18px', fontWeight: '700' }}>Blocked Members</h2>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+        {/* Core Safety Principles */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: '20px'
+        }}>
+          {[
+            {
+              icon: Lock,
+              title: 'Photo Shield & Privacy',
+              desc: 'Keep secondary photos blurred until you explicitly approve a match’s viewing request.'
+            },
+            {
+              icon: HeartHandshake,
+              title: 'First Date Guidelines',
+              desc: 'Always meet in vibrant public venues. Share your itinerary with a trusted friend.'
+            },
+            {
+              icon: AlertTriangle,
+              title: 'Financial Protection',
+              desc: 'Never send money, cryptocurrency, or wire transfers to anyone you meet online.'
+            }
+          ].map((principle, idx) => {
+            const Icon = principle.icon;
+            return (
+              <div
+                key={idx}
+                style={{
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 'var(--radius-xl)',
+                  border: '1px solid var(--color-border)',
+                  padding: '24px',
+                  boxShadow: 'var(--shadow-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px'
+                }}
+              >
+                <div style={{
+                  width: '42px',
+                  height: '42px',
+                  borderRadius: 'var(--radius-lg)',
+                  backgroundColor: 'var(--color-primary-soft)',
+                  color: 'var(--color-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}>
+                  <Icon size={20} />
+                </div>
+                <h4 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+                  {principle.title}
+                </h4>
+                <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                  {principle.desc}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Blocked Members Management */}
+        <div style={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 'var(--radius-xl)',
+          border: '1px solid var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+          padding: '28px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <Ban size={20} style={{ color: 'var(--color-danger)' }} />
+              <div>
+                <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+                  Blocked Profiles ({blockedUsers.length})
+                </h3>
+                <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
+                  Blocked profiles cannot view your profile, send messages, or propose dates.
+                </span>
+              </div>
+            </div>
           </div>
 
           {loading ? (
-            <SkeletonLoader count={2} type="text" />
+            <SkeletonLoader count={2} type="card" />
           ) : blockedUsers.length === 0 ? (
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-              You have not blocked any members. When you block someone from Discover or Messages, their profile is completely hidden from your account.
-            </p>
+            <div style={{ textAlign: 'center', padding: '32px 16px', backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-lg)' }}>
+              <UserCheck size={32} style={{ color: 'var(--color-success)', marginBottom: '8px' }} />
+              <p style={{ fontSize: '14px', fontWeight: '600', color: 'var(--color-text-primary)', margin: 0 }}>
+                No Blocked Members
+              </p>
+              <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
+                You have not blocked anyone. You can block any member directly from their profile or chat at any time.
+              </p>
+            </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {blockedUsers.map((item) => {
-                const blockedUser = item.blockedUser || item;
-                const userId = blockedUser.id || blockedUser.userId;
-                const name = blockedUser.firstName
-                  ? `${blockedUser.firstName} ${blockedUser.lastName || ''}`.trim()
-                  : blockedUser.name || 'Member';
-
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {blockedUsers.map((b) => {
+                const targetUser = b.blockedUser || b;
+                const name = targetUser.firstName ? `${targetUser.firstName} ${targetUser.lastName || ''}` : (targetUser.fullName || 'Member');
                 return (
                   <div
-                    key={userId}
+                    key={b.id || targetUser.id}
                     style={{
-                      padding: '12px 16px',
-                      borderRadius: 'var(--radius-md)',
-                      backgroundColor: 'var(--color-canvas)',
-                      border: '1px solid var(--color-border)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      padding: '14px 18px',
+                      borderRadius: 'var(--radius-lg)',
+                      border: '1px solid var(--color-border)',
+                      backgroundColor: 'var(--color-surface)'
                     }}
                   >
                     <div>
-                      <div style={{ fontSize: '14px', fontWeight: '600' }}>{name}</div>
-                      <div style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>
-                        Blocked {item.blockedAt ? new Date(item.blockedAt).toLocaleDateString() : 'previously'}
+                      <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                        {name}
+                      </div>
+                      <div style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', marginTop: '2px' }}>
+                        Blocked on {b.createdAt ? new Date(b.createdAt).toLocaleDateString() : 'Previously'}
                       </div>
                     </div>
 
-                    <SecondaryButton onClick={() => handleUnblock(userId)} size="sm">
-                      Unblock
+                    <SecondaryButton
+                      size="sm"
+                      onClick={() => handleUnblock(targetUser.id || b.id)}
+                      disabled={unblockingId === (targetUser.id || b.id)}
+                    >
+                      {unblockingId === (targetUser.id || b.id) ? 'Unblocking...' : 'Unblock'}
                     </SecondaryButton>
                   </div>
                 );
@@ -123,51 +222,28 @@ export const SafetyPage = () => {
           )}
         </div>
 
-        {/* Safety Principles Section */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-card)',
-            padding: '24px',
-          }}
-        >
-          <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '14px' }}>
-            Our Integrity Principles
-          </h2>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-              <CheckCircle2 size={18} color="var(--color-primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <h4 style={{ fontSize: '14px', fontWeight: '600' }}>Zero Tolerance for Harassment</h4>
-                <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
-                  Offensive language, non-consensual solicitation, and deceptive behavior result in permanent administrative bans.
-                </p>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-              <Lock size={18} color="var(--color-primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <h4 style={{ fontSize: '14px', fontWeight: '600' }}>Confidential Identity Storage</h4>
-                <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
-                  Private verification documents are stored securely with strict role-based access. No sensitive ID document is ever exposed to third parties or other members.
-                </p>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-              <HeartHandshake size={18} color="var(--color-primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <h4 style={{ fontSize: '14px', fontWeight: '600' }}>Emotional Transparency</h4>
-                <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
-                  We encourage authentic declarations of relationship intentions to eliminate ambiguity and respect each member’s time and life aspirations.
-                </p>
-              </div>
-            </div>
+        {/* Safety Hotline Banner */}
+        <div style={{
+          backgroundColor: 'var(--color-primary-soft)',
+          borderRadius: 'var(--radius-xl)',
+          padding: '24px',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '16px'
+        }}>
+          <div>
+            <h4 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-primary)', margin: 0 }}>
+              Need urgent assistance or report severe misconduct?
+            </h4>
+            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
+              Our trust & safety concierge reviews critical reports with highest priority.
+            </p>
           </div>
+          <SecondaryButton onClick={() => navigate('/settings')}>
+            Account Settings & Privacy
+          </SecondaryButton>
         </div>
       </div>
     </div>

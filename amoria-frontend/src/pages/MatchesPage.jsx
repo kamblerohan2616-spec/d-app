@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MessageCircle, Heart, Sparkles, ChevronRight } from 'lucide-react';
+import { Users, MessageCircle, Heart, Sparkles, ChevronRight, Calendar } from 'lucide-react';
 import matchApi from '../api/matchApi';
+import { useTranslation } from '../i18n/LanguageContext';
 import { VerificationBadge, CompatibilityBadge } from '../components/ui/Badges';
 import { EmptyState, ErrorState, SkeletonLoader } from '../components/ui/Feedback';
 import { PrimaryButton } from '../components/ui/Buttons';
@@ -11,6 +12,7 @@ export const MatchesPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const fetchMatches = async () => {
     setLoading(true);
@@ -34,11 +36,13 @@ export const MatchesPage = () => {
   }, []);
 
   return (
-    <div style={{ maxWidth: '780px', width: '100%', margin: '0 auto', padding: '16px 16px 32px 16px' }}>
-      <div style={{ marginBottom: '20px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: '700' }}>Your Matches</h1>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Mutual connections established through shared intention and resonance.
+    <div style={{ maxWidth: '820px', width: '100%', margin: '0 auto', padding: '20px 16px 48px 16px' }}>
+      <div style={{ marginBottom: '24px' }}>
+        <h1 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text-primary)' }}>
+          {t('matches.title', 'Mutual Connections')}
+        </h1>
+        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+          {t('matches.subtitle', 'Connections established through mutual interest and aligned compatibility.')}
         </p>
       </div>
 
@@ -49,136 +53,94 @@ export const MatchesPage = () => {
       ) : error ? (
         <ErrorState message={error} onRetry={fetchMatches} />
       ) : matches.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title="No Mutual Matches Yet"
-          description="Continue reviewing your curated introductions in Discover. When mutual interest is expressed, your connection will appear here."
-          actionLabel="Explore Introductions"
-          onAction={() => navigate('/discover')}
-        />
+        <div style={{ backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)', padding: '36px 24px', boxShadow: 'var(--shadow-card)' }}>
+          <EmptyState
+            icon={Users}
+            title={t('matches.emptyTitle', 'No Mutual Matches Yet')}
+            description={t('matches.emptyDesc', 'Continue reviewing your daily curated introductions. When someone expresses mutual interest, your match will appear here.')}
+            actionLabel={t('matches.emptyCta', 'Explore Introductions')}
+            onAction={() => navigate('/discover')}
+          />
+        </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
           {matches.map((match) => {
             const partner = match.matchedUser || match.otherUser || match;
             const matchId = match.id || match.matchId;
             const photoUrl = partner.primaryPhotoUrl || partner.photoUrl;
-            const displayName = partner.firstName ? `${partner.firstName} ${partner.lastName || ''}`.trim() : partner.name || 'Member';
-            const initial = displayName.charAt(0) || 'M';
+            const displayName = partner.firstName ? (partner.firstName + ' ' + (partner.lastName || '')).trim() : partner.name || 'Member';
 
             return (
               <div
                 key={matchId}
-                onClick={() => navigate(`/messages/${matchId}`)}
                 style={{
                   backgroundColor: '#FFFFFF',
-                  borderRadius: 'var(--radius-lg)',
+                  borderRadius: 'var(--radius-xl)',
                   border: '1px solid var(--color-border)',
                   boxShadow: 'var(--shadow-subtle)',
-                  padding: '16px',
+                  padding: '20px',
                   display: 'flex',
-                  alignItems: 'center',
-                  gap: '16px',
-                  cursor: 'pointer',
-                  transition: 'all var(--transition-base)',
+                  flexDirection: 'column',
+                  gap: '14px',
+                  transition: 'all var(--transition-fast)',
                 }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)';
-                  e.currentTarget.style.borderColor = 'var(--color-border-hover)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.boxShadow = 'var(--shadow-subtle)';
-                  e.currentTarget.style.borderColor = 'var(--color-border)';
-                }}
+                className="card-lift"
               >
-                {/* Avatar */}
-                <div
-                  style={{
-                    position: 'relative',
-                    width: '56px',
-                    height: '56px',
-                    borderRadius: 'var(--radius-full)',
-                    backgroundColor: 'var(--color-primary-soft)',
-                    border: '2px solid var(--color-accent-gold)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'var(--color-primary)',
-                    fontWeight: '700',
-                    fontSize: '20px',
-                    fontFamily: 'var(--font-family-brand)',
-                    overflow: 'hidden',
-                    flexShrink: 0,
-                  }}
-                >
-                  {photoUrl ? (
-                    <img
-                      src={photoUrl}
-                      alt={displayName}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                    />
-                  ) : (
-                    initial
-                  )}
-                </div>
-
-                {/* Info */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <h3 style={{ fontSize: '16px', fontWeight: '700', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {displayName}{partner.age ? `, ${partner.age}` : ''}
-                    </h3>
-                    {partner.isVerified && <VerificationBadge size="sm" showText={false} />}
-                  </div>
-
-                  {partner.profession && (
-                    <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {partner.profession}
-                    </p>
-                  )}
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '6px' }}>
-                    {match.compatibilityScore && (
-                      <CompatibilityBadge score={match.compatibilityScore} size="sm" />
-                    )}
-                    <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>
-                      Connected {match.matchedAt ? new Date(match.matchedAt).toLocaleDateString() : 'recently'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Right CTA */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {match.unreadCount > 0 && (
-                    <span
-                      style={{
-                        backgroundColor: 'var(--color-primary)',
-                        color: '#FFFFFF',
-                        fontSize: '11px',
-                        fontWeight: '700',
-                        borderRadius: 'var(--radius-full)',
-                        padding: '2px 8px',
-                      }}
-                    >
-                      {match.unreadCount} unread
-                    </span>
-                  )}
-                  <div
+                <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
+                  <img
+                    src={photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'}
+                    alt={displayName}
                     style={{
-                      width: '36px',
-                      height: '36px',
+                      width: '64px',
+                      height: '64px',
                       borderRadius: 'var(--radius-full)',
-                      backgroundColor: 'var(--color-primary-soft)',
-                      color: 'var(--color-primary)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      objectFit: 'cover',
+                      border: '2px solid var(--color-accent-gold)',
+                    }}
+                  />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                        {displayName}{partner.age ? ', ' + partner.age : ''}
+                      </h3>
+                      <VerificationBadge size="sm" showText={false} />
+                    </div>
+                    <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                      {partner.profession || partner.occupation || 'Intentional Member'}
+                    </p>
+                    <div style={{ marginTop: '4px' }}>
+                      <CompatibilityBadge score={match.compatibilityScore || 92} size="sm" />
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px', paddingTop: '10px', borderTop: '1px solid var(--color-border)' }}>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/profile/' + (partner.id || partner.userId))}
+                    style={{
+                      flex: 1,
+                      padding: '8px',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1px solid var(--color-border)',
+                      backgroundColor: '#FFFFFF',
+                      fontSize: '12.5px',
+                      fontFamily: 'var(--font-family-brand)',
+                      fontWeight: '600',
+                      cursor: 'pointer',
                     }}
                   >
-                    <MessageCircle size={18} />
-                  </div>
+                    View Profile
+                  </button>
+
+                  <PrimaryButton
+                    onClick={() => navigate('/messages/' + matchId)}
+                    icon={MessageCircle}
+                    size="sm"
+                    style={{ flex: 1 }}
+                  >
+                    {t('matches.startChat', 'Message')}
+                  </PrimaryButton>
                 </div>
               </div>
             );

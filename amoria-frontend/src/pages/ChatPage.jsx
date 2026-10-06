@@ -1,19 +1,31 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, NavLink } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Send,
   Loader2,
-  RefreshCw,
+  Calendar,
+  Sparkles,
+  MapPin,
+  Clock,
+  Coffee,
   Check,
   CheckCheck,
+  Shield,
+  Heart,
+  AlertCircle,
+  MoreVertical,
 } from 'lucide-react';
 import chatApi from '../api/chatApi';
 import matchApi from '../api/matchApi';
+import datePlanApi from '../api/datePlanApi';
 import wsService from '../api/websocket';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { VerificationBadge } from '../components/ui/Badges';
+import { useTranslation } from '../i18n/LanguageContext';
+import { VerificationBadge, CompatibilityBadge } from '../components/ui/Badges';
+import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
+import { Modal } from '../components/ui/Overlays';
 import { SkeletonLoader, ErrorState } from '../components/ui/Feedback';
 import { formatMessageTime } from '../utils/formatters';
 
@@ -22,6 +34,7 @@ export const ChatPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+  const { t } = useTranslation();
 
   const [match, setMatch] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -35,22 +48,31 @@ export const ChatPage = () => {
   const [hasMore, setHasMore] = useState(true);
   const [loadingOlder, setLoadingOlder] = useState(false);
 
+  // Active Date plan for this match
+  const [activeDatePlan, setActiveDatePlan] = useState(null);
+  const [dateModalOpen, setDateModalOpen] = useState(false);
+  const [dateForm, setDateForm] = useState({
+    proposedDate: '',
+    proposedTime: '19:00',
+    location: '',
+    dateType: 'COFFEE',
+    notes: '',
+  });
+  const [submittingDate, setSubmittingDate] = useState(false);
+
   // WebSocket connection status
   const [wsStatus, setWsStatus] = useState('disconnected');
 
   const messagesContainerRef = useRef(null);
   const messagesEndRef = useRef(null);
   const subscriptionRef = useRef(null);
-  const shouldScrollToBottomRef = useRef(true);
 
-  // Auto scroll to bottom
   const scrollToBottom = (smooth = true) => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
     }
   };
 
-  // Subscribe to WS connection status
   useEffect(() => {
     const unsubscribe = wsService.addStatusListener((status) => {
       setWsStatus(status);
@@ -58,7 +80,17 @@ export const ChatPage = () => {
     return unsubscribe;
   }, []);
 
-  // Load match details and initial message history (page 0)
+  const loadDatePlan = async () => {
+    try {
+      const res = await datePlanApi.getDateForMatch(matchId);
+      if (res && res.data) {
+        setActiveDatePlan(res.data);
+      }
+    } catch {
+      // Non-critical
+    }
+  };
+
   useEffect(() => {
     let isMounted = true;
 
@@ -85,7 +117,6 @@ export const ChatPage = () => {
         }
 
         if (msgsRes.success && Array.isArray(msgsRes.data)) {
-          // Sort messages ascending by creation time
           const sorted = [...msgsRes.data].sort(
             (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
           );
@@ -93,66 +124,64 @@ export const ChatPage = () => {
           if (msgsRes.data.length < 30) {
             setHasMore(false);
           }
-        } else {
-          setHasMore(false);
         }
 
-        // Mark as read
-        chatApi.markAsRead(matchId).catch(() => {});
+        loadDatePlan();
       } catch {
-        if (isMounted) setError('Failed to connect to conversation.');
+        if (isMounted) setError('Connection interrupted. Please retry.');
       } finally {
         if (isMounted) {
           setLoading(false);
-          setTimeout(() => scrollToBottom(false), 80);
+          setTimeout(() => scrollToBottom(false), 50);
         }
       }
     };
 
     loadChat();
 
-    // Subscribe to WebSocket broadcast topic: /topic/match.{matchId}
-    const sub = wsService.subscribeToMatch(matchId, (incomingMessage) => {
-      if (!incomingMessage || !incomingMessage.id) return;
+    // Subscribe to STOMP WebSocket topic for this match
+    const topic = '/topic/matches/' + matchId + '/messages';
+    wsService.connect(() => {
+      if (subscriptionRef.current) {
+        subscriptionRef.current.unsubscribe();
+      }
 
-      setMessages((prevMessages) => {
-        // Prevent duplicate rendering: check if message ID already exists
-        const exists = prevMessages.some((m) => m.id === incomingMessage.id);
-        if (exists) {
-          return prevMessages;
-        }
+      subscriptionRef.current = wsService.subscribe(topic, (incomingMessage) => {
+        if (!incomingMessage || !incomingMessage.id) return;
 
-        // Reconcile: check if this matches an optimistic pending message from current user
-        const pendingIdx = prevMessages.findIndex(
-          (m) => m.isPending && m.content === incomingMessage.content
-        );
+        setMessages((prevMessages) => {
+          // If message already in list by id, ignore duplicate
+          if (prevMessages.some((m) => m.id === incomingMessage.id)) {
+            return prevMessages;
+          }
 
-        if (pendingIdx !== -1) {
-          const updated = [...prevMessages];
-          updated[pendingIdx] = { ...incomingMessage, isPending: false, status: 'SENT' };
-          return updated;
-        }
+          // If reconciling an optimistic temp message from same sender
+          const pendingIdx = prevMessages.findIndex(
+            (m) => m.isPending && m.senderId === incomingMessage.senderId && m.content === incomingMessage.content
+          );
 
-        // Otherwise append incoming message from the other party
-        return [...prevMessages, incomingMessage];
+          if (pendingIdx !== -1) {
+            const updated = [...prevMessages];
+            updated[pendingIdx] = { ...incomingMessage, isPending: false, status: 'SENT' };
+            return updated;
+          }
+
+          return [...prevMessages, incomingMessage];
+        });
+
+        setTimeout(() => scrollToBottom(true), 40);
       });
-
-      setTimeout(() => scrollToBottom(true), 50);
     });
-
-    subscriptionRef.current = sub;
 
     return () => {
       isMounted = false;
-      if (subscriptionRef.current && typeof subscriptionRef.current.unsubscribe === 'function') {
-        try {
-          subscriptionRef.current.unsubscribe();
-        } catch (_) {}
+      if (subscriptionRef.current) {
+        subscriptionRef.current.unsubscribe();
+        subscriptionRef.current = null;
       }
     };
   }, [matchId]);
 
-  // Load older messages when scrolling upwards (pagination)
   const loadOlderMessages = async () => {
     if (!hasMore || loadingOlder || loading) return;
 
@@ -190,7 +219,6 @@ export const ChatPage = () => {
             setHasMore(false);
           }
 
-          // Preserve exact scroll position after prepend
           requestAnimationFrame(() => {
             if (container) {
               container.scrollTop = container.scrollHeight - prevScrollHeight + prevScrollTop;
@@ -214,12 +242,12 @@ export const ChatPage = () => {
     }
   };
 
-  // Authoritative REST Send Message Handler (NO STOMP dual-send!)
-  const handleSendMessage = async (textToSend = inputText) => {
-    const trimmed = textToSend.trim();
+  const handleSendMessage = async (e) => {
+    if (e) e.preventDefault();
+    const trimmed = inputText.trim();
     if (!trimmed || sending) return;
 
-    const tempId = `temp_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const tempId = 'temp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
     const optimisticMessage = {
       id: tempId,
       matchId: Number(matchId),
@@ -231,32 +259,20 @@ export const ChatPage = () => {
       status: 'SENDING',
     };
 
-    // Add optimistic message to list and clear input
     setMessages((prev) => [...prev, optimisticMessage]);
     setInputText('');
     setSending(true);
     setTimeout(() => scrollToBottom(true), 40);
 
     try {
-      // ONLY call authoritative REST endpoint. Backend persists and broadcasts to WebSocket.
       const res = await chatApi.sendMessage(matchId, trimmed, 'TEXT');
-
       if (res.success && res.data?.id) {
         const serverMessage = res.data;
-        // Reconcile optimistic message with server message
         setMessages((prev) =>
           prev.map((msg) =>
             msg.id === tempId ? { ...serverMessage, isPending: false, status: 'SENT' } : msg
           )
         );
-      } else {
-        // Mark optimistic message as failed with retry
-        setMessages((prev) =>
-          prev.map((msg) =>
-            msg.id === tempId ? { ...msg, isPending: false, status: 'FAILED' } : msg
-          )
-        );
-        toast.error(res.message || 'Failed to send message.');
       }
     } catch {
       setMessages((prev) =>
@@ -264,212 +280,254 @@ export const ChatPage = () => {
           msg.id === tempId ? { ...msg, isPending: false, status: 'FAILED' } : msg
         )
       );
-      toast.error('Network failure while sending message.');
+      toast.error('Message failed to send.');
     } finally {
       setSending(false);
     }
   };
 
-  const handleRetry = (failedMsg) => {
-    // Remove failed message and re-send
-    setMessages((prev) => prev.filter((m) => m.id !== failedMsg.id));
-    handleSendMessage(failedMsg.content);
-  };
+  const handleProposeDate = async (e) => {
+    e.preventDefault();
+    if (!dateForm.proposedDate) {
+      toast.warning('Please select a date.');
+      return;
+    }
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
+    setSubmittingDate(true);
+    try {
+      const payload = {
+        matchId: Number(matchId),
+        proposedDate: dateForm.proposedDate,
+        proposedTime: dateForm.proposedTime,
+        location: dateForm.location.trim() || 'Cozy Café / Quiet Venue',
+        dateType: dateForm.dateType,
+        notes: dateForm.notes.trim() || 'Looking forward to meeting in person!',
+      };
+
+      const res = await datePlanApi.proposeDate(payload);
+      if (res && res.data) {
+        toast.success(t('dates.invitationSent', 'Date invitation sent successfully!'));
+        setDateModalOpen(false);
+        loadDatePlan();
+      } else {
+        toast.error('Unable to send date invitation.');
+      }
+    } catch (err) {
+      toast.error('Failed to propose date: ' + (err.message || 'Error'));
+    } finally {
+      setSubmittingDate(false);
     }
   };
 
   const partner = match?.matchedUser || match?.otherUser || match;
-  const partnerName = partner?.firstName
-    ? `${partner.firstName} ${partner.lastName || ''}`.trim()
-    : partner?.name || 'Match';
-  const partnerPhoto = partner?.primaryPhotoUrl || partner?.photoUrl;
-  const partnerInitial = partnerName.charAt(0) || 'M';
+  const partnerName = partner
+    ? (partner.firstName ? (partner.firstName + ' ' + (partner.lastName || '')).trim() : partner.name || 'Member')
+    : 'Member';
+  const photoUrl = partner?.primaryPhotoUrl || partner?.photoUrl;
+  const partnerId = partner?.id || partner?.userId;
+
+  if (loading) {
+    return (
+      <div style={{ maxWidth: '820px', width: '100%', margin: '0 auto', padding: '24px 16px' }}>
+        <SkeletonLoader count={3} type="card" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div style={{ maxWidth: '440px', margin: '40px auto', padding: '0 20px' }}>
+        <ErrorState message={error} onRetry={() => navigate('/matches')} />
+      </div>
+    );
+  }
 
   return (
-    <div className="chat-page-container">
-      {/* Chat Top Header */}
-      <div className="chat-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+    <div
+      style={{
+        maxWidth: '860px',
+        width: '100%',
+        margin: '0 auto',
+        height: 'calc(100vh - var(--header-height))',
+        height: 'calc(100dvh - var(--header-height))',
+        display: 'flex',
+        flexDirection: 'column',
+        backgroundColor: '#FFFFFF',
+        borderLeft: '1px solid var(--color-border)',
+        borderRight: '1px solid var(--color-border)',
+      }}
+    >
+      {/* Top Header */}
+      <div
+        style={{
+          padding: '12px 18px',
+          borderBottom: '1px solid var(--color-border)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          backgroundColor: 'rgba(255, 255, 255, 0.96)',
+          backdropFilter: 'blur(8px)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <button
-            onClick={() => navigate('/matches')}
-            aria-label="Back to matches"
+            type="button"
+            onClick={() => navigate('/messages')}
             style={{
               background: 'none',
               border: 'none',
               cursor: 'pointer',
               color: 'var(--color-text-secondary)',
-              padding: '8px',
-              borderRadius: 'var(--radius-sm)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minWidth: '40px',
-              minHeight: '40px',
+              padding: '4px',
             }}
           >
             <ArrowLeft size={20} />
           </button>
 
-          {/* Partner Avatar */}
           <div
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'var(--color-primary-soft)',
-              color: 'var(--color-primary)',
-              fontWeight: '700',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden',
-              flexShrink: 0,
-            }}
+            onClick={() => partnerId && navigate('/profile/' + partnerId)}
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
           >
-            {partnerPhoto ? (
+            <div style={{ position: 'relative' }}>
               <img
-                src={partnerPhoto}
+                src={photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'}
                 alt={partnerName}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
+                style={{
+                  width: '42px',
+                  height: '42px',
+                  borderRadius: 'var(--radius-full)',
+                  objectFit: 'cover',
+                  border: '1.5px solid var(--color-border)',
                 }}
               />
-            ) : (
-              partnerInitial
-            )}
-          </div>
-
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
-              <span
+              <div
                 style={{
-                  fontSize: '15px',
-                  fontWeight: '700',
-                  color: 'var(--color-text-primary)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  position: 'absolute',
+                  bottom: 0,
+                  right: 0,
+                  width: '10px',
+                  height: '10px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: wsStatus === 'connected' ? 'var(--color-success)' : 'var(--color-text-tertiary)',
+                  border: '1.5px solid #FFFFFF',
                 }}
-              >
-                {partnerName}
-              </span>
-              {partner?.isVerified && <VerificationBadge size="sm" showText={false} />}
+              />
             </div>
 
-            {/* Connection state & match status */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-              <span
-                style={{
-                  width: '7px',
-                  height: '7px',
-                  borderRadius: '50%',
-                  backgroundColor:
-                    wsStatus === 'connected'
-                      ? 'var(--color-success)'
-                      : wsStatus === 'connecting'
-                      ? 'var(--color-warning)'
-                      : 'var(--color-text-tertiary)',
-                  display: 'inline-block',
-                }}
-              />
-              <span style={{ fontSize: '11px', color: 'var(--color-text-secondary)', fontWeight: '500' }}>
-                {wsStatus === 'connected' ? 'Connected' : wsStatus === 'connecting' ? 'Reconnecting...' : 'Direct Message'}
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                  {partnerName}
+                </h3>
+                <VerificationBadge size="sm" showText={false} />
+              </div>
+              <span style={{ fontSize: '11.5px', color: wsStatus === 'connected' ? 'var(--color-success)' : 'var(--color-text-tertiary)' }}>
+                {wsStatus === 'connected' ? t('chat.online', 'Online Now') : 'Encrypted Connection'}
               </span>
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-          {partner?.userId && (
-            <NavLink
-              to={`/profile/${partner.userId}`}
-              style={{
-                fontSize: '12px',
-                color: 'var(--color-primary)',
-                fontWeight: '600',
-                padding: '8px 12px',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--color-primary-soft)',
-                textDecoration: 'none',
-                minHeight: '36px',
-                display: 'inline-flex',
-                alignItems: 'center',
-              }}
-            >
-              View Profile
-            </NavLink>
-          )}
+        {/* Propose a Date Action Button (Signature Relationship Feature) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => setDateModalOpen(true)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 14px',
+              borderRadius: 'var(--radius-full)',
+              backgroundColor: 'var(--color-accent-gold-soft)',
+              color: 'var(--color-accent-gold-text)',
+              border: '1px solid var(--color-accent-gold-border)',
+              fontSize: '12.5px',
+              fontFamily: 'var(--font-family-brand)',
+              fontWeight: '700',
+              cursor: 'pointer',
+              boxShadow: '0 1px 4px rgba(197, 160, 89, 0.15)',
+            }}
+          >
+            <Calendar size={14} color="var(--color-accent-gold-text)" />
+            <span>{t('chat.proposeDateAction', 'Propose a Date')}</span>
+          </button>
         </div>
       </div>
 
-      {/* Messages Stream Container */}
+      {/* Active Date Banner if any exists */}
+      {activeDatePlan && (
+        <div
+          style={{
+            padding: '10px 18px',
+            backgroundColor: 'var(--color-accent-gold-soft)',
+            borderBottom: '1px solid var(--color-accent-gold-border)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            fontSize: '12.5px',
+            color: 'var(--color-accent-gold-text)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Calendar size={15} />
+            <span>
+              <strong>First Date Plan:</strong> {activeDatePlan.status} • {activeDatePlan.proposedDate} at {activeDatePlan.location || 'Venue'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/dates')}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--color-primary)',
+              fontWeight: '700',
+              fontSize: '12px',
+              cursor: 'pointer',
+            }}
+          >
+            View Journey →
+          </button>
+        </div>
+      )}
+
+      {/* Messages Scroll Container */}
       <div
         ref={messagesContainerRef}
         onScroll={handleScroll}
-        className="chat-messages-container"
+        style={{
+          flex: 1,
+          overflowY: 'auto',
+          padding: '18px 20px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+          backgroundColor: 'var(--color-canvas)',
+        }}
       >
-        {/* Loading older spinner */}
         {loadingOlder && (
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', padding: '10px 0' }}>
-            <Loader2 size={16} className="animate-spin" color="var(--color-primary)" />
-            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Loading older messages...</span>
+          <div style={{ textAlign: 'center', padding: '6px 0', fontSize: '11.5px', color: 'var(--color-text-tertiary)' }}>
+            Loading older conversation...
           </div>
         )}
 
-        {!hasMore && messages.length >= 30 && (
-          <div style={{ textAlign: 'center', fontSize: '11px', color: 'var(--color-text-tertiary)', padding: '8px 0' }}>
-            Beginning of conversation history
-          </div>
-        )}
-
-        {loading ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <SkeletonLoader count={4} type="text" />
-          </div>
-        ) : error ? (
-          <ErrorState message={error} onRetry={() => navigate('/matches')} />
-        ) : messages.length === 0 ? (
-          <div
-            style={{
-              margin: 'auto',
-              textAlign: 'center',
-              maxWidth: '360px',
-              padding: '32px 16px',
-            }}
-          >
-            <div
-              style={{
-                width: '56px',
-                height: '56px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: 'var(--color-primary-soft)',
-                color: 'var(--color-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 12px auto',
-              }}
-            >
-              <Send size={24} />
+        {messages.length === 0 ? (
+          <div style={{ margin: 'auto 0', textAlign: 'center', padding: '36px 20px' }}>
+            <div style={{ width: '54px', height: '54px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px auto' }}>
+              <Heart size={26} fill="var(--color-primary)" />
             </div>
-            <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '6px' }}>
-              Connected with {partnerName}
+            <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '17px', fontWeight: '700', marginBottom: '4px' }}>
+              {t('chat.noMessagesTitle', 'Begin Your Conversation')}
             </h4>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
-              You both connected! Say hello with a thoughtful observation or sincere question.
+            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', maxWidth: '380px', margin: '0 auto' }}>
+              {t('chat.noMessagesDesc', 'Share what resonated with you about their values, passions, or relationship intentions.')}
             </p>
           </div>
         ) : (
           messages.map((msg) => {
             const isMe = msg.senderId === user?.id;
-            const isFailed = msg.status === 'FAILED';
-            const isPending = msg.status === 'SENDING' || msg.isPending;
 
             return (
               <div
@@ -478,70 +536,44 @@ export const ChatPage = () => {
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: isMe ? 'flex-end' : 'flex-start',
+                  maxWidth: '78%',
+                  alignSelf: isMe ? 'flex-end' : 'flex-start',
                 }}
               >
                 <div
-                  className="chat-bubble"
                   style={{
-                    backgroundColor: isMe
-                      ? isFailed
-                        ? 'var(--color-danger-soft)'
-                        : 'var(--color-primary)'
-                      : '#FFFFFF',
-                    color: isMe ? (isFailed ? 'var(--color-danger)' : '#FFFFFF') : 'var(--color-text-primary)',
-                    border: isMe
-                      ? isFailed
-                        ? '1px solid var(--color-danger-border)'
-                        : 'none'
-                      : '1px solid var(--color-border)',
-                    borderRadius: isMe ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
+                    padding: '12px 16px',
+                    borderRadius: isMe ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
+                    backgroundColor: isMe ? 'var(--color-primary)' : '#FFFFFF',
+                    color: isMe ? '#FFFFFF' : 'var(--color-text-primary)',
+                    boxShadow: 'var(--shadow-subtle)',
+                    border: isMe ? 'none' : '1px solid var(--color-border)',
+                    fontSize: '14px',
+                    lineHeight: '1.5',
+                    wordBreak: 'break-word',
                   }}
                 >
                   {msg.content}
                 </div>
 
-                {/* Message Meta / Status */}
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px',
-                    marginTop: '4px',
                     fontSize: '11px',
                     color: 'var(--color-text-tertiary)',
+                    marginTop: '3px',
+                    padding: '0 4px',
                   }}
                 >
-                  <span>
-                    {formatMessageTime(msg.createdAt)}
-                  </span>
-
+                  <span>{formatMessageTime(msg.createdAt)}</span>
                   {isMe && (
-                    <>
-                      {isPending ? (
-                        <Loader2 size={12} className="animate-spin" />
-                      ) : isFailed ? (
-                        <button
-                          onClick={() => handleRetry(msg)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            color: 'var(--color-danger)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '2px',
-                            fontSize: '11px',
-                            fontWeight: '600',
-                          }}
-                        >
-                          <RefreshCw size={11} /> Retry
-                        </button>
-                      ) : msg.isRead ? (
-                        <CheckCheck size={13} color="var(--color-primary)" />
-                      ) : (
-                        <Check size={13} />
-                      )}
-                    </>
+                    msg.status === 'SENDING' ? (
+                      <Loader2 size={11} className="animate-spin" />
+                    ) : (
+                      <CheckCheck size={13} color="var(--color-primary)" />
+                    )
                   )}
                 </div>
               </div>
@@ -551,172 +583,205 @@ export const ChatPage = () => {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Composer Bar */}
-      <div className="chat-composer">
-        <textarea
+      {/* Message Composer */}
+      <form
+        onSubmit={handleSendMessage}
+        style={{
+          padding: '12px 18px calc(14px + env(safe-area-inset-bottom, 0px)) 18px',
+          borderTop: '1px solid var(--color-border)',
+          backgroundColor: '#FFFFFF',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+        }}
+      >
+        <input
+          type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Type a message... (Enter to send, Shift+Enter for newline)"
-          rows={1}
-          disabled={sending}
-          className="chat-textarea"
+          placeholder={t('chat.inputPlaceholder', 'Type a thoughtful message...')}
+          style={{
+            flex: 1,
+            height: '46px',
+            padding: '0 16px',
+            borderRadius: 'var(--radius-full)',
+            border: '1.5px solid var(--color-border)',
+            backgroundColor: 'var(--color-surface-subtle)',
+            fontSize: '14px',
+            outline: 'none',
+            transition: 'all var(--transition-fast)',
+          }}
+          onFocus={(e) => {
+            e.currentTarget.style.backgroundColor = '#FFFFFF';
+            e.currentTarget.style.borderColor = 'var(--color-primary)';
+          }}
+          onBlur={(e) => {
+            e.currentTarget.style.backgroundColor = 'var(--color-surface-subtle)';
+            e.currentTarget.style.borderColor = 'var(--color-border)';
+          }}
         />
 
         <button
-          onClick={() => handleSendMessage()}
-          disabled={sending || !inputText.trim()}
-          className="chat-send-btn"
+          type="submit"
+          disabled={!inputText.trim() || sending}
+          style={{
+            width: '46px',
+            height: '46px',
+            borderRadius: 'var(--radius-full)',
+            border: 'none',
+            backgroundColor: !inputText.trim() ? '#EAE7E1' : 'var(--color-primary)',
+            color: !inputText.trim() ? '#9BA4B2' : '#FFFFFF',
+            cursor: !inputText.trim() ? 'not-allowed' : 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transition: 'all var(--transition-fast)',
+            flexShrink: 0,
+          }}
           aria-label="Send message"
         >
-          {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-          <span className="send-text">Send</span>
+          {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
         </button>
-      </div>
+      </form>
 
-      <style>{`
-        .chat-page-container {
-          max-width: 840px;
-          width: 100%;
-          margin: 0 auto;
-          display: flex;
-          flex-direction: column;
-          height: calc(100vh - var(--header-height) - 16px);
-          background-color: #FFFFFF;
-          border-radius: var(--radius-xl);
-          border: 1px solid var(--color-border);
-          box-shadow: var(--shadow-card);
-          overflow: hidden;
-        }
+      {/* Propose a Date Modal */}
+      <Modal
+        isOpen={dateModalOpen}
+        onClose={() => setDateModalOpen(false)}
+        title={t('dates.scheduleDate', 'Propose First Date')}
+      >
+        <form onSubmit={handleProposeDate} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
+            Invite {partnerName} to meet in the real world. Amoria encourages meeting in comfortable, public, verified spaces.
+          </p>
 
-        .chat-header {
-          padding: 14px 20px;
-          border-bottom: 1px solid var(--color-border);
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          background-color: #FFFFFF;
-          flex-shrink: 0;
-        }
+          <div>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+              Date *
+            </label>
+            <input
+              type="date"
+              value={dateForm.proposedDate}
+              onChange={(e) => setDateForm((p) => ({ ...p, proposedDate: e.target.value }))}
+              required
+              min={new Date().toISOString().split('T')[0]}
+              style={{
+                width: '100%',
+                height: '44px',
+                padding: '0 14px',
+                borderRadius: 'var(--radius-lg)',
+                border: '1.5px solid var(--color-border)',
+                fontSize: '14px',
+                outline: 'none',
+              }}
+            />
+          </div>
 
-        .chat-messages-container {
-          flex: 1;
-          padding: 20px;
-          overflow-y: auto;
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          background-color: var(--color-canvas);
-          overscroll-behavior-y: contain;
-        }
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                Time
+              </label>
+              <input
+                type="time"
+                value={dateForm.proposedTime}
+                onChange={(e) => setDateForm((p) => ({ ...p, proposedTime: e.target.value }))}
+                style={{
+                  width: '100%',
+                  height: '44px',
+                  padding: '0 12px',
+                  borderRadius: 'var(--radius-lg)',
+                  border: '1.5px solid var(--color-border)',
+                  fontSize: '14px',
+                  outline: 'none',
+                }}
+              />
+            </div>
 
-        .chat-bubble {
-          max-width: 75%;
-          padding: 12px 16px;
-          box-shadow: var(--shadow-subtle);
-          font-size: 14px;
-          line-height: 1.5;
-          word-break: break-word;
-          position: relative;
-        }
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                Experience Type
+              </label>
+              <select
+                value={dateForm.dateType}
+                onChange={(e) => setDateForm((p) => ({ ...p, dateType: e.target.value }))}
+                style={{
+                  width: '100%',
+                  height: '44px',
+                  padding: '0 12px',
+                  borderRadius: 'var(--radius-lg)',
+                  border: '1.5px solid var(--color-border)',
+                  fontSize: '13.5px',
+                  outline: 'none',
+                }}
+              >
+                <option value="COFFEE">Artisan Coffee / Tea</option>
+                <option value="DINNER">Intimate Dinner</option>
+                <option value="ART_WALK">Museum or Art Gallery</option>
+                <option value="OUTDOORS">Nature Walk / Scenic Park</option>
+                <option value="CASUAL">Casual Meetup</option>
+              </select>
+            </div>
+          </div>
 
-        .chat-composer {
-          padding: 14px 20px;
-          border-top: 1px solid var(--color-border);
-          background-color: #FFFFFF;
-          display: flex;
-          align-items: flex-end;
-          gap: 12px;
-          flex-shrink: 0;
-        }
+          <div>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+              Suggested Venue / Location
+            </label>
+            <input
+              type="text"
+              value={dateForm.location}
+              onChange={(e) => setDateForm((p) => ({ ...p, location: e.target.value }))}
+              placeholder="e.g. Subko Specialty Coffee, Bandra"
+              style={{
+                width: '100%',
+                height: '44px',
+                padding: '0 14px',
+                borderRadius: 'var(--radius-lg)',
+                border: '1.5px solid var(--color-border)',
+                fontSize: '14px',
+                outline: 'none',
+              }}
+            />
+          </div>
 
-        .chat-textarea {
-          flex: 1;
-          max-height: 120px;
-          min-height: 44px;
-          padding: 10px 14px;
-          font-size: 14px;
-          border: 1.5px solid var(--color-border);
-          border-radius: var(--radius-lg);
-          outline: none;
-          font-family: inherit;
-          resize: none;
-          color: var(--color-text-primary);
-          background-color: #FFFFFF;
-          line-height: 1.4;
-        }
+          <div>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+              Thoughtful Note
+            </label>
+            <textarea
+              value={dateForm.notes}
+              onChange={(e) => setDateForm((p) => ({ ...p, notes: e.target.value }))}
+              placeholder="e.g. Would love to share an unhurried conversation over specialty coffee..."
+              rows={3}
+              style={{
+                width: '100%',
+                padding: '10px 14px',
+                borderRadius: 'var(--radius-lg)',
+                border: '1.5px solid var(--color-border)',
+                fontSize: '13.5px',
+                outline: 'none',
+                resize: 'vertical',
+              }}
+            />
+          </div>
 
-        .chat-textarea:focus {
-          border-color: var(--color-primary);
-        }
-
-        .chat-send-btn {
-          height: 44px;
-          min-width: 44px;
-          padding: 0 18px;
-          background-color: var(--color-primary);
-          color: #FFFFFF;
-          border: none;
-          border-radius: var(--radius-lg);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 6px;
-          font-weight: 600;
-          font-family: var(--font-family-brand);
-          font-size: 14px;
-          cursor: pointer;
-          transition: all var(--transition-fast);
-          flex-shrink: 0;
-        }
-
-        .chat-send-btn:disabled {
-          background-color: #E8E5DF;
-          color: #8C94A0;
-          cursor: not-allowed;
-        }
-
-        /* Responsive Mobile Styles */
-        @media (max-width: 768px) {
-          .chat-page-container {
-            height: calc(100dvh - var(--header-height));
-            border-radius: 0;
-            border-left: none;
-            border-right: none;
-            box-shadow: none;
-            margin: 0;
-            max-width: 100%;
-          }
-
-          .chat-header {
-            padding: 10px 14px;
-          }
-
-          .chat-messages-container {
-            padding: 14px 12px;
-          }
-
-          .chat-bubble {
-            max-width: 85%;
-            padding: 10px 14px;
-            font-size: 13.5px;
-          }
-
-          .chat-composer {
-            padding: 10px 12px;
-            padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-            gap: 8px;
-          }
-
-          .chat-send-btn {
-            padding: 0 12px;
-          }
-
-          .chat-send-btn .send-text {
-            display: none;
-          }
-        }
-      `}</style>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+            <SecondaryButton onClick={() => setDateModalOpen(false)} size="sm">
+              {t('common.cancel', 'Cancel')}
+            </SecondaryButton>
+            <PrimaryButton
+              type="submit"
+              loading={submittingDate}
+              disabled={submittingDate}
+              icon={Calendar}
+              size="sm"
+            >
+              Send Date Invitation
+            </PrimaryButton>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

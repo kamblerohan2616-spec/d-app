@@ -5,16 +5,23 @@ import {
   Clock,
   AlertCircle,
   FileText,
-  Upload,
-  Loader2,
   Lock,
+  ArrowRight,
+  ShieldAlert,
+  Sparkles
 } from 'lucide-react';
 import safetyApi from '../api/safetyApi';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
-import { VerificationBadge } from '../components/ui/Badges';
+import { VerificationBadge, Badge } from '../components/ui/Badges';
 import { SkeletonLoader } from '../components/ui/Feedback';
+
+const DOC_TYPES = [
+  { value: 'PASSPORT', label: 'Passport (International Standard)' },
+  { value: 'NATIONAL_ID', label: 'National ID / Government Issued Card' },
+  { value: 'DRIVING_LICENSE', label: 'Driving License' },
+];
 
 export const VerificationPage = () => {
   const { user, refreshUser } = useAuth();
@@ -32,6 +39,8 @@ export const VerificationPage = () => {
     try {
       const res = await safetyApi.getVerificationStatus();
       if (res.success && res.data) {
+        setStatusData(res.data);
+      } else if (res.data) {
         setStatusData(res.data);
       }
     } catch {
@@ -60,200 +69,232 @@ export const VerificationPage = () => {
       });
 
       if (res.success) {
-        toast.success('Verification request submitted for administrative review.');
-        setDocumentNumber('');
+        toast.success('Verification details submitted. Our safety team will review your credentials within 24 hours.');
+        if (refreshUser) refreshUser();
         fetchStatus();
-        refreshUser();
       } else {
-        toast.error(res.message || 'Verification submission failed.');
+        toast.error(res.message || 'Unable to submit verification.');
       }
-    } catch {
-      toast.error('Network error during submission.');
+    } catch (err) {
+      toast.error('Network error during verification submission.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto', padding: '24px 16px' }}>
-        <SkeletonLoader count={2} type="card" />
-      </div>
-    );
-  }
-
-  const isVerified = user?.isVerified || statusData?.status === 'APPROVED';
-  const isPending = statusData?.status === 'PENDING';
-  const isRejected = statusData?.status === 'REJECTED';
+  const status = statusData?.status || user?.verificationStatus || 'NOT_SUBMITTED';
 
   return (
-    <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto', padding: '16px 16px 40px 16px' }}>
-      <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-        <h1 style={{ fontSize: '26px', fontWeight: '800' }}>
-          Identity Verification
+    <div style={{ maxWidth: '800px', width: '100%', margin: '0 auto', padding: '24px 16px 80px 16px' }}>
+      {/* Header */}
+      <div style={{
+        textAlign: 'center',
+        maxWidth: '640px',
+        margin: '0 auto 36px auto'
+      }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--color-primary)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '8px' }}>
+          <ShieldCheck size={16} />
+          <span>Trust & Identity Integrity</span>
+        </div>
+        <h1 style={{ fontSize: '30px', fontWeight: '700', color: 'var(--color-text-primary)', fontFamily: 'var(--font-brand)', margin: 0 }}>
+          Community Verification
         </h1>
-        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Amoria requires verified identities to ensure safety, authenticity, and respect across all members.
+        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: 1.6 }}>
+          Amoria requires identity verification to ensure a safe, authentic environment free from impersonators or fake profiles.
         </p>
       </div>
 
-      {/* Current Status Banner */}
-      <div
-        style={{
-          padding: '24px',
-          backgroundColor: '#FFFFFF',
-          borderRadius: 'var(--radius-xl)',
-          border: '1px solid var(--color-border)',
-          boxShadow: 'var(--shadow-card)',
-          marginBottom: '24px',
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '16px',
-        }}
-      >
-        <div
-          style={{
-            width: '48px',
-            height: '48px',
-            borderRadius: 'var(--radius-full)',
-            backgroundColor: isVerified
-              ? 'var(--color-success-soft)'
-              : isPending
-              ? 'var(--color-warning-soft)'
-              : 'var(--color-primary-soft)',
-            color: isVerified
-              ? 'var(--color-success)'
-              : isPending
-              ? 'var(--color-warning)'
-              : 'var(--color-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
-          {isVerified ? (
-            <CheckCircle2 size={26} />
-          ) : isPending ? (
-            <Clock size={26} />
-          ) : (
-            <ShieldCheck size={26} />
-          )}
-        </div>
-
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '700' }}>
-              {isVerified
-                ? 'Identity Confirmed & Verified'
-                : isPending
-                ? 'Verification Under Review'
-                : isRejected
-                ? 'Verification Requires Resubmission'
-                : 'Identity Not Yet Verified'}
-            </h3>
-            {isVerified && <VerificationBadge size="sm" showText={false} />}
-          </div>
-
-          <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '6px', lineHeight: '1.5' }}>
-            {isVerified
-              ? 'Your identity credentials have been confirmed by our safety team. Your verified badge is visible on your profile.'
-              : isPending
-              ? 'Your submitted identification documents are currently under review by Amoria Member Safety. Decisions are finalized within 24 hours.'
-              : isRejected
-              ? `Previous submission could not be verified: ${statusData?.rejectionReason || 'Document details were unclear'}. Please submit clear identification below.`
-              : 'Submit your official identification document below to unlock your verified badge and build trust with prospective matches.'}
-          </p>
-        </div>
-      </div>
-
-      {/* Submission Form (Shown if not verified or if rejected) */}
-      {!isVerified && !isPending && (
-        <div
-          style={{
-            padding: '28px',
+      {loading ? (
+        <SkeletonLoader count={2} type="card" />
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+          {/* Status Display Card */}
+          <div style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 'var(--radius-xl)',
             border: '1px solid var(--color-border)',
             boxShadow: 'var(--shadow-card)',
-          }}
-        >
-          <div style={{ marginBottom: '20px' }}>
-            <h3 style={{ fontSize: '18px', fontWeight: '700' }}>Submit Identity Document</h3>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-              Your submitted identification details are reviewed by authorized verification staff.
-            </p>
+            padding: '28px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '20px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: status === 'APPROVED' ? 'rgba(45, 138, 102, 0.12)' : status === 'REJECTED' ? 'rgba(224, 49, 49, 0.12)' : 'var(--color-primary-soft)',
+                color: status === 'APPROVED' ? 'var(--color-success)' : status === 'REJECTED' ? 'var(--color-danger)' : 'var(--color-primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}>
+                <ShieldCheck size={30} />
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+                    Verification Status
+                  </h3>
+                  <VerificationBadge status={status} />
+                </div>
+                <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
+                  {status === 'APPROVED' && 'Your profile displays the verified emblem. Fellow members know you are authentic.'}
+                  {status === 'UNDER_REVIEW' && 'Your credentials have been submitted and are currently undergoing manual compliance check.'}
+                  {status === 'REJECTED' && (statusData?.rejectionReason || 'Document could not be validated. Please resubmit with clear details.')}
+                  {status === 'NOT_SUBMITTED' && 'You have not submitted identity documentation yet. Complete below to earn the verified badge.'}
+                </p>
+              </div>
+            </div>
+
+            {status === 'APPROVED' && (
+              <Badge variant="success" icon={CheckCircle2}>
+                Verified Member
+              </Badge>
+            )}
           </div>
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '13px', fontWeight: '600' }}>Document Type *</label>
-              <select
-                value={documentType}
-                onChange={(e) => setDocumentType(e.target.value)}
+          {/* Verification Journey Steps */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '16px'
+          }}>
+            {[
+              {
+                step: '01',
+                title: 'Select Document',
+                desc: 'Government-issued Passport, Driving License, or National ID.'
+              },
+              {
+                step: '02',
+                title: 'Manual Review',
+                desc: 'Reviewed confidentially by our internal safety team.'
+              },
+              {
+                step: '03',
+                title: 'Earn Verified Badge',
+                desc: 'Elevate your credibility and attract intentional connections.'
+              }
+            ].map(item => (
+              <div
+                key={item.step}
                 style={{
-                  height: '44px',
-                  padding: '0 12px',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1.5px solid var(--color-border)',
                   backgroundColor: '#FFFFFF',
+                  padding: '20px',
+                  borderRadius: 'var(--radius-lg)',
+                  border: '1px solid var(--color-border)',
+                  boxShadow: 'var(--shadow-subtle)'
                 }}
               >
-                <option value="PASSPORT">Passport</option>
-                <option value="NATIONAL_ID">National Identity Card</option>
-                <option value="DRIVERS_LICENSE">Driver’s License</option>
-              </select>
-            </div>
+                <span style={{ fontSize: '12px', fontWeight: '800', color: 'var(--color-primary)', letterSpacing: '0.05em' }}>
+                  {item.step}
+                </span>
+                <h4 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)', margin: '6px 0 4px 0' }}>
+                  {item.title}
+                </h4>
+                <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.4 }}>
+                  {item.desc}
+                </p>
+              </div>
+            ))}
+          </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '13px', fontWeight: '600' }}>Document / Identification Number *</label>
-              <input
-                type="text"
-                value={documentNumber}
-                onChange={(e) => setDocumentNumber(e.target.value)}
-                placeholder="e.g. Identification or Passport number"
-                required
-                disabled={submitting}
-                style={{
-                  height: '44px',
-                  padding: '0 12px',
-                  fontSize: '14px',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1.5px solid var(--color-border)',
-                  outline: 'none',
-                }}
-              />
-            </div>
+          {/* Submission Form (Shown if not approved or if rejected) */}
+          {status !== 'APPROVED' && (
+            <div style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 'var(--radius-xl)',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'var(--shadow-card)',
+              padding: '28px'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+                <FileText size={20} style={{ color: 'var(--color-primary)' }} />
+                <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+                  {status === 'REJECTED' ? 'Resubmit Verification' : 'Submit Identity Details'}
+                </h3>
+              </div>
 
-            <div
-              style={{
+              <div style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: '10px',
                 padding: '12px 14px',
-                backgroundColor: 'var(--color-canvas)',
                 borderRadius: 'var(--radius-md)',
-                fontSize: '12px',
+                backgroundColor: 'var(--color-surface-subtle)',
                 color: 'var(--color-text-secondary)',
-              }}
-            >
-              <Lock size={16} color="var(--color-primary)" style={{ flexShrink: 0 }} />
-              <span>
-                Your privacy is paramount. Identification credentials are accessible strictly to authorized verification officers.
-              </span>
-            </div>
+                fontSize: '12px',
+                marginBottom: '20px'
+              }}>
+                <Lock size={16} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
+                <span>
+                  All document details are encrypted and strictly used for authentication. Details are never visible on your public dating profile.
+                </span>
+              </div>
 
-            <PrimaryButton
-              type="submit"
-              loading={submitting}
-              disabled={submitting || !documentNumber.trim()}
-              size="md"
-              fullWidth
-              style={{ marginTop: '8px' }}
-            >
-              Submit for Verification
-            </PrimaryButton>
-          </form>
+              <form onSubmit={handleSubmit}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)', marginBottom: '8px' }}>
+                      Document Type
+                    </label>
+                    <select
+                      value={documentType}
+                      onChange={(e) => setDocumentType(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1px solid var(--color-border)',
+                        backgroundColor: '#FFFFFF',
+                        fontSize: '14px',
+                        fontFamily: 'inherit',
+                        boxSizing: 'border-box'
+                      }}
+                    >
+                      {DOC_TYPES.map(doc => (
+                        <option key={doc.value} value={doc.value}>{doc.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)', marginBottom: '8px' }}>
+                      Document Number
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g., A1234567"
+                      value={documentNumber}
+                      onChange={(e) => setDocumentNumber(e.target.value)}
+                      style={{
+                        width: '100%',
+                        padding: '12px',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1px solid var(--color-border)',
+                        backgroundColor: '#FFFFFF',
+                        fontSize: '14px',
+                        fontFamily: 'inherit',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <PrimaryButton type="submit" disabled={submitting}>
+                    {submitting ? 'Submitting for Review...' : 'Submit for Verification'}
+                  </PrimaryButton>
+                </div>
+              </form>
+            </div>
+          )}
         </div>
       )}
     </div>

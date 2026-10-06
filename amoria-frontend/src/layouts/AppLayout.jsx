@@ -1,97 +1,139 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Compass,
   Users,
   MessageCircle,
+  Calendar,
+  Eye,
+  Bookmark,
+  Bell,
   User,
   Shield,
   CreditCard,
   Settings,
   LogOut,
-  SlidersHorizontal,
-  ChevronDown,
-  ShieldAlert,
-  Bell,
-  CheckCircle,
-  Bookmark,
-  Eye,
   Sparkles,
-  Calendar,
+  ShieldAlert,
+  Globe,
+  Check,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
-import matchApi from '../api/matchApi';
-import notificationApi from '../api/notificationApi';
 import { useTranslation } from '../i18n/LanguageContext';
-import { Globe } from 'lucide-react';
+import notificationApi from '../api/notificationApi';
+import chatApi from '../api/chatApi';
+import datePlanApi from '../api/datePlanApi';
+import { VerificationBadge } from '../components/ui/Badges';
 
 export const AppLayout = () => {
   const { user, logout, isAdmin } = useAuth();
-  const { language, setLanguage } = useTranslation();
+  const { t, language, setLanguage, availableLanguages } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const toast = useToast();
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [unreadMsgCount, setUnreadMsgCount] = useState(0);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [unreadMsgCount, setUnreadMsgCount] = useState(0);
+  const [unreadDatesCount, setUnreadDatesCount] = useState(0);
 
-  // Poll for counts on navigation
+  // Poll unread counts periodically
   useEffect(() => {
-    const fetchCounters = async () => {
+    let isMounted = true;
+
+    const fetchCounts = async () => {
       try {
-        const [matchesRes, notifsRes] = await Promise.all([
-          matchApi.getMyMatches(),
-          notificationApi.getNotifications().catch(() => ({ success: false })),
+        const [notifRes, chatRes, datesRes] = await Promise.allSettled([
+          notificationApi.getUnreadCount(),
+          chatApi.getUnreadCount(),
+          datePlanApi.getMyDates(),
         ]);
 
-        if (matchesRes.success && Array.isArray(matchesRes.data)) {
-          const unread = matchesRes.data.reduce((acc, m) => acc + (m.unreadCount || 0), 0);
-          setUnreadMsgCount(unread);
-        }
+        if (!isMounted) return;
 
-        if (notifsRes.success && Array.isArray(notifsRes.data)) {
-          const unreadN = notifsRes.data.filter((n) => !n.read).length;
-          setUnreadNotifCount(unreadN);
+        if (notifRes.status === 'fulfilled' && notifRes.value?.success) {
+          setUnreadNotifCount(notifRes.value.data || 0);
+        }
+        if (chatRes.status === 'fulfilled' && chatRes.value?.success) {
+          setUnreadMsgCount(chatRes.value.data || 0);
+        }
+        if (datesRes.status === 'fulfilled' && datesRes.value?.data) {
+          // Count pending dates
+          const pending = datesRes.value.data.filter((d) => d.status === 'PENDING').length;
+          setUnreadDatesCount(pending);
         }
       } catch {
-        // Soft fail
+        // Non-critical background count sync
       }
     };
 
-    fetchCounters();
-  }, [location.pathname]);
+    fetchCounts();
+    const interval = setInterval(fetchCounts, 30000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
+  }, []);
 
-  const handleLogout = async () => {
-    await logout();
-    toast.info('Signed out successfully.');
+  const handleLogout = () => {
+    logout();
     navigate('/login');
   };
 
+  const languageLabels = {
+    en: 'English',
+    hi: 'हिंदी',
+    mr: 'मराठी',
+  };
+
   const navLinks = [
-    { to: '/discover', label: 'Discover', icon: Compass },
-    { to: '/matches', label: 'Matches', icon: Users },
-    { to: '/messages', label: 'Messages', icon: MessageCircle, badge: unreadMsgCount },
-    { to: '/membership', label: 'Membership', icon: CreditCard },
+    { to: '/discover', label: t('nav.discover', 'Discover'), icon: Compass },
+    { to: '/matches', label: t('nav.matches', 'Matches'), icon: Users },
+    {
+      to: '/messages',
+      label: t('nav.messages', 'Messages'),
+      icon: MessageCircle,
+      badge: unreadMsgCount,
+    },
+    {
+      to: '/dates',
+      label: t('nav.dates', 'Dates'),
+      icon: Calendar,
+      badge: unreadDatesCount,
+    },
+    { to: '/visitors', label: t('nav.visitors', 'Visitors'), icon: Eye },
+    { to: '/favorites', label: t('nav.favorites', 'Favorites'), icon: Bookmark },
   ];
 
-  const userInitial = user?.firstName?.charAt(0) || user?.email?.charAt(0)?.toUpperCase() || 'A';
-  const displayName = user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email || 'Member';
+  const mobileNavTabs = [
+    { to: '/discover', label: t('nav.discover', 'Discover'), icon: Compass },
+    { to: '/matches', label: t('nav.matches', 'Matches'), icon: Users },
+    {
+      to: '/messages',
+      label: t('nav.messages', 'Messages'),
+      icon: MessageCircle,
+      badge: unreadMsgCount,
+    },
+    {
+      to: '/dates',
+      label: t('nav.dates', 'Dates'),
+      icon: Calendar,
+      badge: unreadDatesCount,
+    },
+    { to: '/profile', label: t('nav.profile', 'Profile'), icon: User },
+  ];
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--color-canvas)' }}>
-      {/* Top Desktop Navigation */}
+    <div style={{ minHeight: '100vh', minHeight: '100dvh', backgroundColor: 'var(--color-canvas)', display: 'flex', flexDirection: 'column' }}>
+      {/* Top Header */}
       <header
         style={{
           height: 'var(--header-height)',
-          backgroundColor: '#FFFFFF',
-          borderBottom: '1px solid var(--color-border)',
           position: 'sticky',
           top: 0,
           zIndex: 'var(--z-sticky)',
-          boxShadow: 'var(--shadow-subtle)',
         }}
+        className="glass-header"
       >
         <div
           style={{
@@ -102,22 +144,15 @@ export const AppLayout = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: '16px',
           }}
         >
-          {/* Brand */}
-          <NavLink
-            to="/discover"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              textDecoration: 'none',
-            }}
-          >
+          {/* Brand Logo */}
+          <NavLink to="/discover" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
                 fontFamily: 'var(--font-family-brand)',
-                fontSize: '22px',
+                fontSize: '23px',
                 fontWeight: '800',
                 letterSpacing: '-0.02em',
                 color: 'var(--color-text-primary)',
@@ -127,12 +162,12 @@ export const AppLayout = () => {
             </span>
             <span
               style={{
-                fontSize: '11px',
+                fontSize: '10px',
                 fontFamily: 'var(--font-family-brand)',
-                fontWeight: '600',
-                letterSpacing: '0.04em',
+                fontWeight: '700',
+                letterSpacing: '0.06em',
                 textTransform: 'uppercase',
-                color: 'var(--color-accent-gold)',
+                color: 'var(--color-accent-gold-text)',
                 backgroundColor: 'var(--color-accent-gold-soft)',
                 padding: '2px 8px',
                 borderRadius: 'var(--radius-full)',
@@ -143,52 +178,59 @@ export const AppLayout = () => {
             </span>
           </NavLink>
 
-          {/* Center Nav Items (Desktop) */}
-          <nav
-            style={{
-              display: 'none',
-              alignItems: 'center',
-              gap: '4px',
-              height: '100%',
-            }}
-            className="desktop-nav"
-          >
-            {navLinks.map((item) => {
-              const Icon = item.icon;
-              const isActive = location.pathname.startsWith(item.to);
+          {/* Desktop Navigation Links */}
+          <nav style={{ display: 'flex', alignItems: 'center', gap: '4px' }} className="desktop-nav">
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              const isActive = location.pathname.startsWith(link.to);
+
               return (
                 <NavLink
-                  key={item.to}
-                  to={item.to}
+                  key={link.to}
+                  to={link.to}
                   style={{
-                    height: '100%',
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '8px',
-                    padding: '0 16px',
-                    color: isActive ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-                    borderBottom: isActive ? '3px solid var(--color-primary)' : '3px solid transparent',
+                    gap: '7px',
+                    padding: '8px 14px',
+                    borderRadius: 'var(--radius-full)',
+                    fontSize: '13.5px',
                     fontFamily: 'var(--font-family-brand)',
-                    fontSize: '14px',
                     fontWeight: isActive ? '600' : '500',
+                    color: isActive ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                    backgroundColor: isActive ? 'var(--color-primary-soft)' : 'transparent',
                     transition: 'all var(--transition-fast)',
                     position: 'relative',
                   }}
+                  onMouseEnter={(e) => {
+                    if (!isActive) {
+                      e.currentTarget.style.color = 'var(--color-text-primary)';
+                      e.currentTarget.style.backgroundColor = 'var(--color-surface-subtle)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isActive) {
+                      e.currentTarget.style.color = 'var(--color-text-secondary)';
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                    }
+                  }}
                 >
-                  <Icon size={18} />
-                  <span>{item.label}</span>
-                  {item.badge > 0 && (
+                  <Icon size={17} strokeWidth={isActive ? 2.4 : 1.8} />
+                  <span>{link.label}</span>
+                  {link.badge > 0 && (
                     <span
                       style={{
                         backgroundColor: 'var(--color-primary)',
                         color: '#FFFFFF',
                         fontSize: '10px',
                         fontWeight: '700',
-                        padding: '1px 6px',
                         borderRadius: 'var(--radius-full)',
+                        padding: '1px 6px',
+                        minWidth: '16px',
+                        textAlign: 'center',
                       }}
                     >
-                      {item.badge}
+                      {link.badge}
                     </span>
                   )}
                 </NavLink>
@@ -196,137 +238,204 @@ export const AppLayout = () => {
             })}
           </nav>
 
-          {/* Right Tools & User Dropdown */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            {/* Language Switcher Pill */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                backgroundColor: 'var(--color-surface-subtle)',
-                borderRadius: 'var(--radius-full)',
-                padding: '4px 8px',
-                border: '1px solid var(--color-border)',
-              }}
-              title="Select Platform Language"
-            >
-              <Globe size={14} color="var(--color-text-secondary)" />
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                aria-label="Language selection"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  fontSize: '12px',
-                  fontWeight: '600',
-                  color: 'var(--color-text-secondary)',
-                  cursor: 'pointer',
-                  outline: 'none',
-                  fontFamily: 'var(--font-family-brand)',
-                }}
-              >
-                <option value="en">English</option>
-                <option value="hi">हिंदी</option>
-                <option value="mr">मराठी</option>
-              </select>
-            </div>
-
-            {/* Notifications Bell */}
+          {/* Right Controls: Notifications, Language, Profile */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {/* Notification Bell */}
             <NavLink
               to="/notifications"
               style={{
-                position: 'relative',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
                 width: '40px',
                 height: '40px',
                 borderRadius: 'var(--radius-full)',
-                backgroundColor: location.pathname === '/notifications' ? 'var(--color-primary-soft)' : 'var(--color-surface-subtle)',
-                color: location.pathname === '/notifications' ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--color-text-secondary)',
+                backgroundColor: 'var(--color-surface)',
+                border: '1.5px solid var(--color-border)',
+                position: 'relative',
+                transition: 'all var(--transition-fast)',
               }}
               title="Notifications"
+              aria-label="Notifications"
             >
               <Bell size={18} />
               {unreadNotifCount > 0 && (
                 <span
                   style={{
                     position: 'absolute',
-                    top: '8px',
-                    right: '8px',
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: 'var(--radius-full)',
+                    top: '-2px',
+                    right: '-2px',
                     backgroundColor: 'var(--color-primary)',
+                    color: '#FFFFFF',
+                    fontSize: '10px',
+                    fontWeight: '700',
+                    borderRadius: 'var(--radius-full)',
+                    minWidth: '16px',
+                    height: '16px',
+                    padding: '0 4px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 1px 4px rgba(184, 50, 79, 0.3)',
                   }}
-                />
+                >
+                  {unreadNotifCount}
+                </span>
               )}
             </NavLink>
 
-            {/* Profile Avatar & Dropdown Trigger */}
+            {/* Language Switcher */}
             <div style={{ position: 'relative' }}>
               <button
-                onClick={() => setUserMenuOpen((prev) => !prev)}
+                type="button"
+                onClick={() => setLangMenuOpen(!langMenuOpen)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'var(--color-surface)',
+                  border: '1.5px solid var(--color-border)',
+                  color: 'var(--color-text-primary)',
+                  fontSize: '12.5px',
+                  fontFamily: 'var(--font-family-brand)',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  height: '40px',
+                  outline: 'none',
+                  transition: 'all var(--transition-fast)',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-border-hover)')}
+                onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
+                title="Change language"
+              >
+                <Globe size={16} color="var(--color-primary)" />
+                <span>{languageLabels[language] || 'English'}</span>
+              </button>
+
+              {langMenuOpen && (
+                <>
+                  <div
+                    style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-dropdown)' }}
+                    onClick={() => setLangMenuOpen(false)}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      right: 0,
+                      top: 'calc(100% + 6px)',
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1px solid var(--color-border)',
+                      boxShadow: 'var(--shadow-float)',
+                      width: '160px',
+                      padding: '6px',
+                      zIndex: 'var(--z-dropdown)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '2px',
+                      animation: 'fadeIn var(--transition-fast)',
+                    }}
+                  >
+                    {availableLanguages.map((langKey) => (
+                      <button
+                        key={langKey}
+                        type="button"
+                        onClick={() => {
+                          setLanguage(langKey);
+                          setLangMenuOpen(false);
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '8px 12px',
+                          borderRadius: 'var(--radius-sm)',
+                          border: 'none',
+                          backgroundColor: language === langKey ? 'var(--color-primary-soft)' : 'transparent',
+                          color: language === langKey ? 'var(--color-primary)' : 'var(--color-text-primary)',
+                          fontSize: '13px',
+                          fontWeight: language === langKey ? '600' : '400',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          width: '100%',
+                        }}
+                      >
+                        <span>{languageLabels[langKey]}</span>
+                        {language === langKey && <Check size={14} strokeWidth={2.5} />}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Profile Dropdown Trigger */}
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
-                  backgroundColor: 'transparent',
-                  border: 'none',
+                  padding: '3px 8px 3px 3px',
+                  borderRadius: 'var(--radius-full)',
+                  border: '1.5px solid var(--color-border)',
+                  backgroundColor: 'var(--color-surface)',
                   cursor: 'pointer',
-                  padding: '4px 6px',
-                  borderRadius: 'var(--radius-md)',
                   outline: 'none',
+                  transition: 'all var(--transition-fast)',
                 }}
+                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-border-hover)')}
+                onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
               >
                 <div
                   style={{
-                    width: '36px',
-                    height: '36px',
+                    width: '32px',
+                    height: '32px',
                     borderRadius: 'var(--radius-full)',
-                    backgroundColor: 'var(--color-primary)',
-                    color: '#FFFFFF',
+                    backgroundColor: 'var(--color-primary-soft)',
+                    color: 'var(--color-primary)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontWeight: '700',
-                    fontSize: '14px',
                     fontFamily: 'var(--font-family-brand)',
+                    fontWeight: '700',
+                    fontSize: '13px',
                     overflow: 'hidden',
                   }}
                 >
                   {user?.primaryPhotoUrl ? (
                     <img
                       src={user.primaryPhotoUrl}
-                      alt={displayName}
+                      alt={user.firstName || 'Profile'}
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
                     />
                   ) : (
-                    userInitial
+                    <span>{(user?.firstName || user?.email || 'M').charAt(0).toUpperCase()}</span>
                   )}
                 </div>
-                <div style={{ display: 'none', flexDirection: 'column', textAlign: 'left' }} className="user-name-text">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
-                      {displayName}
-                    </span>
-                    {user?.isVerified && (
-                      <CheckCircle size={14} color="var(--color-accent-gold)" />
-                    )}
-                  </div>
-                  <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>
-                    {user?.role === 'ROLE_SUPER_ADMIN' ? 'Super Admin' : user?.role === 'ROLE_ADMIN' ? 'Admin' : 'Member'}
-                  </span>
-                </div>
-                <ChevronDown size={14} color="var(--color-text-tertiary)" />
+                <span
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    fontFamily: 'var(--font-family-brand)',
+                    color: 'var(--color-text-primary)',
+                    maxWidth: '100px',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                  className="user-name-text"
+                >
+                  {user?.firstName || 'Member'}
+                </span>
               </button>
 
-              {/* User Dropdown Menu */}
+              {/* Profile Dropdown Menu */}
               {userMenuOpen && (
                 <>
                   <div
@@ -341,25 +450,37 @@ export const AppLayout = () => {
                       backgroundColor: '#FFFFFF',
                       borderRadius: 'var(--radius-lg)',
                       border: '1px solid var(--color-border)',
-                      boxShadow: 'var(--shadow-float)',
-                      width: '220px',
-                      padding: '6px',
+                      boxShadow: 'var(--shadow-modal)',
+                      width: '260px',
+                      padding: '8px',
                       zIndex: 'var(--z-dropdown)',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '2px',
+                      gap: '3px',
+                      animation: 'fadeIn var(--transition-fast)',
                     }}
                   >
-                    <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--color-border)', marginBottom: '4px' }}>
-                      <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
-                        {displayName}
+                    {/* User Quick Info */}
+                    <div
+                      style={{
+                        padding: '10px 12px',
+                        borderBottom: '1px solid var(--color-border)',
+                        marginBottom: '4px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '14px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                          {user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email}
+                        </span>
+                        <VerificationBadge size="sm" showText={false} />
                       </div>
-                      <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', wordBreak: 'break-all' }}>
                         {user?.email}
-                      </div>
+                      </span>
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
                         navigate('/profile');
@@ -367,32 +488,11 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <User size={16} />
-                      <span>My Profile</span>
+                      <span>{t('nav.profile', 'Your Profile')}</span>
                     </button>
 
                     <button
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        navigate('/favorites');
-                      }}
-                      className="menu-btn"
-                    >
-                      <Bookmark size={16} />
-                      <span>Curated Favorites</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        navigate('/visitors');
-                      }}
-                      className="menu-btn"
-                    >
-                      <Eye size={16} />
-                      <span>Profile Visitors</span>
-                    </button>
-
-                    <button
+                      type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
                         navigate('/questionnaire');
@@ -400,10 +500,11 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <Sparkles size={16} />
-                      <span>Compatibility Questionnaire</span>
+                      <span>{t('nav.questionnaire', '5-Pillar Questionnaire')}</span>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
                         navigate('/dates');
@@ -411,10 +512,11 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <Calendar size={16} />
-                      <span>First Date Journey</span>
+                      <span>{t('nav.dates', 'First Date Journey')}</span>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
                         navigate('/verification');
@@ -422,10 +524,11 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <Shield size={16} />
-                      <span>Identity Verification</span>
+                      <span>{t('nav.verification', 'Identity Verification')}</span>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
                         navigate('/membership');
@@ -433,10 +536,11 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <CreditCard size={16} />
-                      <span>Membership & Plans</span>
+                      <span>{t('nav.membership', 'Membership & Plans')}</span>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
                         navigate('/safety');
@@ -444,10 +548,11 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <ShieldAlert size={16} />
-                      <span>Safety & Blocked List</span>
+                      <span>{t('nav.safety', 'Safety & Blocked List')}</span>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
                         navigate('/settings');
@@ -455,11 +560,12 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <Settings size={16} />
-                      <span>Account Settings</span>
+                      <span>{t('nav.settings', 'Account Settings')}</span>
                     </button>
 
                     {isAdmin && (
                       <button
+                        type="button"
                         onClick={() => {
                           setUserMenuOpen(false);
                           navigate('/admin');
@@ -468,13 +574,14 @@ export const AppLayout = () => {
                         style={{ color: 'var(--color-primary)', fontWeight: '600' }}
                       >
                         <Shield size={16} />
-                        <span>Admin Console</span>
+                        <span>{t('nav.admin', 'Admin Console')}</span>
                       </button>
                     )}
 
                     <div style={{ height: '1px', backgroundColor: 'var(--color-border)', margin: '4px 0' }} />
 
                     <button
+                      type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
                         handleLogout();
@@ -483,7 +590,7 @@ export const AppLayout = () => {
                       style={{ color: 'var(--color-danger)' }}
                     >
                       <LogOut size={16} />
-                      <span>Sign Out</span>
+                      <span>{t('nav.logout', 'Sign Out')}</span>
                     </button>
                   </div>
                 </>
@@ -494,11 +601,11 @@ export const AppLayout = () => {
       </header>
 
       {/* Main Page Content */}
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', paddingBottom: '72px' }} className="app-main">
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }} className="app-main">
         <Outlet />
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation (Strictly Follows Section 6 of Specification) */}
       <nav
         style={{
           position: 'fixed',
@@ -507,85 +614,64 @@ export const AppLayout = () => {
           right: 0,
           height: 'calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px))',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-          backgroundColor: '#FFFFFF',
+          backgroundColor: 'rgba(255, 255, 255, 0.98)',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           borderTop: '1px solid var(--color-border)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-around',
           zIndex: 'var(--z-bottom-nav)',
-          boxShadow: '0 -2px 10px rgba(31, 36, 44, 0.05)',
+          boxShadow: '0 -2px 12px rgba(28, 32, 36, 0.05)',
         }}
         className="mobile-bottom-nav"
       >
-        <NavLink
-          to="/discover"
-          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
-        >
-          <Compass size={22} />
-          <span>Discover</span>
-        </NavLink>
+        {mobileNavTabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = location.pathname.startsWith(tab.to);
 
-        <NavLink
-          to="/matches"
-          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
-        >
-          <Users size={22} />
-          <span>Matches</span>
-        </NavLink>
-
-        <NavLink
-          to="/messages"
-          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
-          style={{ position: 'relative' }}
-        >
-          <div style={{ position: 'relative' }}>
-            <MessageCircle size={22} />
-            {unreadMsgCount > 0 && (
-              <span
-                style={{
-                  position: 'absolute',
-                  top: '-4px',
-                  right: '-6px',
-                  backgroundColor: 'var(--color-primary)',
-                  color: '#FFFFFF',
-                  fontSize: '9px',
-                  fontWeight: '700',
-                  borderRadius: 'var(--radius-full)',
-                  padding: '1px 4px',
-                }}
-              >
-                {unreadMsgCount}
-              </span>
-            )}
-          </div>
-          <span>Messages</span>
-        </NavLink>
-
-        <NavLink
-          to="/membership"
-          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
-        >
-          <CreditCard size={22} />
-          <span>Plans</span>
-        </NavLink>
-
-        <NavLink
-          to="/profile"
-          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
-        >
-          <User size={22} />
-          <span>Profile</span>
-        </NavLink>
+          return (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              className={`bottom-nav-item ${isActive ? 'active' : ''}`}
+            >
+              <div style={{ position: 'relative' }}>
+                <Icon size={21} strokeWidth={isActive ? 2.4 : 1.8} />
+                {tab.badge > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '-4px',
+                      right: '-7px',
+                      backgroundColor: 'var(--color-primary)',
+                      color: '#FFFFFF',
+                      fontSize: '9px',
+                      fontWeight: '700',
+                      borderRadius: 'var(--radius-full)',
+                      padding: '1px 4px',
+                      minWidth: '15px',
+                      textAlign: 'center',
+                    }}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </div>
+              <span>{tab.label}</span>
+            </NavLink>
+          );
+        })}
       </nav>
 
-      {/* Responsive Inline CSS */}
+      {/* Inline Responsive Styles */}
       <style>{`
         @media (min-width: 820px) {
           .desktop-nav {
             display: flex !important;
           }
           .user-name-text {
-            display: flex !important;
+            display: inline-block !important;
           }
           .mobile-bottom-nav {
             display: none !important;
@@ -631,7 +717,7 @@ export const AppLayout = () => {
           display: flex;
           flex-direction: column;
           align-items: center;
-          justify-content: center;
+          justifyContent: center;
           gap: 3px;
           color: var(--color-text-tertiary);
           font-size: 11px;
@@ -639,9 +725,10 @@ export const AppLayout = () => {
           font-weight: 500;
           text-decoration: none;
           padding: 6px 12px;
-          min-width: 44px;
-          min-height: 44px;
-          transition: color var(--transition-fast);
+          min-width: 48px;
+          min-height: 48px;
+          transition: color var(--transition-fast), transform var(--transition-fast);
+          position: relative;
         }
         .bottom-nav-item.active {
           color: var(--color-primary);

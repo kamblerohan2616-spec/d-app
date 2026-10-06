@@ -6,25 +6,39 @@ import {
   Star,
   Shield,
   Lock,
+  Unlock,
   Save,
   Loader2,
   CheckCircle,
+  Plus,
+  Heart,
+  Briefcase,
+  GraduationCap,
+  MapPin,
+  Sparkles,
 } from 'lucide-react';
 import profileApi from '../api/profileApi';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
-import { VerificationBadge } from '../components/ui/Badges';
+import { useTranslation } from '../i18n/LanguageContext';
+import { PrimaryButton, SecondaryButton, IconButton } from '../components/ui/Buttons';
+import { VerificationBadge, Badge } from '../components/ui/Badges';
 import { SkeletonLoader } from '../components/ui/Feedback';
+import { ConfirmationDialog, Modal } from '../components/ui/Overlays';
+import { Input, Textarea, Toggle, ChipSelector } from '../components/ui/FormControls';
 
 export const ProfilePage = () => {
   const { user, refreshUser } = useAuth();
   const toast = useToast();
+  const { t } = useTranslation();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [profileData, setProfileData] = useState(null);
+  const [deletePhotoId, setDeletePhotoId] = useState(null);
+  const [uploadModalOpen, setUploadModalOpen] = useState(false);
+  const [uploadIsPrivate, setUploadIsPrivate] = useState(false);
 
   // Form editing state
   const [editForm, setEditForm] = useState({
@@ -37,7 +51,7 @@ export const ProfilePage = () => {
     profession: '',
     education: '',
     bio: '',
-    interests: '',
+    interests: [],
     shieldPrivatePhotos: false,
   });
 
@@ -47,17 +61,24 @@ export const ProfilePage = () => {
       const res = await profileApi.getMyProfile();
       if (res.success && res.data) {
         setProfileData(res.data);
+        const rawInterests = res.data.interests;
+        const interestList = Array.isArray(rawInterests)
+          ? rawInterests
+          : typeof rawInterests === 'string' && rawInterests.trim().length > 0
+          ? rawInterests.split(',').map((s) => s.trim())
+          : [];
+
         setEditForm({
           firstName: res.data.firstName || '',
           lastName: res.data.lastName || '',
           gender: res.data.gender || '',
-          relationshipIntention: res.data.relationshipIntention || 'MARRIAGE',
+          relationshipIntention: res.data.relationshipIntention || 'COMMITTED_RELATIONSHIP',
           city: res.data.city || '',
           country: res.data.country || '',
           profession: res.data.profession || '',
           education: res.data.education || '',
           bio: res.data.bio || '',
-          interests: res.data.interests || '',
+          interests: interestList,
           shieldPrivatePhotos: Boolean(res.data.shieldPrivatePhotos),
         });
       }
@@ -76,7 +97,12 @@ export const ProfilePage = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await profileApi.updateMyProfile(editForm);
+      const payload = {
+        ...editForm,
+        interests: Array.isArray(editForm.interests) ? editForm.interests.join(',') : editForm.interests,
+      };
+
+      const res = await profileApi.updateMyProfile(payload);
       if (res.success) {
         toast.success('Profile updated successfully.');
         await refreshUser();
@@ -102,9 +128,10 @@ export const ProfilePage = () => {
 
     setUploading(true);
     try {
-      const res = await profileApi.uploadPhoto(file, false, false);
+      const res = await profileApi.uploadPhoto(file, false, uploadIsPrivate);
       if (res.success || res.status === 200) {
-        toast.success('Photo uploaded successfully.');
+        toast.success(uploadIsPrivate ? 'Private photo uploaded.' : 'Photo added to gallery.');
+        setUploadModalOpen(false);
         loadProfile();
         refreshUser();
       } else {
@@ -121,7 +148,7 @@ export const ProfilePage = () => {
     try {
       const res = await profileApi.setPrimaryPhoto(photoId);
       if (res.success) {
-        toast.success('Primary photo updated.');
+        toast.success('Primary profile portrait updated.');
         loadProfile();
         refreshUser();
       } else {
@@ -132,11 +159,13 @@ export const ProfilePage = () => {
     }
   };
 
-  const handleDeletePhoto = async (photoId) => {
+  const handleDeletePhoto = async () => {
+    if (!deletePhotoId) return;
     try {
-      const res = await profileApi.deletePhoto(photoId);
+      const res = await profileApi.deletePhoto(deletePhotoId);
       if (res.success) {
-        toast.success('Photo removed.');
+        toast.success('Photo removed from gallery.');
+        setDeletePhotoId(null);
         loadProfile();
         refreshUser();
       } else {
@@ -146,6 +175,21 @@ export const ProfilePage = () => {
       toast.error('Network error.');
     }
   };
+
+  const allInterests = [
+    'Architecture & Design',
+    'Literature & Philosophy',
+    'Specialty Coffee',
+    'Hiking & Alpine Outdoors',
+    'Fine Arts & Museums',
+    'Classical, Acoustic & Jazz',
+    'Culinary Arts & Cooking',
+    'Mindfulness & Meditation',
+    'Travel & Global Exploration',
+    'Fitness, Running & Yoga',
+    'Entrepreneurship & Innovation',
+    'Social Impact & Volunteering',
+  ];
 
   if (loading) {
     return (
@@ -158,16 +202,24 @@ export const ProfilePage = () => {
   const photos = profileData?.photos || [];
 
   return (
-    <div style={{ maxWidth: '780px', width: '100%', margin: '0 auto', padding: '16px 16px 40px 16px' }}>
-      <div style={{ marginBottom: '20px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: '700' }}>Your Profile</h1>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Manage your verified credentials, gallery portraits, and personal details.
-        </p>
+    <div style={{ maxWidth: '800px', width: '100%', margin: '0 auto', padding: '16px 16px 48px 16px' }}>
+      {/* Title */}
+      <div style={{ marginBottom: '24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div>
+            <h1 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text-primary)' }}>
+              {t('nav.profile', 'Your Profile & Gallery')}
+            </h1>
+            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+              Manage your verified credentials, curated gallery, and personal story.
+            </p>
+          </div>
+          <VerificationBadge size="md" />
+        </div>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-        {/* Gallery & Photo Management Card */}
+        {/* Photo Gallery Card */}
         <div
           style={{
             backgroundColor: '#FFFFFF',
@@ -179,315 +231,285 @@ export const ProfilePage = () => {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
             <div>
-              <h2 style={{ fontSize: '18px', fontWeight: '700' }}>Portraits & Gallery</h2>
-              <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-                Upload authentic, clear portraits. Your primary photo represents you in Discover.
+              <h2 style={{ fontSize: '17px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                Portrait & Photo Gallery
+              </h2>
+              <p style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                Up to 6 high-resolution photos. Star to designate your primary portrait.
               </p>
             </div>
 
-            <label
+            <button
+              type="button"
+              onClick={() => setUploadModalOpen(true)}
+              disabled={photos.length >= 6 || uploading}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
                 padding: '8px 16px',
+                borderRadius: 'var(--radius-lg)',
                 backgroundColor: 'var(--color-primary-soft)',
                 color: 'var(--color-primary)',
-                borderRadius: 'var(--radius-lg)',
                 border: '1px solid rgba(184, 50, 79, 0.2)',
                 fontSize: '13px',
+                fontFamily: 'var(--font-family-brand)',
                 fontWeight: '600',
-                cursor: uploading ? 'not-allowed' : 'pointer',
+                cursor: photos.length >= 6 ? 'not-allowed' : 'pointer',
               }}
             >
-              {uploading ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
-              <span>{uploading ? 'Uploading...' : 'Add Photo'}</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoUpload}
-                disabled={uploading}
-                style={{ display: 'none' }}
-              />
-            </label>
+              <Plus size={16} />
+              <span>Add Photo</span>
+            </button>
           </div>
 
           {photos.length === 0 ? (
-            <div
-              style={{
-                padding: '36px',
-                textAlign: 'center',
-                backgroundColor: 'var(--color-surface-subtle)',
-                borderRadius: 'var(--radius-lg)',
-                border: '1.5px dashed var(--color-border)',
-              }}
-            >
-              <Camera size={32} color="var(--color-text-tertiary)" style={{ margin: '0 auto 8px auto' }} />
-              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>
-                No photos added yet. Upload at least one photo to be visible to prospective matches.
+            <div style={{ padding: '36px 16px', textAlign: 'center', border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-lg)' }}>
+              <Camera size={32} color="var(--color-text-tertiary)" style={{ margin: '0 auto 10px auto' }} />
+              <p style={{ fontSize: '13.5px', color: 'var(--color-text-secondary)', fontWeight: '500' }}>
+                No photos in your gallery yet. Upload your first portrait to complete your verified profile.
               </p>
             </div>
           ) : (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-                gap: '12px',
-              }}
-            >
-              {photos.map((p) => {
-                const photoId = p.id;
-                const url = p.photoUrl || p.url;
-                const isPrimary = p.isPrimary;
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '14px' }}>
+              {photos.map((photo) => (
+                <div
+                  key={photo.id}
+                  style={{
+                    position: 'relative',
+                    aspectRatio: '3/4',
+                    borderRadius: 'var(--radius-lg)',
+                    overflow: 'hidden',
+                    border: photo.isPrimary ? '2.5px solid var(--color-primary)' : '1px solid var(--color-border)',
+                    boxShadow: 'var(--shadow-subtle)',
+                  }}
+                >
+                  <img
+                    src={photo.photoUrl}
+                    alt="Gallery portrait"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
 
-                return (
+                  {/* Primary & Private status badges */}
+                  <div style={{ position: 'absolute', top: '8px', left: '8px', display: 'flex', gap: '4px' }}>
+                    {photo.isPrimary && (
+                      <span style={{ fontSize: '10px', fontWeight: '700', backgroundColor: 'var(--color-primary)', color: '#FFFFFF', padding: '2px 6px', borderRadius: 'var(--radius-full)' }}>
+                        Primary
+                      </span>
+                    )}
+                    {photo.isPrivate && (
+                      <span style={{ fontSize: '10px', fontWeight: '700', backgroundColor: 'rgba(28, 32, 36, 0.75)', backdropFilter: 'blur(4px)', color: '#FFFFFF', padding: '2px 6px', borderRadius: 'var(--radius-full)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                        <Lock size={10} /> Shielded
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Actions overlay */}
                   <div
-                    key={photoId}
                     style={{
-                      position: 'relative',
-                      aspectRatio: '3/4',
-                      borderRadius: 'var(--radius-md)',
-                      overflow: 'hidden',
-                      border: isPrimary ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
+                      position: 'absolute',
+                      bottom: '6px',
+                      right: '6px',
+                      display: 'flex',
+                      gap: '4px',
                     }}
                   >
-                    <img
-                      src={url}
-                      alt="Gallery portrait"
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-
-                    {isPrimary && (
-                      <div
+                    {!photo.isPrimary && (
+                      <button
+                        type="button"
+                        onClick={() => handleSetPrimary(photo.id)}
                         style={{
-                          position: 'absolute',
-                          top: '6px',
-                          left: '6px',
-                          backgroundColor: 'var(--color-primary)',
-                          color: '#FFFFFF',
-                          fontSize: '10px',
-                          fontWeight: '700',
-                          padding: '2px 6px',
+                          width: '28px',
+                          height: '28px',
                           borderRadius: 'var(--radius-full)',
+                          backgroundColor: 'rgba(255, 255, 255, 0.92)',
+                          color: 'var(--color-accent-gold)',
+                          border: 'none',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
                         }}
+                        title="Set as primary portrait"
                       >
-                        Primary
-                      </div>
+                        <Star size={14} />
+                      </button>
                     )}
-
-                    <div
+                    <button
+                      type="button"
+                      onClick={() => setDeletePhotoId(photo.id)}
                       style={{
-                        position: 'absolute',
-                        bottom: '0',
-                        left: '0',
-                        right: '0',
-                        backgroundColor: 'rgba(0,0,0,0.6)',
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: 'var(--radius-full)',
+                        backgroundColor: 'rgba(255, 255, 255, 0.92)',
+                        color: 'var(--color-danger)',
+                        border: 'none',
+                        cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'space-around',
-                        padding: '4px',
+                        justifyContent: 'center',
                       }}
+                      title="Delete photo"
                     >
-                      {!isPrimary && (
-                        <button
-                          onClick={() => handleSetPrimary(photoId)}
-                          title="Make Primary Photo"
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            color: '#FFFFFF',
-                            cursor: 'pointer',
-                            padding: '4px',
-                          }}
-                        >
-                          <Star size={15} />
-                        </button>
-                      )}
-                      <button
-                        onClick={() => handleDeletePhoto(photoId)}
-                        title="Delete Photo"
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: '#FF6B6B',
-                          cursor: 'pointer',
-                          padding: '4px',
-                        }}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
+                      <Trash2 size={14} />
+                    </button>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
         </div>
 
-        {/* Profile Information Edit Form */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-card)',
-            padding: '24px',
-          }}
-        >
-          <div style={{ marginBottom: '20px' }}>
-            <h2 style={{ fontSize: '18px', fontWeight: '700' }}>Member Details</h2>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-              Accurate details ensure alignment in our 5-pillar compatibility matching.
-            </p>
-          </div>
+        {/* Profile Details Edit Form */}
+        <form onSubmit={handleSave}>
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 'var(--radius-xl)',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'var(--shadow-card)',
+              padding: '28px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '24px',
+            }}
+          >
+            <div>
+              <h2 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                Personal Credentials & Intentional Details
+              </h2>
+              <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                Keep your profile authentic and up to date for better mutual resonance.
+              </p>
+            </div>
 
-          <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <label style={{ fontSize: '12px', fontWeight: '600' }}>First Name</label>
-                <input
-                  type="text"
-                  value={editForm.firstName}
-                  onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
-                  style={{ height: '44px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
-                />
-              </div>
+            {/* Names */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+              <Input
+                label="First Name"
+                value={editForm.firstName}
+                onChange={(e) => setEditForm((p) => ({ ...p, firstName: e.target.value }))}
+                required
+              />
+              <Input
+                label="Last Name"
+                value={editForm.lastName}
+                onChange={(e) => setEditForm((p) => ({ ...p, lastName: e.target.value }))}
+              />
+            </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <label style={{ fontSize: '12px', fontWeight: '600' }}>Last Name</label>
-                <input
-                  type="text"
-                  value={editForm.lastName}
-                  onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
-                  style={{ height: '44px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
-                />
+            {/* City, Country */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+              <Input
+                label="Current City"
+                icon={MapPin}
+                value={editForm.city}
+                onChange={(e) => setEditForm((p) => ({ ...p, city: e.target.value }))}
+              />
+              <Input
+                label="Country"
+                value={editForm.country}
+                onChange={(e) => setEditForm((p) => ({ ...p, country: e.target.value }))}
+              />
+            </div>
+
+            {/* Profession & Education */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
+              <Input
+                label="Profession / Calling"
+                icon={Briefcase}
+                value={editForm.profession}
+                onChange={(e) => setEditForm((p) => ({ ...p, profession: e.target.value }))}
+              />
+              <Input
+                label="Education / Alma Mater"
+                icon={GraduationCap}
+                value={editForm.education}
+                onChange={(e) => setEditForm((p) => ({ ...p, education: e.target.value }))}
+              />
+            </div>
+
+            {/* Relationship Intention */}
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '8px' }}>
+                Relationship Intention
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                {[
+                  { value: 'COMMITTED_RELATIONSHIP', label: 'Committed Relationship' },
+                  { value: 'MARRIAGE', label: 'Marriage Minded' },
+                  { value: 'LIFE_PARTNER', label: 'Lifelong Partnership' },
+                  { value: 'OPEN_TO_RELATIONSHIP', label: 'Open to Relationship' },
+                ].map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => setEditForm((p) => ({ ...p, relationshipIntention: item.value }))}
+                    style={{
+                      padding: '10px 14px',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1.5px solid ' + (editForm.relationshipIntention === item.value ? 'var(--color-primary)' : 'var(--color-border)'),
+                      backgroundColor: editForm.relationshipIntention === item.value ? 'var(--color-primary-soft)' : '#FFFFFF',
+                      color: editForm.relationshipIntention === item.value ? 'var(--color-primary)' : 'var(--color-text-primary)',
+                      fontSize: '13px',
+                      fontWeight: editForm.relationshipIntention === item.value ? '600' : '400',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <label style={{ fontSize: '12px', fontWeight: '600' }}>City</label>
-                <input
-                  type="text"
-                  value={editForm.city}
-                  onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
-                  placeholder="e.g. San Francisco"
-                  style={{ height: '44px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
-                />
-              </div>
+            {/* Bio */}
+            <Textarea
+              label="Personal Bio & Core Values"
+              value={editForm.bio}
+              onChange={(e) => setEditForm((p) => ({ ...p, bio: e.target.value }))}
+              rows={4}
+              helperText="Share what makes you feel alive, what you cherish in partnership, and how you spend intentional weekends."
+            />
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <label style={{ fontSize: '12px', fontWeight: '600' }}>Country</label>
-                <input
-                  type="text"
-                  value={editForm.country}
-                  onChange={(e) => setEditForm({ ...editForm, country: e.target.value })}
-                  placeholder="e.g. United States"
-                  style={{ height: '44px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <label style={{ fontSize: '12px', fontWeight: '600' }}>Profession / Vocation</label>
-                <input
-                  type="text"
-                  value={editForm.profession}
-                  onChange={(e) => setEditForm({ ...editForm, profession: e.target.value })}
-                  placeholder="e.g. Architectural Designer"
-                  style={{ height: '44px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <label style={{ fontSize: '12px', fontWeight: '600' }}>Education</label>
-                <input
-                  type="text"
-                  value={editForm.education}
-                  onChange={(e) => setEditForm({ ...editForm, education: e.target.value })}
-                  placeholder="e.g. M.Arch, UC Berkeley"
-                  style={{ height: '44px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '12px', fontWeight: '600' }}>Relationship Intention</label>
-              <select
-                value={editForm.relationshipIntention}
-                onChange={(e) => setEditForm({ ...editForm, relationshipIntention: e.target.value })}
-                style={{ height: '44px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', backgroundColor: '#FFFFFF' }}
-              >
-                <option value="MARRIAGE">Committed Partnership leading to Marriage (1–2 yrs)</option>
-                <option value="LONG_TERM">Long-term Intentional Relationship</option>
-                <option value="COMPANIONSHIP">Deep Emotional Companionship</option>
-              </select>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '12px', fontWeight: '600' }}>About You & Life Rhythm</label>
-              <textarea
-                value={editForm.bio}
-                onChange={(e) => setEditForm({ ...editForm, bio: e.target.value })}
-                rows={4}
-                placeholder="Share your values, morning rhythms, and what you seek in an enduring partner..."
-                style={{
-                  padding: '12px',
-                  fontSize: '14px',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--color-border)',
-                  fontFamily: 'inherit',
-                  resize: 'vertical',
+            {/* Interests Chips */}
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '8px' }}>
+                Core Passions & Hobbies ({editForm.interests.length}/6)
+              </label>
+              <ChipSelector
+                options={allInterests}
+                value={editForm.interests}
+                multiple={true}
+                onChange={(newInterests) => {
+                  if (newInterests.length <= 6) {
+                    setEditForm((p) => ({ ...p, interests: newInterests }));
+                  } else {
+                    toast.warning('Up to 6 core interests can be highlighted.');
+                  }
                 }}
               />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <label style={{ fontSize: '12px', fontWeight: '600' }}>Interests & Passions (Comma separated)</label>
-              <input
-                type="text"
-                value={editForm.interests}
-                onChange={(e) => setEditForm({ ...editForm, interests: e.target.value })}
-                placeholder="e.g. Architecture, Hiking, Specialty Coffee, Literature"
-                style={{ height: '44px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
-              />
-            </div>
-
-            {/* Privacy Controls (Photo Shield) */}
-            <div
-              style={{
-                marginTop: '10px',
-                padding: '16px',
-                backgroundColor: 'var(--color-surface-subtle)',
-                borderRadius: 'var(--radius-lg)',
-                border: '1px solid var(--color-border)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <Lock size={20} color="var(--color-primary)" />
-                <div>
-                  <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
-                    Photo Shield Privacy
-                  </div>
-                  <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                    Blur secondary gallery photos until a mutual match is confirmed.
-                  </div>
-                </div>
+            {/* Photo Shield Privacy Setting */}
+            <div style={{ padding: '16px', backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+              <div>
+                <strong style={{ display: 'block', fontSize: '14px', color: 'var(--color-text-primary)', marginBottom: '2px' }}>
+                  Enable Photo Shield Privacy
+                </strong>
+                <span style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)' }}>
+                  Shield your secondary photos from public view until you mutually approve access.
+                </span>
               </div>
-
-              <input
-                type="checkbox"
+              <Toggle
                 checked={editForm.shieldPrivatePhotos}
-                onChange={(e) => setEditForm({ ...editForm, shieldPrivatePhotos: e.target.checked })}
-                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                onChange={(val) => setEditForm((p) => ({ ...p, shieldPrivatePhotos: val }))}
               />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
+            {/* Save Button */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '12px', borderTop: '1px solid var(--color-border)' }}>
               <PrimaryButton
                 type="submit"
                 loading={saving}
@@ -495,12 +517,87 @@ export const ProfilePage = () => {
                 icon={Save}
                 size="md"
               >
-                Save Profile
+                {t('common.save', 'Save Changes')}
               </PrimaryButton>
             </div>
-          </form>
-        </div>
+          </div>
+        </form>
       </div>
+
+      {/* Upload Photo Modal */}
+      <Modal
+        isOpen={uploadModalOpen}
+        onClose={() => setUploadModalOpen(false)}
+        title="Add Portrait to Gallery"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div style={{ padding: '12px', backgroundColor: 'var(--color-canvas)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <span style={{ display: 'block', fontSize: '13px', fontWeight: '600' }}>Shield as Private Photo</span>
+              <span style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>Only visible upon your mutual approval.</span>
+            </div>
+            <Toggle
+              checked={uploadIsPrivate}
+              onChange={(val) => setUploadIsPrivate(val)}
+            />
+          </div>
+
+          <label
+            style={{
+              padding: '36px 16px',
+              border: '2px dashed var(--color-primary)',
+              borderRadius: 'var(--radius-lg)',
+              backgroundColor: 'var(--color-primary-soft)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '10px',
+              cursor: 'pointer',
+              textAlign: 'center',
+            }}
+          >
+            <Camera size={32} color="var(--color-primary)" />
+            <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--color-primary)' }}>
+              Choose photo from device
+            </span>
+            <span style={{ fontSize: '11.5px', color: 'var(--color-text-secondary)' }}>
+              PNG, JPG, WebP up to 5MB
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoUpload}
+              disabled={uploading}
+              style={{ display: 'none' }}
+            />
+          </label>
+
+          {uploading && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: 'var(--color-primary)', fontSize: '13px' }}>
+              <Loader2 size={16} className="animate-spin" />
+              <span>Uploading portrait...</span>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <SecondaryButton onClick={() => setUploadModalOpen(false)} size="sm">
+              {t('common.cancel', 'Cancel')}
+            </SecondaryButton>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        isOpen={Boolean(deletePhotoId)}
+        onClose={() => setDeletePhotoId(null)}
+        onConfirm={handleDeletePhoto}
+        title="Remove photo from gallery?"
+        description="This photo will be permanently deleted from your profile."
+        confirmText="Remove Photo"
+        isDanger={true}
+      />
     </div>
   );
 };

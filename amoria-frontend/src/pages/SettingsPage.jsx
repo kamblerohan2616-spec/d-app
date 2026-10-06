@@ -10,11 +10,15 @@ import {
   Save,
   Trash2,
   AlertTriangle,
+  Globe,
+  Sliders,
+  CheckCircle2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
+import { PrimaryButton, SecondaryButton, DangerButton } from '../components/ui/Buttons';
 import { ConfirmationDialog } from '../components/ui/Overlays';
+import { Toggle } from '../components/ui/FormControls';
 import notificationApi from '../api/notificationApi';
 import profileApi from '../api/profileApi';
 
@@ -30,8 +34,10 @@ export const SettingsPage = () => {
     verificationNotifications: true,
     marketingNotifications: false,
   });
-  const [loadingNotifs, setLoadingNotifs] = useState(true);
-  const [savingNotifs, setSavingNotifs] = useState(false);
+  const [loadingPrefs, setLoadingPrefs] = useState(false);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+
+  // Delete modal state
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -40,41 +46,39 @@ export const SettingsPage = () => {
   }, []);
 
   const fetchNotificationPreferences = async () => {
+    setLoadingPrefs(true);
     try {
-      setLoadingNotifs(true);
       const res = await notificationApi.getPreferences();
-      if (res && res.data) {
-        setNotificationPreferences({
-          matchNotifications: res.data.matchNotifications ?? true,
-          messageNotifications: res.data.messageNotifications ?? true,
-          likeNotifications: res.data.likeNotifications ?? true,
-          verificationNotifications: res.data.verificationNotifications ?? true,
-          marketingNotifications: res.data.marketingNotifications ?? false,
-        });
+      if (res.success && res.data) {
+        setNotificationPreferences(res.data);
       }
     } catch {
-      // Use defaults if unavailable
+      // Soft fail
     } finally {
-      setLoadingNotifs(false);
+      setLoadingPrefs(false);
     }
   };
 
-  const handleLogout = async () => {
-    await logout();
-    toast.info('Signed out.');
-    navigate('/login');
+  const handleTogglePref = (key) => {
+    setNotificationPreferences((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
   };
 
-  const handleSavePreferences = async (e) => {
-    e.preventDefault();
+  const handleSavePreferences = async () => {
+    setSavingPrefs(true);
     try {
-      setSavingNotifs(true);
-      await notificationApi.updatePreferences(notificationPreferences);
-      toast.success('Notification preferences updated and saved.');
-    } catch (err) {
-      toast.error('Failed to update notification preferences: ' + (err.message || 'Error'));
+      const res = await notificationApi.updatePreferences(notificationPreferences);
+      if (res.success) {
+        toast.success('Notification preferences updated.');
+      } else {
+        toast.error(res.message || 'Failed to update preferences.');
+      }
+    } catch {
+      toast.error('Network error updating preferences.');
     } finally {
-      setSavingNotifs(false);
+      setSavingPrefs(false);
     }
   };
 
@@ -86,7 +90,7 @@ export const SettingsPage = () => {
       toast.info('Your Amoria account and personal records have been completely anonymized and removed.');
       navigate('/');
     } catch (err) {
-      toast.error('Could not delete account: ' + (err.message || 'Error'));
+      toast.error('Could not delete account: ' + (err.message || 'Network error'));
     } finally {
       setDeleting(false);
       setDeleteModalOpen(false);
@@ -94,215 +98,218 @@ export const SettingsPage = () => {
   };
 
   return (
-    <div style={{ maxWidth: '780px', width: '100%', margin: '0 auto', padding: '16px 16px 40px 16px' }}>
-      <div style={{ marginBottom: '28px' }}>
-        <h1 style={{ fontSize: '26px', fontWeight: '800' }}>Account Settings</h1>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Configure your authentication credentials, notification preferences, and privacy parameters.
+    <div style={{ maxWidth: '840px', width: '100%', margin: '0 auto', padding: '24px 16px 80px 16px' }}>
+      {/* Header */}
+      <div style={{
+        marginBottom: '32px',
+        paddingBottom: '20px',
+        borderBottom: '1px solid var(--color-border)'
+      }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--color-primary)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '6px' }}>
+          <Settings size={15} />
+          <span>Account & Preferences</span>
+        </div>
+        <h1 style={{ fontSize: '28px', fontWeight: '700', color: 'var(--color-text-primary)', fontFamily: 'var(--font-brand)', margin: 0 }}>
+          Settings
+        </h1>
+        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '6px', margin: 0 }}>
+          Manage your account security, notification delivery, language, and membership privacy.
         </p>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-        {/* Account Details */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-card)',
-            padding: '24px',
-          }}
-        >
-          <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '16px' }}>
-            Account Credentials
-          </h2>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
+        {/* Profile & Membership Overview Card */}
+        <div style={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 'var(--radius-xl)',
+          border: '1px solid var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+          padding: '24px',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '16px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div style={{
+              width: '54px',
+              height: '54px',
+              borderRadius: 'var(--radius-full)',
+              backgroundColor: 'var(--color-primary-soft)',
+              color: 'var(--color-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: '700',
+              fontSize: '20px',
+              flexShrink: 0
+            }}>
+              {user?.firstName ? user.firstName.charAt(0) : 'A'}
+            </div>
             <div>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', textTransform: 'uppercase', fontWeight: '600' }}>
-                Email Address
-              </span>
-              <div style={{ fontSize: '14px', fontWeight: '600', marginTop: '4px' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+                {user?.firstName ? `${user.firstName} ${user.lastName || ''}` : 'Amoria Member'}
+              </h3>
+              <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '2px', margin: 0 }}>
                 {user?.email}
-              </div>
+              </p>
             </div>
+          </div>
 
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <SecondaryButton onClick={() => navigate('/profile')} size="sm">
+              Edit Profile
+            </SecondaryButton>
+            <SecondaryButton onClick={() => navigate('/membership')} size="sm">
+              Membership
+            </SecondaryButton>
+          </div>
+        </div>
+
+        {/* Notification Delivery Preferences */}
+        <div style={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 'var(--radius-xl)',
+          border: '1px solid var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+          padding: '24px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
+            <Bell size={20} style={{ color: 'var(--color-primary)' }} />
             <div>
-              <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', textTransform: 'uppercase', fontWeight: '600' }}>
-                Membership Role
+              <h3 style={{ fontSize: '17px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+                Notification Preferences
+              </h3>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
+                Choose which courtship activities notify you in real-time.
               </span>
-              <div style={{ fontSize: '14px', fontWeight: '600', marginTop: '4px' }}>
-                {user?.role === 'ROLE_SUPER_ADMIN' ? 'Super Administrator' : user?.role === 'ROLE_ADMIN' ? 'Administrator' : 'Verified Member'}
-              </div>
             </div>
           </div>
-        </div>
 
-        {/* Notification Preferences */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-card)',
-            padding: '24px',
-          }}
-        >
-          <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '16px' }}>
-            Notification Channels
-          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {[
+              { key: 'matchNotifications', label: 'Mutual Match & Introduction Alerts', desc: 'Notify when both members express alignment.' },
+              { key: 'messageNotifications', label: 'Direct Messages & Chat', desc: 'Notify when you receive private correspondence.' },
+              { key: 'likeNotifications', label: 'Curated Interest & Visitors', desc: 'Notify when someone likes or requests photo access.' },
+              { key: 'verificationNotifications', label: 'Identity Verification Updates', desc: 'Updates on your trust and badge status.' },
+            ].map(item => (
+              <div
+                key={item.key}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '12px 16px',
+                  borderRadius: 'var(--radius-lg)',
+                  backgroundColor: 'var(--color-surface-subtle)',
+                  border: '1px solid var(--color-border)'
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+                    {item.label}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                    {item.desc}
+                  </div>
+                </div>
 
-          <form onSubmit={handleSavePreferences} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
-              <div>
-                <div style={{ fontSize: '14px', fontWeight: '600' }}>Mutual Match Notifications</div>
-                <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Receive an alert when mutual connection is established.</div>
+                <Toggle
+                  checked={Boolean(notificationPreferences[item.key])}
+                  onChange={() => handleTogglePref(item.key)}
+                />
               </div>
-              <input
-                type="checkbox"
-                checked={notificationPreferences.matchNotifications}
-                onChange={(e) => setNotificationPreferences({ ...notificationPreferences, matchNotifications: e.target.checked })}
-                style={{ width: '18px', height: '18px' }}
-              />
-            </label>
-
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
-              <div>
-                <div style={{ fontSize: '14px', fontWeight: '600' }}>Chat & Message Notifications</div>
-                <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Receive alerts when you receive new messages from active connections.</div>
-              </div>
-              <input
-                type="checkbox"
-                checked={notificationPreferences.messageNotifications}
-                onChange={(e) => setNotificationPreferences({ ...notificationPreferences, messageNotifications: e.target.checked })}
-                style={{ width: '18px', height: '18px' }}
-              />
-            </label>
-
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
-              <div>
-                <div style={{ fontSize: '14px', fontWeight: '600' }}>Interest & Like Alerts</div>
-                <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Receive alerts when someone expresses interest in your intentional profile.</div>
-              </div>
-              <input
-                type="checkbox"
-                checked={notificationPreferences.likeNotifications}
-                onChange={(e) => setNotificationPreferences({ ...notificationPreferences, likeNotifications: e.target.checked })}
-                style={{ width: '18px', height: '18px' }}
-              />
-            </label>
-
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
-              <div>
-                <div style={{ fontSize: '14px', fontWeight: '600' }}>Identity Verification Updates</div>
-                <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Notifications regarding trust review and identity verification status.</div>
-              </div>
-              <input
-                type="checkbox"
-                checked={notificationPreferences.verificationNotifications}
-                onChange={(e) => setNotificationPreferences({ ...notificationPreferences, verificationNotifications: e.target.checked })}
-                style={{ width: '18px', height: '18px' }}
-              />
-            </label>
-
-            <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
-              <div>
-                <div style={{ fontSize: '14px', fontWeight: '600' }}>Mindful Dating Insights & Events</div>
-                <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>Occasional newsletters on relationship science and community salons.</div>
-              </div>
-              <input
-                type="checkbox"
-                checked={notificationPreferences.marketingNotifications}
-                onChange={(e) => setNotificationPreferences({ ...notificationPreferences, marketingNotifications: e.target.checked })}
-                style={{ width: '18px', height: '18px' }}
-              />
-            </label>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '8px' }}>
-              <PrimaryButton type="submit" disabled={savingNotifs} size="sm">
-                {savingNotifs ? 'Saving...' : 'Save Notification Settings'}
-              </PrimaryButton>
-            </div>
-          </form>
-        </div>
-
-        {/* Session Management */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-card)',
-            padding: '24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div>
-            <h3 style={{ fontSize: '16px', fontWeight: '700' }}>Sign Out from Session</h3>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-              Clears local session tokens and disconnects real-time channels.
-            </p>
+            ))}
           </div>
 
-          <SecondaryButton onClick={handleLogout} icon={LogOut} size="sm" style={{ color: 'var(--color-danger)' }}>
-            Sign Out
-          </SecondaryButton>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
+            <PrimaryButton onClick={handleSavePreferences} disabled={savingPrefs}>
+              {savingPrefs ? 'Saving...' : 'Save Preferences'}
+            </PrimaryButton>
+          </div>
         </div>
 
-        {/* Danger Zone: Permanent Account Deletion */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid #FFCDD2',
-            boxShadow: 'var(--shadow-card)',
-            padding: '24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '16px',
-          }}
-        >
-          <div>
-            <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-danger, #E53935)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <AlertTriangle size={18} />
-              Permanent Account Deletion
-            </h3>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-              Irreversibly delete your account, personal dossier, photos, and match history. All active sessions will be revoked.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setDeleteModalOpen(true)}
+        {/* Quick Links / Center */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: '16px'
+        }}>
+          <div
+            onClick={() => navigate('/questionnaire')}
             style={{
-              padding: '8px 16px',
-              backgroundColor: '#FFEBEE',
-              color: 'var(--color-danger, #E53935)',
-              border: '1px solid #FFCDD2',
-              borderRadius: 'var(--radius-md)',
-              fontWeight: '600',
-              fontSize: '13px',
+              padding: '20px',
+              borderRadius: 'var(--radius-lg)',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid var(--color-border)',
               cursor: 'pointer',
-              whiteSpace: 'nowrap',
+              boxShadow: 'var(--shadow-subtle)'
             }}
           >
+            <Sliders size={20} style={{ color: 'var(--color-primary)', marginBottom: '8px' }} />
+            <h4 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+              Relationship Questionnaire
+            </h4>
+            <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
+              Refine your values, lifestyle, and communication preferences.
+            </p>
+          </div>
+
+          <div
+            onClick={() => navigate('/safety')}
+            style={{
+              padding: '20px',
+              borderRadius: 'var(--radius-lg)',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid var(--color-border)',
+              cursor: 'pointer',
+              boxShadow: 'var(--shadow-subtle)'
+            }}
+          >
+            <Shield size={20} style={{ color: 'var(--color-primary)', marginBottom: '8px' }} />
+            <h4 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+              Safety & Blocked Users
+            </h4>
+            <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
+              Manage discreet blocks and review safety protocols.
+            </p>
+          </div>
+        </div>
+
+        {/* Danger Zone: Account Removal */}
+        <div style={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 'var(--radius-xl)',
+          border: '1px solid rgba(224, 49, 49, 0.25)',
+          boxShadow: 'var(--shadow-card)',
+          padding: '24px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+            <AlertTriangle size={20} style={{ color: 'var(--color-danger)' }} />
+            <h3 style={{ fontSize: '17px', fontWeight: '700', color: 'var(--color-danger)', margin: 0 }}>
+              Account Termination
+            </h3>
+          </div>
+          <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '18px', lineHeight: 1.5 }}>
+            Deleting your account will permanently anonymize your profile, matches, messages, and date records in compliance with privacy regulations.
+          </p>
+
+          <DangerButton onClick={() => setDeleteModalOpen(true)}>
             Delete Account
-          </button>
+          </DangerButton>
         </div>
       </div>
 
+      {/* Confirmation Dialog */}
       <ConfirmationDialog
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
         onConfirm={handleDeleteAccount}
-        title="Permanently Delete Account?"
-        description="This action is irreversible. All your profile information, photos, preferences, and conversations will be permanently deleted and cannot be recovered."
-        confirmText={deleting ? 'Deleting...' : 'Delete My Account'}
-        isDanger
+        title="Delete Your Account?"
+        message="This action is permanent and cannot be undone. All your matches, conversations, and personal profile information will be permanently erased."
+        confirmLabel={deleting ? 'Deleting...' : 'Permanently Delete'}
+        variant="danger"
       />
     </div>
   );

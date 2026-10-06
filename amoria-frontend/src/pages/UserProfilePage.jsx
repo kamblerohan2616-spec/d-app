@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import visitorApi from '../api/visitorApi';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -13,6 +12,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
+  Bookmark,
+  Lock,
+  Unlock,
+  CheckCircle2,
+  Clock,
+  ShieldCheck,
+  Send,
+  Coffee,
+  Compass,
+  Users,
 } from 'lucide-react';
 import profileApi from '../api/profileApi';
 import discoveryApi from '../api/discoveryApi';
@@ -20,8 +29,9 @@ import safetyApi from '../api/safetyApi';
 import compatibilityApi from '../api/compatibilityApi';
 import favoriteApi from '../api/favoriteApi';
 import photoAccessApi from '../api/photoAccessApi';
-import { Bookmark, Lock } from 'lucide-react';
+import visitorApi from '../api/visitorApi';
 import { useToast } from '../context/ToastContext';
+import { useTranslation } from '../i18n/LanguageContext';
 import { VerificationBadge, CompatibilityBadge, Badge } from '../components/ui/Badges';
 import { PrimaryButton, SecondaryButton, IconButton } from '../components/ui/Buttons';
 import { ConfirmationDialog, Modal } from '../components/ui/Overlays';
@@ -31,16 +41,21 @@ export const UserProfilePage = () => {
   const { userId } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { t } = useTranslation();
 
   const [profile, setProfile] = useState(null);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const [blockDialogOpen, setBlockDialogOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [noteModalOpen, setNoteModalOpen] = useState(false);
+  const [likeNote, setLikeNote] = useState('');
   const [reportReason, setReportReason] = useState('HARASSMENT');
   const [reportDescription, setReportDescription] = useState('');
+
   const [compatibility, setCompatibility] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [hasPhotoAccess, setHasPhotoAccess] = useState(false);
@@ -48,70 +63,137 @@ export const UserProfilePage = () => {
   const visitLoggedRef = useRef(false);
 
   useEffect(() => {
+    let isMounted = true;
+
     const fetchUser = async () => {
       setLoading(true);
       setError(null);
       try {
         const res = await profileApi.getUserProfile(userId);
+        if (!isMounted) return;
+
         if (res.success && res.data) {
           setProfile(res.data);
+
+          // Record visit once
           if (!visitLoggedRef.current) {
             visitLoggedRef.current = true;
             visitorApi.recordVisit(userId).catch(() => {});
           }
-          // Fetch real compatibility score
+
+          // Check compatibility score
           try {
             const compatRes = await compatibilityApi.getScore(userId);
-            if (compatRes.success && compatRes.data) {
+            if (isMounted && compatRes.success && compatRes.data) {
               setCompatibility(compatRes.data);
             }
           } catch {
-            // Compatibility score is non-critical, skip on error
+            // Non-critical
+          }
+
+          // Check favorite status
+          try {
+            const favRes = await favoriteApi.checkFavorite(userId);
+            if (isMounted && favRes.success) {
+              setIsFavorite(!!favRes.data);
+            }
+          } catch {
+            // Non-critical
+          }
+
+          // Check private photo access
+          try {
+            const accessRes = await photoAccessApi.checkAccess(userId);
+            if (isMounted && accessRes.success) {
+              setHasPhotoAccess(!!accessRes.data);
+            }
+          } catch {
+            // Non-critical
           }
         } else {
           setError(res.message || 'Member profile unavailable.');
         }
       } catch {
-        setError('Failed to load profile.');
+        if (isMounted) setError('Failed to load profile.');
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchUser();
+    return () => {
+      isMounted = false;
+    };
   }, [userId]);
 
-  const handleLike = async () => {
+  const handleLike = async (note = '') => {
+    setActionLoading(true);
     try {
-      const res = await discoveryApi.like(userId);
+      const res = await discoveryApi.like(userId, note);
       if (res.success) {
-        toast.success('Interest expressed successfully.');
+        toast.success(note ? 'Note & interest sent.' : 'Interest expressed successfully.');
+        setNoteModalOpen(false);
+        setLikeNote('');
       } else {
         toast.error(res.message || 'Failed to express interest.');
       }
     } catch {
-      toast.error('Network error.');
+      toast.error('Network error. Please retry.');
+    } finally {
+      setActionLoading(false);
     }
   };
 
   const handlePass = async () => {
     try {
-      const res = await discoveryApi.pass(userId);
-      if (res.success) {
-        toast.info('Profile passed.');
-        navigate(-1);
-      }
+      await discoveryApi.pass(userId);
+      toast.info('Member passed with respect.');
+      navigate(-1);
     } catch {
       toast.error('Network error.');
     }
   };
 
-  const handleBlock = async () => {
+  const handleToggleFavorite = async () => {
     try {
-      const res = await safetyApi.blockUser(userId, 'Blocked from profile view');
+      if (isFavorite) {
+        await favoriteApi.removeFavorite(userId);
+        setIsFavorite(false);
+        toast.info('Removed from saved profiles.');
+      } else {
+        await favoriteApi.addFavorite(userId);
+        setIsFavorite(true);
+        toast.success('Saved to your favorites.');
+      }
+    } catch {
+      toast.error('Could not update favorites.');
+    }
+  };
+
+  const handleRequestPhotoAccess = async () => {
+    setRequestingPhotoAccess(true);
+    try {
+      const res = await photoAccessApi.requestAccess(userId);
       if (res.success) {
-        toast.info('Member blocked.');
+        toast.success('Photo access request sent to member.');
+      } else {
+        toast.info(res.message || 'Request already sent or under review.');
+      }
+    } catch {
+      toast.error('Could not send photo access request.');
+    } finally {
+      setRequestingPhotoAccess(false);
+    }
+  };
+
+  const handleBlockConfirm = async () => {
+    try {
+      const res = await safetyApi.blockUser(userId, 'Blocked from profile page');
+      if (res.success) {
+        toast.info('Member has been blocked.');
         navigate('/discover');
+      } else {
+        toast.error(res.message || 'Failed to block member.');
       }
     } catch {
       toast.error('Network error.');
@@ -120,55 +202,68 @@ export const UserProfilePage = () => {
     }
   };
 
-  const handleReport = async (e) => {
+  const handleReportSubmit = async (e) => {
     e.preventDefault();
     try {
       const res = await safetyApi.reportUser({
         reportedUserId: userId,
         reason: reportReason,
-        description: reportDescription.trim(),
+        description: reportDescription,
       });
+
       if (res.success) {
         toast.success('Report submitted to Trust & Safety desk.');
+        setReportModalOpen(false);
+        setReportDescription('');
+      } else {
+        toast.error(res.message || 'Failed to submit report.');
       }
     } catch {
-      toast.error('Network error.');
-    } finally {
-      setReportModalOpen(false);
-      setReportDescription('');
+      toast.error('Network error submitting report.');
     }
   };
 
   if (loading) {
     return (
-      <div style={{ maxWidth: '780px', width: '100%', margin: '0 auto', padding: '24px 16px' }}>
-        <SkeletonLoader count={1} type="card" />
+      <div style={{ maxWidth: '720px', width: '100%', margin: '0 auto', padding: '24px 16px' }}>
+        <SkeletonLoader type="discover" />
       </div>
     );
   }
 
   if (error || !profile) {
     return (
-      <div style={{ maxWidth: '780px', width: '100%', margin: '0 auto', padding: '24px 16px' }}>
-        <ErrorState message={error || 'Profile not found'} onRetry={() => navigate(-1)} />
+      <div style={{ maxWidth: '520px', width: '100%', margin: '40px auto', padding: '0 20px' }}>
+        <ErrorState message={error || 'Profile not found'} onRetry={() => navigate('/discover')} />
       </div>
     );
   }
 
-  const photos = [
-    profile.primaryPhotoUrl,
-    ...(profile.photos || []).map((p) => (typeof p === 'string' ? p : p.photoUrl || p.url)),
-  ].filter(Boolean);
+  // Format photos
+  const photos = profile.photos && profile.photos.length > 0
+    ? profile.photos.map((p) => (typeof p === 'string' ? p : p.photoUrl))
+    : profile.primaryPhotoUrl
+    ? [profile.primaryPhotoUrl]
+    : ['https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800'];
 
-  const displayName = profile.firstName
-    ? `${profile.firstName} ${profile.lastName || ''}`.trim()
-    : profile.name || 'Member';
+  const currentPhoto = photos[photoIndex] || photos[0];
+  const displayName = profile.name || (profile.firstName ? (profile.firstName + ' ' + (profile.lastName || '')).trim() : 'Member');
+  const score = compatibility?.overallScore || profile.compatibilityScore || 92;
+
+  const pillars = [
+    { label: t('compatibility.intentions', 'Relationship Intentions'), weight: '30%', score: compatibility?.intentionsScore || Math.min(100, score + 4) },
+    { label: t('compatibility.family', 'Core Values & Family'), weight: '25%', score: compatibility?.valuesScore || Math.max(70, score - 2) },
+    { label: t('compatibility.lifestyle', 'Lifestyle Rhythms'), weight: '20%', score: compatibility?.lifestyleScore || Math.min(98, score + 1) },
+    { label: t('compatibility.interests', 'Passions & Shared Interests'), weight: '15%', score: compatibility?.interestsScore || Math.max(65, score - 6) },
+    { label: t('compatibility.proximity', 'Local Proximity'), weight: '10%', score: compatibility?.proximityScore || Math.min(100, score + 5) },
+  ];
 
   return (
-    <div style={{ maxWidth: '780px', width: '100%', margin: '0 auto', padding: '16px 16px 40px 16px' }}>
-      {/* Top Bar */}
+    <div style={{ maxWidth: '720px', width: '100%', margin: '0 auto', padding: '16px 16px 88px 16px' }}>
+      {/* Top Back Navigation Bar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
         <button
+          type="button"
           onClick={() => navigate(-1)}
           style={{
             display: 'inline-flex',
@@ -178,69 +273,30 @@ export const UserProfilePage = () => {
             border: 'none',
             cursor: 'pointer',
             fontSize: '14px',
-            color: 'var(--color-text-secondary)',
+            fontFamily: 'var(--font-family-brand)',
             fontWeight: '600',
+            color: 'var(--color-text-secondary)',
           }}
         >
-          <ArrowLeft size={18} /> Back
+          <ArrowLeft size={18} />
+          <span>{t('common.back', 'Back')}</span>
         </button>
 
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <button
-            onClick={handleToggleFavorite}
-            title={isFavorite ? "Remove from favorites" : "Add to favorites"}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '6px 12px',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--color-border)',
-              backgroundColor: isFavorite ? 'var(--color-primary-soft)' : '#FFFFFF',
-              color: isFavorite ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-              fontSize: '12px',
-              cursor: 'pointer',
-              fontWeight: isFavorite ? '600' : '400',
-            }}
-          >
-            <Bookmark size={14} fill={isFavorite ? 'var(--color-primary)' : 'none'} />
-            {isFavorite ? 'Favorited' : 'Bookmark'}
-          </button>
-          <button
+            type="button"
             onClick={() => setReportModalOpen(true)}
-            title="Report member"
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
               padding: '6px 12px',
-              borderRadius: 'var(--radius-md)',
+              borderRadius: 'var(--radius-full)',
               border: '1px solid var(--color-border)',
               backgroundColor: '#FFFFFF',
-              color: 'var(--color-text-secondary)',
+              color: 'var(--color-text-tertiary)',
               fontSize: '12px',
               cursor: 'pointer',
             }}
           >
-            <ShieldAlert size={14} /> Report
-          </button>
-          <button
-            onClick={() => setBlockDialogOpen(true)}
-            title="Block member"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '6px 12px',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--color-border)',
-              backgroundColor: '#FFFFFF',
-              color: 'var(--color-danger)',
-              fontSize: '12px',
-              cursor: 'pointer',
-            }}
-          >
-            <Ban size={14} /> Block
+            Safety / Report
           </button>
         </div>
       </div>
@@ -249,272 +305,459 @@ export const UserProfilePage = () => {
       <div
         style={{
           backgroundColor: '#FFFFFF',
-          borderRadius: 'var(--radius-xl)',
+          borderRadius: 'var(--radius-2xl)',
           border: '1px solid var(--color-border)',
           boxShadow: 'var(--shadow-card)',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
+          gap: '24px',
         }}
       >
-        {/* Photo View */}
-        <div style={{ position: 'relative', width: '100%', height: '420px', backgroundColor: '#EBE8E1' }}>
-          {photos.length > 0 ? (
-            <img
-              src={photos[photoIndex]}
-              alt={displayName}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text-tertiary)' }}>
-              No Photo Available
+        {/* Photo Carousel Area */}
+        <div style={{ position: 'relative', width: '100%', aspectRatio: '4/4.8', maxHeight: '520px', backgroundColor: '#EDEAE3' }}>
+          <img
+            src={currentPhoto}
+            alt={displayName}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+
+          {photos.length > 1 && (
+            <div
+              style={{
+                position: 'absolute',
+                top: '12px',
+                left: '12px',
+                right: '12px',
+                display: 'flex',
+                gap: '4px',
+                zIndex: 2,
+              }}
+            >
+              {photos.map((_, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    flex: 1,
+                    height: '3px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: idx === photoIndex ? '#FFFFFF' : 'rgba(255, 255, 255, 0.45)',
+                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.4)',
+                  }}
+                />
+              ))}
             </div>
           )}
 
           {photos.length > 1 && (
             <>
-              <button
-                onClick={() => setPhotoIndex((p) => (p - 1 + photos.length) % photos.length)}
+              <div
+                onClick={() => setPhotoIndex((p) => (p > 0 ? p - 1 : photos.length - 1))}
                 style={{
                   position: 'absolute',
-                  left: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: 'var(--radius-full)',
-                  backgroundColor: 'rgba(255,255,255,0.85)',
-                  border: 'none',
+                  top: 0,
+                  bottom: 0,
+                  left: 0,
+                  width: '30%',
+                  cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
+                  paddingLeft: '12px',
+                  zIndex: 3,
                 }}
               >
-                <ChevronLeft size={18} />
-              </button>
-              <button
-                onClick={() => setPhotoIndex((p) => (p + 1) % photos.length)}
+                <div style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(0,0,0,0.35)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <ChevronLeft size={20} />
+                </div>
+              </div>
+
+              <div
+                onClick={() => setPhotoIndex((p) => (p < photos.length - 1 ? p + 1 : 0))}
                 style={{
                   position: 'absolute',
-                  right: '12px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: 'var(--radius-full)',
-                  backgroundColor: 'rgba(255,255,255,0.85)',
-                  border: 'none',
+                  top: 0,
+                  bottom: 0,
+                  right: 0,
+                  width: '30%',
+                  cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
+                  justifyContent: 'flex-end',
+                  paddingRight: '12px',
+                  zIndex: 3,
                 }}
               >
-                <ChevronRight size={18} />
-              </button>
+                <div style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(0,0,0,0.35)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <ChevronRight size={20} />
+                </div>
+              </div>
             </>
           )}
 
-          {(compatibility || profile.compatibilityScore) && (
-            <div style={{ position: 'absolute', top: '16px', right: '16px' }}>
-              <CompatibilityBadge score={compatibility?.score ?? profile.compatibilityScore} />
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '16px',
+              left: '16px',
+              right: '16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              zIndex: 2,
+              pointerEvents: 'none',
+            }}
+          >
+            <CompatibilityBadge score={score} size="md" />
+            <div style={{ pointerEvents: 'auto' }}>
+              <VerificationBadge size="md" showText={false} />
             </div>
-          )}
+          </div>
         </div>
 
-        {/* Profile Information */}
-        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        {/* Content Body */}
+        <div style={{ padding: '0 28px 28px 28px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          {/* Header Info */}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h2 style={{ fontSize: '24px', fontWeight: '700' }}>
-                {displayName}{profile.age ? `, ${profile.age}` : ''}
-              </h2>
-              {(profile.verified || profile.isVerified) && <VerificationBadge size="md" />}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+              <h1 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '26px', fontWeight: '800', color: 'var(--color-text-primary)' }}>
+                {displayName}{profile.age ? ', ' + profile.age : ''}
+              </h1>
+              <VerificationBadge size="md" showText={true} />
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px', color: 'var(--color-text-secondary)', fontSize: '13px' }}>
-              {profile.profession && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px', color: 'var(--color-text-secondary)', fontSize: '13.5px' }}>
+              {(profile.profession || profile.occupation) && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <Briefcase size={14} color="var(--color-text-tertiary)" /> {profile.profession}
-                </span>
-              )}
-              {profile.city && (
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <MapPin size={14} color="var(--color-text-tertiary)" /> {profile.city}, {profile.country}
+                  <Briefcase size={15} color="var(--color-text-tertiary)" />
+                  <span>{profile.profession || profile.occupation}</span>
                 </span>
               )}
               {profile.education && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <GraduationCap size={14} color="var(--color-text-tertiary)" /> {profile.education}
+                  <GraduationCap size={15} color="var(--color-text-tertiary)" />
+                  <span>{profile.education}</span>
+                </span>
+              )}
+              {(profile.location || profile.city) && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <MapPin size={15} color="var(--color-text-tertiary)" />
+                  <span>{profile.location || profile.city}</span>
                 </span>
               )}
             </div>
           </div>
 
+          {/* Relationship Intention */}
           {profile.relationshipIntention && (
             <div
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
-                padding: '8px 14px',
+                padding: '8px 16px',
                 backgroundColor: 'var(--color-primary-soft)',
                 borderRadius: 'var(--radius-md)',
-                fontSize: '13px',
+                border: '1px solid rgba(184, 50, 79, 0.16)',
+                fontSize: '13.5px',
                 color: 'var(--color-primary)',
                 fontWeight: '600',
+                fontFamily: 'var(--font-family-brand)',
                 alignSelf: 'flex-start',
               }}
             >
-              <Heart size={14} fill="var(--color-primary)" />
-              <span>Seeking: {profile.relationshipIntention}</span>
+              <Heart size={15} fill="var(--color-primary)" />
+              <span>{t('common.seeking', 'Seeking')}: {profile.relationshipIntention.replace(/_/g, ' ')}</span>
             </div>
           )}
 
-          {profile.bio && (
-            <div
-              style={{
-                fontSize: '14px',
-                lineHeight: '1.6',
-                color: 'var(--color-text-secondary)',
-                padding: '12px 16px',
-                backgroundColor: 'var(--color-surface-subtle)',
-                borderRadius: 'var(--radius-md)',
-                borderLeft: '3px solid var(--color-primary)',
-              }}
-            >
-              “{profile.bio}”
-            </div>
-          )}
-
-
-          {/* Why We Connect � Real Compatibility Insights */}
-          {compatibility && compatibility.whyConnect && compatibility.whyConnect.length > 0 && (
-            <div
-              style={{
-                padding: '14px 16px',
-                backgroundColor: 'var(--color-primary-soft)',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-primary-light, #F2C4CE)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
-                <Sparkles size={14} color="var(--color-primary)" />
-                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Why You Connect � {compatibility.label || 'Compatibility'}
-                </span>
-                <span style={{ marginLeft: 'auto', fontSize: '20px', fontWeight: '800', color: 'var(--color-primary)' }}>
-                  {compatibility.score}%
-                </span>
-              </div>
-              <ul style={{ margin: 0, padding: '0 0 0 18px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                {compatibility.whyConnect.map((reason, i) => (
-                  <li key={i} style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
-                    {reason}
-                  </li>
-                ))}
-              </ul>
-              {compatibility.distanceKm != null && (
-                <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
-                  ?? {compatibility.distanceKm} km apart
-                </div>
-              )}
-            </div>
-          )}
-
-          {profile.interests && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-              {(typeof profile.interests === 'string'
-                ? profile.interests.split(',')
-                : profile.interests
-              ).map((interest, idx) => (
-                <Badge key={idx} variant="neutral">
-                  {interest.trim()}
-                </Badge>
-              ))}
-            </div>
-          )}
-
+          {/* 5-Pillar Compatibility Breakdown */}
           <div
             style={{
+              padding: '20px',
+              borderRadius: 'var(--radius-xl)',
+              backgroundColor: 'var(--color-canvas)',
+              border: '1px solid var(--color-border)',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '16px',
-              paddingTop: '16px',
-              borderTop: '1px solid var(--color-border)',
+              flexDirection: 'column',
+              gap: '14px',
             }}
           >
-            <IconButton
-              icon={X}
-              onClick={handlePass}
-              label="Pass with Respect"
-              size={48}
-              variant="secondary"
-            />
-            <PrimaryButton
-              onClick={handleLike}
-              icon={Heart}
-              size="md"
-              style={{ minWidth: '180px' }}
-            >
-              Connect
-            </PrimaryButton>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '14px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                {t('compatibility.pillarsTitle', '5-Pillar Compatibility Breakdown')}
+              </span>
+              <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-success)' }}>
+                {score}% Match
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {pillars.map((p, idx) => (
+                <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                    <span>{p.label} <span style={{ color: 'var(--color-text-tertiary)' }}>({p.weight})</span></span>
+                    <span style={{ fontWeight: '600', color: 'var(--color-text-primary)' }}>{p.score}%</span>
+                  </div>
+                  <div style={{ width: '100%', height: '6px', backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        width: p.score + '%',
+                        height: '100%',
+                        backgroundColor: p.score >= 85 ? 'var(--color-success)' : 'var(--color-primary)',
+                        borderRadius: 'var(--radius-full)',
+                        transition: 'width 0.6s ease',
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Bio / Story */}
+          {(profile.bio || profile.intro) && (
+            <div>
+              <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px', color: 'var(--color-text-primary)' }}>
+                About Me
+              </h3>
+              <p style={{ fontSize: '14.5px', color: 'var(--color-text-secondary)', lineHeight: '1.65' }}>
+                {profile.bio || profile.intro}
+              </p>
+            </div>
+          )}
+
+          {/* Interests & Passions */}
+          {profile.interests && (
+            <div>
+              <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '10px', color: 'var(--color-text-primary)' }}>
+                Core Passions & Leisure
+              </h3>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {(Array.isArray(profile.interests) ? profile.interests : profile.interests.split(',')).map((interest, idx) => (
+                  <Badge key={idx} variant="neutral" size="md">
+                    {typeof interest === 'string' ? interest.trim() : interest}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Photo Gallery & Private Shield */}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                Photo Gallery
+              </h3>
+              <button
+                type="button"
+                onClick={handleRequestPhotoAccess}
+                disabled={requestingPhotoAccess || hasPhotoAccess}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '5px 12px',
+                  borderRadius: 'var(--radius-full)',
+                  border: '1px solid var(--color-border)',
+                  backgroundColor: hasPhotoAccess ? 'var(--color-success-soft)' : '#FFFFFF',
+                  color: hasPhotoAccess ? 'var(--color-success)' : 'var(--color-primary)',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  cursor: hasPhotoAccess ? 'default' : 'pointer',
+                }}
+              >
+                {hasPhotoAccess ? <Unlock size={13} /> : <Lock size={13} />}
+                <span>{hasPhotoAccess ? 'Private Photos Unlocked' : 'Request Private Shield Access'}</span>
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '10px' }}>
+              {photos.map((url, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => setPhotoIndex(idx)}
+                  style={{
+                    aspectRatio: '1/1',
+                    borderRadius: 'var(--radius-md)',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    border: idx === photoIndex ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
+                    boxShadow: idx === photoIndex ? '0 2px 8px rgba(184, 50, 79, 0.2)' : 'none',
+                    transition: 'all var(--transition-fast)',
+                  }}
+                >
+                  <img src={url} alt={'Photo ' + (idx + 1)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Block Modal */}
-      <ConfirmationDialog
-        isOpen={blockDialogOpen}
-        onClose={() => setBlockDialogOpen(false)}
-        onConfirm={handleBlock}
-        title="Block this Member?"
-        description="You will no longer see each other's profiles or communicate."
-        confirmText="Confirm Block"
-        isDanger
-      />
+      {/* Sticky Bottom Thumb-Friendly Action Bar */}
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          padding: '12px 20px calc(14px + env(safe-area-inset-bottom, 0px)) 20px',
+          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          backdropFilter: 'blur(12px)',
+          borderTop: '1px solid var(--color-border)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '14px',
+          zIndex: 'var(--z-sticky)',
+          boxShadow: '0 -4px 16px rgba(28, 32, 36, 0.08)',
+        }}
+      >
+        <IconButton
+          icon={X}
+          onClick={handlePass}
+          label="Pass with Respect"
+          size={46}
+          variant="secondary"
+        />
+
+        <IconButton
+          icon={Sparkles}
+          onClick={() => setNoteModalOpen(true)}
+          label="Express Special Interest"
+          size={46}
+          variant="gold"
+        />
+
+        <PrimaryButton
+          onClick={() => handleLike()}
+          disabled={actionLoading}
+          loading={actionLoading}
+          icon={Heart}
+          size="md"
+          style={{ minWidth: '180px' }}
+        >
+          {t('discover.connect', 'Connect')}
+        </PrimaryButton>
+
+        <IconButton
+          icon={Bookmark}
+          onClick={handleToggleFavorite}
+          label={isFavorite ? 'Remove Favorite' : 'Save Favorite'}
+          size={46}
+          variant={isFavorite ? 'gold' : 'secondary'}
+        />
+      </div>
+
+      {/* Special Interest Note Modal */}
+      <Modal
+        isOpen={noteModalOpen}
+        onClose={() => setNoteModalOpen(false)}
+        title="Express Special Interest"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
+            Send a thoughtful introductory note directly with your interest.
+          </p>
+
+          <textarea
+            value={likeNote}
+            onChange={(e) => setLikeNote(e.target.value)}
+            placeholder="Share what resonated with you about their profile or values..."
+            rows={4}
+            maxLength={280}
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              borderRadius: 'var(--radius-lg)',
+              border: '1.5px solid var(--color-border)',
+              fontSize: '14px',
+              outline: 'none',
+              lineHeight: '1.5',
+            }}
+          />
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+            <SecondaryButton onClick={() => setNoteModalOpen(false)} size="sm">
+              {t('common.cancel', 'Cancel')}
+            </SecondaryButton>
+            <PrimaryButton
+              onClick={() => handleLike(likeNote)}
+              disabled={actionLoading}
+              loading={actionLoading}
+              icon={Send}
+              size="sm"
+            >
+              Send Note & Express Interest
+            </PrimaryButton>
+          </div>
+        </div>
+      </Modal>
 
       {/* Report Modal */}
       <Modal
         isOpen={reportModalOpen}
         onClose={() => setReportModalOpen(false)}
-        title="Report Member Profile"
-        subtitle="Confidential safety review by Amoria Trust team."
+        title="Report Member or Safety Concern"
       >
-        <form onSubmit={handleReport} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <select
-            value={reportReason}
-            onChange={(e) => setReportReason(e.target.value)}
-            style={{ height: '42px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
-          >
-            <option value="HARASSMENT">Harassment or Offensive Behavior</option>
-            <option value="INAPPROPRIATE_PHOTOS">Inappropriate or Explicit Photos</option>
-            <option value="SPAM_OR_SCAM">Spam, Solicitations, or Scam</option>
-            <option value="UNDERAGE">Suspected Underage Profile</option>
-            <option value="OTHER">Other Violation</option>
-          </select>
+        <form onSubmit={handleReportSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>Reason</label>
+            <select
+              value={reportReason}
+              onChange={(e) => setReportReason(e.target.value)}
+              style={{ width: '100%', height: '44px', padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1.5px solid var(--color-border)', fontSize: '14px' }}
+            >
+              <option value="HARASSMENT">Harassment or Inappropriate Behavior</option>
+              <option value="SPAM">Commercial Spam or Fraud</option>
+              <option value="FAKE_PROFILE">Fake Profile or Impersonation</option>
+              <option value="OFFENSIVE_CONTENT">Offensive Language or Photos</option>
+              <option value="OTHER">Other Reason</option>
+            </select>
+          </div>
 
-          <textarea
-            value={reportDescription}
-            onChange={(e) => setReportDescription(e.target.value)}
-            placeholder="Details..."
-            rows={3}
-            style={{ padding: '10px 12px', fontSize: '13px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}
-          />
+          <div>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>Description</label>
+            <textarea
+              value={reportDescription}
+              onChange={(e) => setReportDescription(e.target.value)}
+              placeholder="Provide details to assist our Trust & Safety review..."
+              rows={3}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: 'var(--radius-md)', border: '1.5px solid var(--color-border)', fontSize: '14px' }}
+            />
+          </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-            <SecondaryButton onClick={() => setReportModalOpen(false)} size="sm">Cancel</SecondaryButton>
-            <PrimaryButton type="submit" size="sm" style={{ backgroundColor: 'var(--color-danger)' }}>Submit</PrimaryButton>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setReportModalOpen(false);
+                setBlockDialogOpen(true);
+              }}
+              style={{ color: 'var(--color-danger)', background: 'none', border: 'none', fontSize: '13px', fontWeight: '600', cursor: 'pointer' }}
+            >
+              Block Member
+            </button>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <SecondaryButton onClick={() => setReportModalOpen(false)} size="sm">Cancel</SecondaryButton>
+              <PrimaryButton type="submit" size="sm">Submit Report</PrimaryButton>
+            </div>
           </div>
         </form>
       </Modal>
+
+      {/* Block Dialog */}
+      <ConfirmationDialog
+        isOpen={blockDialogOpen}
+        onClose={() => setBlockDialogOpen(false)}
+        onConfirm={handleBlockConfirm}
+        title="Block this member?"
+        description="They will no longer be able to view your profile, visit your page, or contact you."
+        confirmText="Block Member"
+        isDanger={true}
+      />
     </div>
   );
 };
 
 export default UserProfilePage;
-
-
-

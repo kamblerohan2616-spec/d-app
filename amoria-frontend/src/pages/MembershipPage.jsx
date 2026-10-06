@@ -8,13 +8,28 @@ import {
   CheckCircle2,
   AlertCircle,
   ArrowRight,
+  Crown,
+  Lock,
+  Zap,
+  Star,
+  Receipt
 } from 'lucide-react';
 import subscriptionApi from '../api/subscriptionApi';
 import { useToast } from '../context/ToastContext';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { Modal } from '../components/ui/Overlays';
 import { SkeletonLoader, ErrorState } from '../components/ui/Feedback';
+import { Badge, StatusBadge } from '../components/ui/Badges';
 import { formatCurrency, formatDate } from '../utils/formatters';
+
+const DEFAULT_BENEFITS = [
+  'Unlimited daily curated introductions (Beyond Top 5)',
+  'Direct "Special Interest" notes before connecting',
+  'Priority compatibility engine calibration',
+  'Access to Photo Shield & private gallery requests',
+  'Unlimited real-life date proposals & coordination',
+  'VIP concierge & priority customer support'
+];
 
 export const MembershipPage = () => {
   const toast = useToast();
@@ -30,6 +45,7 @@ export const MembershipPage = () => {
   const [selectedPayment, setSelectedPayment] = useState(null);
   const [referenceText, setReferenceText] = useState('');
   const [submittingRef, setSubmittingRef] = useState(false);
+  const [subscribingId, setSubscribingId] = useState(null);
 
   const fetchData = async () => {
     setLoading(true);
@@ -52,8 +68,8 @@ export const MembershipPage = () => {
       if (paymentsRes.success && Array.isArray(paymentsRes.data)) {
         setPayments(paymentsRes.data);
       }
-    } catch {
-      setError('Unable to load membership details.');
+    } catch (err) {
+      setError('Unable to load membership details at this time.');
     } finally {
       setLoading(false);
     }
@@ -65,23 +81,29 @@ export const MembershipPage = () => {
 
   const handleSubscribe = async (planId) => {
     try {
+      setSubscribingId(planId);
       const res = await subscriptionApi.subscribe(planId);
       if (res.success && res.data) {
-        toast.info('Payment order created. Please submit your transaction reference for review.');
+        toast.info('Payment order created. Please submit your transaction reference for verification.');
         setSelectedPayment(res.data.payment || res.data);
         setRefModalOpen(true);
         fetchData();
       } else {
-        toast.error(res.message || 'Unable to initiate membership order.');
+        toast.error(res.message || 'Failed to initiate membership order.');
       }
-    } catch {
+    } catch (err) {
       toast.error('Network error during order creation.');
+    } finally {
+      setSubscribingId(null);
     }
   };
 
-  const handleSubmitReference = async (e) => {
+  const handleReferenceSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedPayment || !referenceText.trim()) return;
+    if (!referenceText.trim() || !selectedPayment) {
+      toast.warning('Please enter your transaction ID or reference.');
+      return;
+    }
 
     setSubmittingRef(true);
     try {
@@ -94,353 +116,353 @@ export const MembershipPage = () => {
         setReferenceText('');
         fetchData();
       } else {
-        toast.error(res.message || 'Failed to submit payment reference.');
+        toast.error(res.message || 'Failed to submit transaction reference.');
       }
-    } catch {
-      toast.error('Network error.');
+    } catch (err) {
+      toast.error('Error submitting payment reference.');
     } finally {
       setSubmittingRef(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div style={{ maxWidth: '960px', width: '100%', margin: '0 auto', padding: '24px 16px' }}>
-        <SkeletonLoader count={2} type="card" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div style={{ maxWidth: '960px', width: '100%', margin: '0 auto', padding: '24px 16px' }}>
-        <ErrorState message={error} onRetry={fetchData} />
-      </div>
-    );
-  }
-
   return (
-    <div style={{ maxWidth: '960px', width: '100%', margin: '0 auto', padding: '16px 16px 48px 16px' }}>
-      <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-        <h1 style={{ fontSize: '28px', fontWeight: '800' }}>
-          Amoria Membership & Plans
+    <div style={{ maxWidth: '1000px', width: '100%', margin: '0 auto', padding: '24px 16px 80px 16px' }}>
+      {/* Header */}
+      <div style={{
+        textAlign: 'center',
+        maxWidth: '680px',
+        margin: '0 auto 36px auto'
+      }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--color-gold-text)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '8px' }}>
+          <Crown size={16} />
+          <span>Elevated Intentional Membership</span>
+        </div>
+        <h1 style={{ fontSize: '32px', fontWeight: '700', color: 'var(--color-text-primary)', fontFamily: 'var(--font-brand)', margin: 0 }}>
+          Invest in Meaningful Connection
         </h1>
-        <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', maxWidth: '580px', margin: '6px auto 0 auto', lineHeight: '1.5' }}>
-          Designed for intentional dating and serious relationship seekers with priority profile placement and verified member protections.
+        <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: 1.6 }}>
+          Amoria memberships are designed for individuals committed to long-term partnership. Transparent pricing, deliberate introductions, and absolute privacy.
         </p>
       </div>
 
-      {/* Current Subscription Status */}
-      {currentSub && (
-        <div
-          style={{
-            padding: '20px 24px',
+      {loading ? (
+        <SkeletonLoader count={3} type="card" />
+      ) : error ? (
+        <ErrorState message={error} onRetry={fetchData} />
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>
+          {/* Active Subscription Banner if exists */}
+          {currentSub && (
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(184, 50, 79, 0.08) 0%, rgba(197, 160, 89, 0.12) 100%)',
+              border: '1.5px solid var(--color-gold-soft)',
+              borderRadius: 'var(--radius-xl)',
+              padding: '24px 28px',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '20px'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                <div style={{
+                  width: '52px',
+                  height: '52px',
+                  borderRadius: 'var(--radius-lg)',
+                  backgroundColor: '#FFFFFF',
+                  color: 'var(--color-gold-text)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: 'var(--shadow-subtle)',
+                  flexShrink: 0
+                }}>
+                  <Crown size={28} />
+                </div>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <h3 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+                      {currentSub.planName || 'Active Membership'}
+                    </h3>
+                    <StatusBadge status={currentSub.status || 'ACTIVE'} />
+                  </div>
+                  <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
+                    {currentSub.endDate ? `Renews / Expires on ${formatDate(currentSub.endDate)}` : 'Permanent Intentional Access'}
+                  </p>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <Badge variant="gold" icon={CheckCircle2}>
+                  Full Privileges Active
+                </Badge>
+              </div>
+            </div>
+          )}
+
+          {/* Pricing Plans Grid */}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px' }}>
+              <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Available Membership Tiers
+              </span>
+            </div>
+
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+              gap: '24px'
+            }}>
+              {plans.length === 0 ? (
+                <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px', backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-xl)', border: '1px solid var(--color-border)' }}>
+                  <Sparkles size={32} style={{ color: 'var(--color-gold-text)', marginBottom: '12px' }} />
+                  <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', margin: 0 }}>
+                    Standard free membership is currently active for all verified founding members.
+                  </p>
+                </div>
+              ) : (
+                plans.map((plan, idx) => {
+                  const isCurrent = currentSub && (currentSub.planId === plan.id || currentSub.planName === plan.name);
+                  const isPopular = idx === 1 || plan.isPopular;
+
+                  return (
+                    <div
+                      key={plan.id}
+                      style={{
+                        backgroundColor: '#FFFFFF',
+                        borderRadius: 'var(--radius-xl)',
+                        border: isPopular ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
+                        boxShadow: isPopular ? 'var(--shadow-card-hover)' : 'var(--shadow-card)',
+                        padding: '32px 24px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        position: 'relative',
+                        transform: isPopular ? 'scale(1.02)' : 'none',
+                        transition: 'all var(--transition-normal)'
+                      }}
+                    >
+                      {isPopular && (
+                        <div style={{
+                          position: 'absolute',
+                          top: '-12px',
+                          left: '50%',
+                          transform: 'translateX(-50%)',
+                          backgroundColor: 'var(--color-primary)',
+                          color: '#FFFFFF',
+                          padding: '4px 16px',
+                          borderRadius: 'var(--radius-full)',
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          letterSpacing: '0.08em',
+                          textTransform: 'uppercase',
+                          boxShadow: 'var(--shadow-subtle)'
+                        }}>
+                          Most Selected
+                        </div>
+                      )}
+
+                      <div>
+                        <div style={{ marginBottom: '16px' }}>
+                          <h3 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+                            {plan.name}
+                          </h3>
+                          <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px', minHeight: '36px' }}>
+                            {plan.description || 'Designed for individuals seeking purposeful partnership.'}
+                          </p>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', marginBottom: '24px', paddingBottom: '20px', borderBottom: '1px solid var(--color-border)' }}>
+                          <span style={{ fontSize: '34px', fontWeight: '800', color: 'var(--color-text-primary)', fontFamily: 'var(--font-brand)' }}>
+                            {formatCurrency(plan.price, plan.currency || 'INR')}
+                          </span>
+                          <span style={{ fontSize: '13px', color: 'var(--color-text-tertiary)' }}>
+                            / {plan.durationDays ? `${Math.round(plan.durationDays / 30)} mo` : 'tier'}
+                          </span>
+                        </div>
+
+                        {/* Features List */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '32px' }}>
+                          {(plan.features || DEFAULT_BENEFITS).map((feature, fIdx) => (
+                            <div key={fIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                              <div style={{
+                                width: '18px',
+                                height: '18px',
+                                borderRadius: 'var(--radius-full)',
+                                backgroundColor: 'var(--color-primary-soft)',
+                                color: 'var(--color-primary)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
+                                marginTop: '2px'
+                              }}>
+                                <Check size={11} strokeWidth={3} />
+                              </div>
+                              <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.4 }}>
+                                {feature}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* CTA Button */}
+                      <div>
+                        {isCurrent ? (
+                          <SecondaryButton disabled style={{ width: '100%' }}>
+                            Current Plan
+                          </SecondaryButton>
+                        ) : (
+                          <PrimaryButton
+                            onClick={() => handleSubscribe(plan.id)}
+                            disabled={subscribingId === plan.id}
+                            style={{
+                              width: '100%',
+                              backgroundColor: isPopular ? 'var(--color-primary)' : 'var(--color-surface)',
+                              color: isPopular ? '#FFFFFF' : 'var(--color-text-primary)',
+                              border: isPopular ? 'none' : '1px solid var(--color-border)'
+                            }}
+                          >
+                            {subscribingId === plan.id ? 'Processing...' : 'Select Plan'}
+                          </PrimaryButton>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Payment History & Manual Verification */}
+          <div style={{
             backgroundColor: '#FFFFFF',
             borderRadius: 'var(--radius-xl)',
             border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-subtle)',
-            marginBottom: '32px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '16px',
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '13px', fontWeight: '600', textTransform: 'uppercase', color: 'var(--color-accent-gold)', letterSpacing: '0.04em' }}>
-                Current Membership
-              </span>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: '700',
-                  padding: '2px 8px',
-                  borderRadius: 'var(--radius-full)',
-                  backgroundColor: currentSub.status === 'ACTIVE' ? 'var(--color-success-soft)' : 'var(--color-warning-soft)',
-                  color: currentSub.status === 'ACTIVE' ? 'var(--color-success)' : 'var(--color-warning)',
-                }}
-              >
-                {currentSub.status === 'ACTIVE' ? 'Active' : currentSub.status || 'Pending'}
+            boxShadow: 'var(--shadow-card)',
+            padding: '28px',
+            marginTop: '12px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <Receipt size={20} style={{ color: 'var(--color-primary)' }} />
+                <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+                  Payment Records & Verification
+                </h3>
+              </div>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
+                Secure, Encrypted Billing
               </span>
             </div>
-            <h3 style={{ fontSize: '20px', fontWeight: '700', marginTop: '4px' }}>
-              {currentSub.planName || 'Standard Tier'}
-            </h3>
-            {currentSub.expiresAt && (
-              <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                Valid until {formatDate(currentSub.expiresAt)}
-              </span>
+
+            {payments.length === 0 ? (
+              <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', margin: 0, fontStyle: 'italic' }}>
+                No transaction records on file.
+              </p>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--color-text-tertiary)' }}>
+                      <th style={{ padding: '10px 12px', fontWeight: '600' }}>Date</th>
+                      <th style={{ padding: '10px 12px', fontWeight: '600' }}>Plan</th>
+                      <th style={{ padding: '10px 12px', fontWeight: '600' }}>Amount</th>
+                      <th style={{ padding: '10px 12px', fontWeight: '600' }}>Status</th>
+                      <th style={{ padding: '10px 12px', fontWeight: '600' }}>Reference</th>
+                      <th style={{ padding: '10px 12px', fontWeight: '600', textAlign: 'right' }}>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {payments.map(p => (
+                      <tr key={p.id} style={{ borderBottom: '1px solid var(--color-surface-subtle)' }}>
+                        <td style={{ padding: '12px', color: 'var(--color-text-secondary)' }}>
+                          {formatDate(p.createdAt || p.date)}
+                        </td>
+                        <td style={{ padding: '12px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+                          {p.planName || 'Membership'}
+                        </td>
+                        <td style={{ padding: '12px', color: 'var(--color-text-primary)' }}>
+                          {formatCurrency(p.amount, p.currency || 'INR')}
+                        </td>
+                        <td style={{ padding: '12px' }}>
+                          <StatusBadge status={p.status} />
+                        </td>
+                        <td style={{ padding: '12px', color: 'var(--color-text-secondary)', fontFamily: 'monospace' }}>
+                          {p.referenceNumber || p.transactionReference || '—'}
+                        </td>
+                        <td style={{ padding: '12px', textAlign: 'right' }}>
+                          {['PENDING', 'AWAITING_PAYMENT', 'SUBMITTED'].includes(p.status) && (
+                            <SecondaryButton
+                              size="sm"
+                              onClick={() => {
+                                setSelectedPayment(p);
+                                setReferenceText(p.referenceNumber || '');
+                                setRefModalOpen(true);
+                              }}
+                            >
+                              Submit Ref
+                            </SecondaryButton>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </div>
       )}
 
-      {/* Available Plans Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: '24px',
-          marginBottom: '40px',
-        }}
-      >
-        {plans.map((plan) => {
-          const isFeatured = plan.name?.toLowerCase().includes('platinum') || plan.tier === 'PREMIUM';
-          const currency = plan.currency || 'INR';
+      {/* Payment Reference Modal */}
+      {refModalOpen && (
+        <Modal
+          isOpen={true}
+          onClose={() => setRefModalOpen(false)}
+          title="Submit Payment Reference"
+          size="sm"
+        >
+          <div style={{ padding: '4px' }}>
+            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '16px', lineHeight: 1.5 }}>
+              Please enter your UPI reference number, UTR, or bank transaction ID so our operations team can verify and approve your membership.
+            </p>
 
-          return (
-            <div
-              key={plan.id}
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 'var(--radius-xl)',
-                border: isFeatured ? '2px solid var(--color-accent-gold)' : '1px solid var(--color-border)',
-                boxShadow: isFeatured ? 'var(--shadow-card-hover)' : 'var(--shadow-card)',
-                padding: '32px 24px',
-                display: 'flex',
-                flexDirection: 'column',
-                position: 'relative',
-              }}
-            >
-              {isFeatured && (
-                <div
+            <form onSubmit={handleReferenceSubmit}>
+              <div style={{ marginBottom: '20px' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                  Transaction / UTR Reference
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g., UPI / UTR 4291829102"
+                  value={referenceText}
+                  onChange={(e) => setReferenceText(e.target.value)}
                   style={{
-                    position: 'absolute',
-                    top: '-12px',
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    backgroundColor: 'var(--color-accent-gold)',
-                    color: '#FFFFFF',
-                    fontSize: '11px',
-                    fontWeight: '700',
-                    letterSpacing: '0.05em',
-                    textTransform: 'uppercase',
-                    padding: '3px 12px',
-                    borderRadius: 'var(--radius-full)',
-                  }}
-                >
-                  Recommended
-                </div>
-              )}
-
-              <h3 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '6px' }}>{plan.name}</h3>
-              <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', minHeight: '38px' }}>
-                {plan.description || 'Intentional dating tools and verified community access.'}
-              </p>
-
-              <div style={{ margin: '20px 0', display: 'flex', alignItems: 'baseline', gap: '6px' }}>
-                <span style={{ fontSize: '32px', fontWeight: '800', fontFamily: 'var(--font-family-brand)', color: 'var(--color-text-primary)' }}>
-                  {formatCurrency(plan.price, currency)}
-                </span>
-                <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-                  / {plan.billingCycle?.toLowerCase() || 'month'}
-                </span>
-              </div>
-
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '24px' }}>
-                {(plan.features || [
-                  'Unlimited intentional introductions',
-                  'Priority profile placement in Discover',
-                  'Photo Shield privacy protection',
-                  'Identity verification fast-track',
-                  'Message read confirmations',
-                ]).map((feat, idx) => (
-                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
-                    <Check size={16} color="var(--color-primary)" style={{ flexShrink: 0 }} />
-                    <span>{feat}</span>
-                  </div>
-                ))}
-              </div>
-
-              <PrimaryButton
-                onClick={() => handleSubscribe(plan.id)}
-                size="md"
-                fullWidth
-                style={isFeatured ? { backgroundColor: 'var(--color-accent-gold)' } : {}}
-              >
-                Choose {plan.name}
-              </PrimaryButton>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Payment Process Guide */}
-      <div
-        style={{
-          padding: '24px',
-          backgroundColor: '#FFFFFF',
-          borderRadius: 'var(--radius-xl)',
-          border: '1px solid var(--color-border)',
-          boxShadow: 'var(--shadow-subtle)',
-          marginBottom: '28px',
-        }}
-      >
-        <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '14px' }}>
-          How Membership Activation Works
-        </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', fontSize: '13px' }}>
-          <div>
-            <div style={{ fontWeight: '700', color: 'var(--color-primary)', marginBottom: '4px' }}>1. Select Plan</div>
-            <p style={{ color: 'var(--color-text-secondary)', lineHeight: '1.4' }}>Choose your desired tier to generate a pending order.</p>
-          </div>
-          <div>
-            <div style={{ fontWeight: '700', color: 'var(--color-primary)', marginBottom: '4px' }}>2. Transfer Funds</div>
-            <p style={{ color: 'var(--color-text-secondary)', lineHeight: '1.4' }}>Complete payment via bank transfer or UPI.</p>
-          </div>
-          <div>
-            <div style={{ fontWeight: '700', color: 'var(--color-primary)', marginBottom: '4px' }}>3. Submit Reference</div>
-            <p style={{ color: 'var(--color-text-secondary)', lineHeight: '1.4' }}>Enter your payment UTR/transaction ID below.</p>
-          </div>
-          <div>
-            <div style={{ fontWeight: '700', color: 'var(--color-primary)', marginBottom: '4px' }}>4. Verification & Activation</div>
-            <p style={{ color: 'var(--color-text-secondary)', lineHeight: '1.4' }}>Admin confirms the funds and activates your plan.</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Payment Orders History */}
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 'var(--radius-xl)',
-          border: '1px solid var(--color-border)',
-          padding: '24px',
-        }}
-      >
-        <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '6px' }}>
-          Payment Orders & Review Status
-        </h3>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginBottom: '16px' }}>
-          All membership payments are verified by Amoria team prior to activation.
-        </p>
-
-        {payments.length === 0 ? (
-          <div style={{ padding: '24px', textAlign: 'center', color: 'var(--color-text-tertiary)', fontSize: '13px' }}>
-            No payment records found.
-          </div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {payments.map((p) => {
-              const paymentId = p.id || p.paymentId;
-              const isPending = p.status === 'PENDING';
-              const isVerified = p.status === 'SUCCESS' || p.status === 'VERIFIED';
-              const currency = p.currency || 'INR';
-
-              return (
-                <div
-                  key={paymentId}
-                  style={{
-                    padding: '14px 18px',
-                    borderRadius: 'var(--radius-lg)',
+                    width: '100%',
+                    padding: '10px 14px',
+                    borderRadius: 'var(--radius-md)',
                     border: '1px solid var(--color-border)',
-                    backgroundColor: 'var(--color-canvas)',
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
+                    fontSize: '14px',
+                    fontFamily: 'inherit',
+                    boxSizing: 'border-box'
                   }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '14px', fontWeight: '700' }}>
-                        Order #{paymentId}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: '700',
-                          padding: '2px 8px',
-                          borderRadius: 'var(--radius-full)',
-                          backgroundColor: isVerified
-                            ? 'var(--color-success-soft)'
-                            : isPending
-                            ? 'var(--color-warning-soft)'
-                            : 'var(--color-danger-soft)',
-                          color: isVerified
-                            ? 'var(--color-success)'
-                            : isPending
-                            ? 'var(--color-warning)'
-                            : 'var(--color-danger)',
-                        }}
-                      >
-                        {isPending ? 'Pending Review' : isVerified ? 'Verified & Active' : 'Rejected'}
-                      </span>
-                    </div>
+                />
+              </div>
 
-                    <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-                      Amount: {formatCurrency(p.amount, currency)} • Ref: {p.customerReference || 'Pending submission'} • Created: {formatDate(p.createdAt)}
-                    </div>
-                  </div>
-
-                  {isPending && !p.customerReference && (
-                    <SecondaryButton
-                      onClick={() => {
-                        setSelectedPayment(p);
-                        setRefModalOpen(true);
-                      }}
-                      size="sm"
-                    >
-                      Submit Transaction Reference
-                    </SecondaryButton>
-                  )}
-                </div>
-              );
-            })}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <SecondaryButton type="button" onClick={() => setRefModalOpen(false)}>
+                  Cancel
+                </SecondaryButton>
+                <PrimaryButton type="submit" disabled={submittingRef}>
+                  {submittingRef ? 'Submitting...' : 'Submit for Review'}
+                </PrimaryButton>
+              </div>
+            </form>
           </div>
-        )}
-      </div>
-
-      {/* Submit Payment Reference Modal */}
-      <Modal
-        isOpen={refModalOpen}
-        onClose={() => setRefModalOpen(false)}
-        title="Submit Transaction Reference"
-        subtitle="Enter the reference number from your external bank or UPI payment."
-      >
-        <form onSubmit={handleSubmitReference} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <label style={{ fontSize: '12px', fontWeight: '600' }}>Bank Reference / UPI Transaction ID *</label>
-            <input
-              type="text"
-              value={referenceText}
-              onChange={(e) => setReferenceText(e.target.value)}
-              placeholder="e.g. UPI Ref / UTR / TXN-928172901"
-              required
-              disabled={submittingRef}
-              style={{
-                height: '44px',
-                padding: '0 12px',
-                fontSize: '14px',
-                borderRadius: 'var(--radius-md)',
-                border: '1.5px solid var(--color-border)',
-                outline: 'none',
-              }}
-            />
-          </div>
-
-          <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: '1.4' }}>
-            Once submitted, your order status updates to <strong>Pending Review</strong>. Our team confirms the transaction and activates your membership benefits within 1 business day.
-          </p>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
-            <SecondaryButton onClick={() => setRefModalOpen(false)} size="sm">
-              Cancel
-            </SecondaryButton>
-            <PrimaryButton
-              type="submit"
-              loading={submittingRef}
-              disabled={submittingRef || !referenceText.trim()}
-              size="sm"
-            >
-              Submit Reference
-            </PrimaryButton>
-          </div>
-        </form>
-      </Modal>
+        </Modal>
+      )}
     </div>
   );
 };
