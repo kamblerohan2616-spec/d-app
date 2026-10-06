@@ -71,10 +71,14 @@ public class MatchService {
         res.setName(otherUser.getFullName());
         List<UserPhoto> candPhotos = photoRepository.findByUserIdOrderByDisplayOrderAsc(otherUser.getId());
         String photoUrl = candPhotos.stream()
-                .filter(p -> Boolean.TRUE.equals(p.getIsPrimary()))
+                .filter(p -> Boolean.TRUE.equals(p.getIsPrimary()) && !p.isPrivate() && p.isApproved())
                 .map(UserPhoto::getPhotoUrl)
                 .findFirst()
-                .orElse(candPhotos.isEmpty() ? (otherProfile != null ? otherProfile.getPrimaryPhotoUrl() : null) : candPhotos.get(0).getPhotoUrl());
+                .orElseGet(() -> candPhotos.stream()
+                        .filter(p -> !p.isPrivate() && p.isApproved())
+                        .map(UserPhoto::getPhotoUrl)
+                        .findFirst()
+                        .orElse(otherProfile != null ? otherProfile.getPrimaryPhotoUrl() : null));
         res.setPhotoUrl(photoUrl);
         res.setProfession(otherProfile != null ? otherProfile.getOccupation() : null);
         res.setAge(otherProfile != null && otherProfile.getAge() > 0 ? otherProfile.getAge() : 0);
