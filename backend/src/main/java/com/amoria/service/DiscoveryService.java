@@ -317,9 +317,14 @@ public class DiscoveryService {
             item.setId(candidateUser.getId());
             item.setFullName(candidateUser.getFullName());
             item.setName(candidateUser.getFullName());
-            item.setAge(candidateProfile.getAge());
+            UserPreference candidatePreference = candidateUser.getPreference();
+            boolean isOwner = currentUserId.equals(candidateUser.getId());
+            boolean isMatched = isMutualMatch(currentUserId, candidateUser.getId());
+
+            item.setAge(candidatePreference != null && Boolean.TRUE.equals(candidatePreference.getHideAge()) && !isOwner ? 0 : candidateProfile.getAge());
             item.setGender(candidateProfile.getGender() != null ? candidateProfile.getGender().name() : null);
-            item.setOccupation(candidateProfile.getOccupation());
+            item.setOccupation(candidatePreference != null && Boolean.TRUE.equals(candidatePreference.getHideProfession()) && !isOwner
+                    ? null : candidateProfile.getOccupation());
             item.setCity(candidateProfile.getCity());
             item.setState(candidateProfile.getState());
             item.setCountry(candidateProfile.getCountry());
@@ -343,11 +348,15 @@ public class DiscoveryService {
             }
 
             // Second-Chance / Remarriage Profile Fields
-            item.setMaritalStatus(candidateProfile.getMaritalStatus() != null ? candidateProfile.getMaritalStatus().name() : null);
-            item.setChildrenStatus(candidateProfile.getChildrenStatus() != null ? candidateProfile.getChildrenStatus().name() : null);
-            item.setChildrenCount(candidateProfile.getChildrenCount());
-            item.setFutureChildrenPreference(candidateProfile.getFutureChildrenPreference() != null ? candidateProfile.getFutureChildrenPreference().name() : null);
-            item.setRemarriageTimeline(candidateProfile.getRemarriageTimeline() != null ? candidateProfile.getRemarriageTimeline().name() : null);
+            boolean familyPrivate = !isOwner && !isMatched && (candidateProfile.getFamilyChildrenPrivacy() == SectionPrivacy.PRIVATE
+                    || candidateProfile.getFamilyChildrenPrivacy() == SectionPrivacy.MATCHES_ONLY);
+            boolean remarriagePrivate = !isOwner && !isMatched && (candidateProfile.getRemarriagePrivacy() == SectionPrivacy.PRIVATE
+                    || candidateProfile.getRemarriagePrivacy() == SectionPrivacy.MATCHES_ONLY);
+            item.setMaritalStatus(remarriagePrivate ? null : (candidateProfile.getMaritalStatus() != null ? candidateProfile.getMaritalStatus().name() : null));
+            item.setChildrenStatus(familyPrivate ? null : (candidateProfile.getChildrenStatus() != null ? candidateProfile.getChildrenStatus().name() : null));
+            item.setChildrenCount(familyPrivate ? null : candidateProfile.getChildrenCount());
+            item.setFutureChildrenPreference(familyPrivate ? null : (candidateProfile.getFutureChildrenPreference() != null ? candidateProfile.getFutureChildrenPreference().name() : null));
+            item.setRemarriageTimeline(remarriagePrivate ? null : (candidateProfile.getRemarriageTimeline() != null ? candidateProfile.getRemarriageTimeline().name() : null));
             item.setReligion(candidateProfile.getReligion());
             item.setCommunity(candidateProfile.getCommunity());
             item.setMotherTongue(candidateProfile.getMotherTongue());
@@ -356,10 +365,14 @@ public class DiscoveryService {
             candPhotos.sort(Comparator.comparingInt(UserPhoto::getDisplayOrder));
 
             String primaryUrl = candPhotos.stream()
-                    .filter(p -> Boolean.TRUE.equals(p.getIsPrimary()) && !p.isPrivate())
+                    .filter(p -> Boolean.TRUE.equals(p.getIsPrimary()) && !p.isPrivate() && p.isApproved())
                     .map(UserPhoto::getPhotoUrl)
                     .findFirst()
-                    .orElse(candPhotos.isEmpty() ? candidateProfile.getPrimaryPhotoUrl() : candPhotos.get(0).getPhotoUrl());
+                    .orElseGet(() -> candPhotos.stream()
+                            .filter(p -> !p.isPrivate() && p.isApproved())
+                            .map(UserPhoto::getPhotoUrl)
+                            .findFirst()
+                            .orElse(candPhotos.isEmpty() ? candidateProfile.getPrimaryPhotoUrl() : null));
             item.setPrimaryPhotoUrl(primaryUrl);
 
             List<String> photoUrls = candPhotos.stream()
@@ -368,6 +381,9 @@ public class DiscoveryService {
                     .collect(Collectors.toList());
             if (photoUrls.isEmpty() && primaryUrl != null) {
                 photoUrls.add(primaryUrl);
+            }
+            if (candidatePreference != null && Boolean.TRUE.equals(candidatePreference.getHideDistance()) && !isOwner) {
+                item.setDistanceKm(null);
             }
             item.setPhotos(photoUrls);
 
