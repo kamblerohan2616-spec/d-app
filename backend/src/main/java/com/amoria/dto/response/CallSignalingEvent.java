@@ -4,9 +4,11 @@ import com.amoria.entity.enums.CallStatus;
 import com.amoria.entity.enums.CallType;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public class CallSignalingEvent {
 
+    private String eventId;
     private String callUuid;
     private Long matchId;
     private Long senderId;
@@ -19,10 +21,12 @@ public class CallSignalingEvent {
     private String timestamp;
 
     public CallSignalingEvent() {
+        this.eventId = UUID.randomUUID().toString();
         this.timestamp = LocalDateTime.now().toString();
     }
 
     public CallSignalingEvent(String callUuid, Long matchId, Long senderId, Long recipientId, String type, CallType callType, CallStatus status, Object payload, CallSessionResponse session) {
+        this.eventId = UUID.randomUUID().toString();
         this.callUuid = callUuid;
         this.matchId = matchId;
         this.senderId = senderId;
@@ -33,6 +37,14 @@ public class CallSignalingEvent {
         this.payload = payload;
         this.session = session;
         this.timestamp = LocalDateTime.now().toString();
+    }
+
+    public String getEventId() {
+        return eventId;
+    }
+
+    public void setEventId(String eventId) {
+        this.eventId = eventId;
     }
 
     public String getCallUuid() {

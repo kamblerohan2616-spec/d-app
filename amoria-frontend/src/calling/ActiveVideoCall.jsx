@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Wifi, ShieldCheck, User } from 'lucide-react';
 import CallControls from './CallControls';
+import { applyAudioOutput } from './WebRTCService';
 
 export const ActiveVideoCall = ({
   call,
@@ -8,6 +9,7 @@ export const ActiveVideoCall = ({
   remoteStream,
   isMicMuted,
   isVideoOff,
+  isVideoAvailable = true,
   isSpeakerOn,
   networkQuality = 'excellent',
   durationSeconds = 0,
@@ -29,12 +31,26 @@ export const ActiveVideoCall = ({
     }
   }, [localStream]);
 
-  // Attach remote stream
+  // Attach remote stream and handle autoplay policies
   useEffect(() => {
     if (remoteVideoRef.current && remoteStream) {
       remoteVideoRef.current.srcObject = remoteStream;
+      const playPromise = remoteVideoRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch((err) => {
+          console.debug('Autoplay policy caught for video:', err?.message);
+        });
+      }
+      applyAudioOutput(remoteVideoRef.current, isSpeakerOn);
     }
-  }, [remoteStream]);
+  }, [remoteStream, isSpeakerOn]);
+
+  // Handle speaker toggle
+  useEffect(() => {
+    if (remoteVideoRef.current) {
+      applyAudioOutput(remoteVideoRef.current, isSpeakerOn);
+    }
+  }, [isSpeakerOn]);
 
   const partnerName = call?.isCaller
     ? call?.receiverName || 'Partner'
@@ -292,6 +308,7 @@ export const ActiveVideoCall = ({
       >
         <CallControls
           callType="VIDEO"
+          isVideoAvailable={isVideoAvailable}
           isMicMuted={isMicMuted}
           isVideoOff={isVideoOff}
           isSpeakerOn={isSpeakerOn}

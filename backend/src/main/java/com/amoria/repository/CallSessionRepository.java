@@ -45,6 +45,12 @@ public interface CallSessionRepository extends JpaRepository<CallSession, Long> 
            "AND c.createdAt < :cutoff")
     List<CallSession> findExpiredRingingCalls(@Param("cutoff") LocalDateTime cutoff);
 
+    @Query("SELECT c FROM CallSession c " +
+           "WHERE c.status = 'CONNECTED' " +
+           "AND c.connectedAt IS NOT NULL " +
+           "AND c.connectedAt < :cutoff")
+    List<CallSession> findCallsExceedingDuration(@Param("cutoff") LocalDateTime cutoff);
+
     @Query("SELECT COUNT(c) FROM CallSession c " +
            "WHERE c.caller.id = :callerId " +
            "AND c.createdAt >= :since")

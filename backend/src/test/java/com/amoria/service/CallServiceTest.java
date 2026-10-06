@@ -202,4 +202,68 @@ class CallServiceTest {
 
         assertThrows(ForbiddenException.class, () -> callService.processSignalingMessage(999L, request));
     }
+
+    @Test
+    @DisplayName("getIceServersConfig parses multiple STUN and TURN URLs and credentials cleanly")
+    void getIceServersConfig_WithTurnAndStun_Success() {
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "stunUrls", "stun:stun.l.google.com:19302, stun:stun1.l.google.com:19302");
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnUrl", "turn:turn.amoria.com:3478?transport=udp, turns:turn.amoria.com:5349?transport=tcp");
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnUsername", "amoria_user");
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnCredential", "amoria_pass");
+
+        com.amoria.dto.response.IceServerConfigResponse response = callService.getIceServersConfig();
+
+        assertNotNull(response);
+        assertEquals(2, response.getIceServers().size());
+
+        com.amoria.dto.response.IceServerConfigResponse.IceServer stunServer = response.getIceServers().get(0);
+        assertEquals(2, stunServer.getUrls().size());
+        assertNull(stunServer.getUsername());
+
+        com.amoria.dto.response.IceServerConfigResponse.IceServer turnServer = response.getIceServers().get(1);
+        assertEquals(2, turnServer.getUrls().size());
+        assertEquals("amoria_user", turnServer.getUsername());
+        assertEquals("amoria_pass", turnServer.getCredential());
+    }
+
+    @Test
+    @DisplayName("getIceServersConfig falls back cleanly when TURN credentials are missing")
+    void getIceServersConfig_MissingTurnCredentials_FallsBackWithoutCrash() {
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "stunUrls", "stun:stun.l.google.com:19302");
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnUrl", "turn:turn.amoria.com:3478");
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnUsername", "");
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnCredential", "");
+
+        com.amoria.dto.response.IceServerConfigResponse response = callService.getIceServersConfig();
+
+        assertNotNull(response);
+        assertEquals(2, response.getIceServers().size());
+        // TURN server exists without credentials attached
+        assertNull(response.getIceServers().get(1).getUsername());
+        assertNull(response.getIceServers().get(1).getCredential());
+    }
+
+    @Test
+    @DisplayName("processCallsExceedingMaxDuration automatically terminates calls connected beyond max duration")
+    void processCallsExceedingMaxDuration_TerminatesSession() {
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "maxDurationSeconds", 7200);
+
+        CallSession overtimeCall = new CallSession("overtime-uuid", match, caller, receiver, CallType.VIDEO);
+        overtimeCall.setStatus(CallStatus.CONNECTED);
+        overtimeCall.setConnectedAt(java.time.LocalDateTime.now().minusSeconds(7300));
+
+        when(callSessionRepository.findCallsExceedingDuration(any(java.time.LocalDateTime.class)))
+                .thenReturn(List.of(overtimeCall));
+        when(callSessionRepository.save(any(CallSession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        callService.processCallsExceedingMaxDuration();
+
+        assertEquals(CallStatus.ENDED, overtimeCall.getStatus());
+        assertTrue(overtimeCall.getDurationSeconds() >= 7200);
+        assertNotNull(overtimeCall.getFailureReason());
+        verify(callSessionRepository, atLeastOnce()).save(overtimeCall);
+        verify(messageRepository, times(1)).save(any());
+        verify(messagingTemplate, atLeastOnce()).convertAndSend(eq("/topic/user.1.call"), any(Object.class));
+        verify(messagingTemplate, atLeastOnce()).convertAndSend(eq("/topic/user.2.call"), any(Object.class));
+    }
 }

@@ -14,6 +14,7 @@ export const CallModal = () => {
     remoteStream,
     isMicMuted,
     isVideoOff,
+    isVideoAvailable,
     isSpeakerOn,
     networkQuality,
     errorNotice,
@@ -51,7 +52,8 @@ export const CallModal = () => {
   }
 
   if (callUiState === 'CONNECTING' || callUiState === 'CONNECTED' || callUiState === 'RECONNECTING') {
-    if (activeCall?.callType === 'VIDEO') {
+    const isVideo = activeCall?.callType === 'VIDEO' && isVideoAvailable;
+    if (isVideo) {
       return (
         <ActiveVideoCall
           call={activeCall}
@@ -59,6 +61,7 @@ export const CallModal = () => {
           remoteStream={remoteStream}
           isMicMuted={isMicMuted}
           isVideoOff={isVideoOff}
+          isVideoAvailable={isVideoAvailable}
           isSpeakerOn={isSpeakerOn}
           networkQuality={networkQuality}
           durationSeconds={callDuration}

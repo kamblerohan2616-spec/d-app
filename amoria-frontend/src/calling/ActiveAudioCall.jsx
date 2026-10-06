@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { ShieldCheck, Wifi, User, Activity } from 'lucide-react';
 import CallControls from './CallControls';
+import { applyAudioOutput } from './WebRTCService';
 
 export const ActiveAudioCall = ({
   call,
@@ -15,12 +16,26 @@ export const ActiveAudioCall = ({
 }) => {
   const remoteAudioRef = useRef(null);
 
-  // Attach remote audio track
+  // Attach remote audio track and handle autoplay policies
   useEffect(() => {
     if (remoteAudioRef.current && remoteStream) {
       remoteAudioRef.current.srcObject = remoteStream;
+      const playPromise = remoteAudioRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise.catch((err) => {
+          console.debug('Autoplay policy caught for audio:', err?.message);
+        });
+      }
+      applyAudioOutput(remoteAudioRef.current, isSpeakerOn);
     }
-  }, [remoteStream]);
+  }, [remoteStream, isSpeakerOn]);
+
+  // Handle speaker toggle
+  useEffect(() => {
+    if (remoteAudioRef.current) {
+      applyAudioOutput(remoteAudioRef.current, isSpeakerOn);
+    }
+  }, [isSpeakerOn]);
 
   const partnerName = call?.isCaller
     ? call?.receiverName || 'Partner'

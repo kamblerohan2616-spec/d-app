@@ -1,7 +1,9 @@
 package com.amoria.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public class IceServerConfigResponse {
 
     private List<IceServer> iceServers;
@@ -20,6 +22,7 @@ public class IceServerConfigResponse {
         this.iceServers = iceServers;
     }
 
+    @JsonInclude(JsonInclude.Include.NON_EMPTY)
     public static class IceServer {
         private List<String> urls;
         private String username;

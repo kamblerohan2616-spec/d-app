@@ -3,9 +3,21 @@ import wsService from '../api/websocket';
 import callApi from '../api/callApi';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import WebRTCService from './WebRTCService';
+import WebRTCService, { isWebRTCSupported } from './WebRTCService';
 
 const CallContext = createContext(null);
+
+const VALID_STATE_TRANSITIONS = {
+  IDLE: ['OUTGOING_RINGING', 'INCOMING_RINGING'],
+  OUTGOING_RINGING: ['CONNECTING', 'ENDED', 'IDLE'],
+  INCOMING_RINGING: ['CONNECTING', 'ENDED', 'IDLE'],
+  CONNECTING: ['CONNECTED', 'RECONNECTING', 'ENDED', 'IDLE'],
+  CONNECTED: ['RECONNECTING', 'ENDED', 'IDLE'],
+  RECONNECTING: ['CONNECTED', 'ENDED', 'IDLE'],
+  ENDED: ['IDLE'],
+};
+
+const MAX_RECONNECT_RETRIES = 2;
 
 export const CallProvider = ({ children }) => {
   const { user, token } = useAuth();
@@ -18,6 +30,7 @@ export const CallProvider = ({ children }) => {
 
   const [isMicMuted, setIsMicMuted] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
+  const [isVideoAvailable, setIsVideoAvailable] = useState(true);
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
   const [networkQuality, setNetworkQuality] = useState('good'); // 'excellent' | 'good' | 'poor'
   const [errorNotice, setErrorNotice] = useState(null);
@@ -27,17 +40,35 @@ export const CallProvider = ({ children }) => {
 
   const webrtcRef = useRef(null);
   const durationTimerRef = useRef(null);
+  const ringingSafetyTimerRef = useRef(null);
+  const disconnectGraceTimerRef = useRef(null);
+  const reconnectAttemptsRef = useRef(0);
   const iceServersRef = useRef(null);
-  const ringAudioRef = useRef(null);
+  const seenEventsRef = useRef(new Map());
 
-  // Initialize ring audio element
-  useEffect(() => {
-    // Generate gentle chime oscillator or silent placeholder
-    return () => {
-      if (ringAudioRef.current) {
-        try { ringAudioRef.current.pause(); } catch (_) {}
+  // Stable references to prevent stale closures and subscription flapping
+  const activeCallRef = useRef(activeCall);
+  activeCallRef.current = activeCall;
+
+  const callRoleRef = useRef(callRole);
+  callRoleRef.current = callRole;
+
+  const callUiStateRef = useRef(callUiState);
+  callUiStateRef.current = callUiState;
+
+  const handleSignalingEventRef = useRef(null);
+
+  // Validated State Transition Dispatcher
+  const transitionUiState = useCallback((nextState) => {
+    setCallUiState((current) => {
+      if (current === nextState) return current;
+      const allowed = VALID_STATE_TRANSITIONS[current] || [];
+      if (!allowed.includes(nextState)) {
+        console.warn(`Blocked invalid state transition from ${current} to ${nextState}`);
+        return current;
       }
-    };
+      return nextState;
+    });
   }, []);
 
   // Fetch ICE servers once when user is authenticated
@@ -55,7 +86,7 @@ export const CallProvider = ({ children }) => {
           }
         }
       } catch (err) {
-        console.debug('Using default public STUN configuration:', err.message);
+        console.debug('Public STUN configuration retained:', err?.message);
       }
     };
 
@@ -63,12 +94,24 @@ export const CallProvider = ({ children }) => {
     return () => { isMounted = false; };
   }, [user, token]);
 
-  // Clean up call helper
+  // Comprehensive Call Teardown and Cleanup
   const teardownCall = useCallback((reasonMessage = null) => {
     if (durationTimerRef.current) {
       clearInterval(durationTimerRef.current);
       durationTimerRef.current = null;
     }
+
+    if (ringingSafetyTimerRef.current) {
+      clearTimeout(ringingSafetyTimerRef.current);
+      ringingSafetyTimerRef.current = null;
+    }
+
+    if (disconnectGraceTimerRef.current) {
+      clearTimeout(disconnectGraceTimerRef.current);
+      disconnectGraceTimerRef.current = null;
+    }
+
+    reconnectAttemptsRef.current = 0;
 
     if (webrtcRef.current) {
       webrtcRef.current.cleanup();
@@ -79,10 +122,11 @@ export const CallProvider = ({ children }) => {
     setRemoteStream(null);
     setIsMicMuted(false);
     setIsVideoOff(false);
+    setIsVideoAvailable(true);
 
     if (reasonMessage) {
       setErrorNotice(reasonMessage);
-      setCallUiState('ENDED');
+      transitionUiState('ENDED');
       setTimeout(() => {
         setActiveCall(null);
         setCallRole(null);
@@ -97,17 +141,46 @@ export const CallProvider = ({ children }) => {
       setCallDuration(0);
       setErrorNotice(null);
     }
-  }, []);
+  }, [transitionUiState]);
+
+  // Bounded WebRTC Reconnection / Recovery
+  const attemptRecovery = useCallback(async () => {
+    if (reconnectAttemptsRef.current >= MAX_RECONNECT_RETRIES) {
+      console.warn('Max WebRTC reconnect attempts reached. Gracefully ending call.');
+      teardownCall('Call disconnected due to network instability.');
+      return;
+    }
+
+    reconnectAttemptsRef.current += 1;
+    console.info(`Attempting ICE restart recovery (attempt ${reconnectAttemptsRef.current}/${MAX_RECONNECT_RETRIES})...`);
+
+    const currentCall = activeCallRef.current;
+    const currentRole = callRoleRef.current;
+
+    if (currentRole === 'caller' && webrtcRef.current && currentCall) {
+      try {
+        const restartOffer = await webrtcRef.current.restartIce();
+        wsService.send('/app/call.offer', {
+          callUuid: currentCall.callUuid,
+          type: 'CALL_OFFER',
+          payload: restartOffer,
+        });
+      } catch (err) {
+        console.warn('ICE restart offer generation failed:', err?.message);
+      }
+    }
+  }, [teardownCall]);
 
   // Send ICE candidate to peer via STOMP
   const handleLocalIceCandidate = useCallback((candidate) => {
-    if (!activeCall) return;
+    const currentCall = activeCallRef.current;
+    if (!currentCall) return;
     wsService.send('/app/call.ice', {
-      callUuid: activeCall.callUuid,
+      callUuid: currentCall.callUuid,
       type: 'ICE_CANDIDATE',
       payload: candidate,
     });
-  }, [activeCall]);
+  }, []);
 
   // Handle remote track received
   const handleRemoteStream = useCallback((stream) => {
@@ -117,23 +190,36 @@ export const CallProvider = ({ children }) => {
   // Handle ICE connection state changes
   const handleConnectionStateChange = useCallback((state) => {
     console.info('WebRTC connection state changed:', state);
+    const currentCall = activeCallRef.current;
     if (state === 'connected' || state === 'completed') {
-      setCallUiState('CONNECTED');
+      reconnectAttemptsRef.current = 0;
+      if (disconnectGraceTimerRef.current) {
+        clearTimeout(disconnectGraceTimerRef.current);
+        disconnectGraceTimerRef.current = null;
+      }
+      transitionUiState('CONNECTED');
       setNetworkQuality('excellent');
-      if (activeCall) {
+      if (currentCall) {
         wsService.send('/app/call.connected', {
-          callUuid: activeCall.callUuid,
+          callUuid: currentCall.callUuid,
           type: 'CONNECTED',
         });
       }
     } else if (state === 'disconnected') {
-      setCallUiState('RECONNECTING');
+      transitionUiState('RECONNECTING');
       setNetworkQuality('poor');
+      if (!disconnectGraceTimerRef.current) {
+        disconnectGraceTimerRef.current = setTimeout(() => {
+          disconnectGraceTimerRef.current = null;
+          attemptRecovery();
+        }, 3500);
+      }
     } else if (state === 'failed') {
+      transitionUiState('RECONNECTING');
       setNetworkQuality('poor');
-      teardownCall('Network connection failed. Call ended.');
+      attemptRecovery();
     }
-  }, [activeCall, teardownCall]);
+  }, [attemptRecovery, transitionUiState]);
 
   // Duration timer
   useEffect(() => {
@@ -155,6 +241,29 @@ export const CallProvider = ({ children }) => {
     };
   }, [callUiState]);
 
+  // Safety Ringing Timeout (Cleans stuck ringing if WebSocket drops)
+  useEffect(() => {
+    if (callUiState === 'OUTGOING_RINGING' || callUiState === 'INCOMING_RINGING') {
+      if (ringingSafetyTimerRef.current) clearTimeout(ringingSafetyTimerRef.current);
+      ringingSafetyTimerRef.current = setTimeout(() => {
+        console.warn('Safety timeout reached for ringing call without backend response.');
+        teardownCall('No answer. Call timed out.');
+      }, 50000);
+    } else {
+      if (ringingSafetyTimerRef.current) {
+        clearTimeout(ringingSafetyTimerRef.current);
+        ringingSafetyTimerRef.current = null;
+      }
+    }
+
+    return () => {
+      if (ringingSafetyTimerRef.current) {
+        clearTimeout(ringingSafetyTimerRef.current);
+        ringingSafetyTimerRef.current = null;
+      }
+    };
+  }, [callUiState, teardownCall]);
+
   // Initialize or get WebRTC service instance
   const getOrCreateWebRTC = useCallback(() => {
     if (!webrtcRef.current) {
@@ -169,16 +278,43 @@ export const CallProvider = ({ children }) => {
     return webrtcRef.current;
   }, [handleLocalIceCandidate, handleRemoteStream, handleConnectionStateChange, toast]);
 
+  // Event Deduplication Helper for dual STOMP subscriptions
+  const isDuplicateSignalingEvent = useCallback((event) => {
+    if (!event) return true;
+    const key = event.eventId ||
+      `${event.callUuid}:${event.type}:${event.timestamp}:${typeof event.payload === 'object' ? JSON.stringify(event.payload).slice(0, 40) : event.payload}`;
+
+    const now = Date.now();
+    for (const [k, time] of seenEventsRef.current.entries()) {
+      if (now - time > 30000) {
+        seenEventsRef.current.delete(k);
+      }
+    }
+
+    if (seenEventsRef.current.has(key)) {
+      return true;
+    }
+
+    seenEventsRef.current.set(key, now);
+    return false;
+  }, []);
+
   // Handle Incoming STOMP Signaling Events
   const handleSignalingEvent = useCallback(async (event) => {
     if (!event || !event.type) return;
-    console.info('STOMP Call Event received:', event.type, event);
+
+    if (isDuplicateSignalingEvent(event)) {
+      return;
+    }
+
+    console.info('STOMP Call Event:', event.type);
+    const currentCall = activeCallRef.current;
+    const currentRole = callRoleRef.current;
+    const currentUiState = callUiStateRef.current;
 
     switch (event.type) {
       case 'CALL_INCOMING': {
-        // Only accept if currently IDLE
-        if (callUiState !== 'IDLE') {
-          // Send busy message back to caller
+        if (currentUiState !== 'IDLE') {
           callApi.rejectCall(event.callUuid, 'Busy on another call').catch(() => {});
           return;
         }
@@ -191,26 +327,26 @@ export const CallProvider = ({ children }) => {
           status: 'RINGING',
         });
         setCallRole('receiver');
-        setCallUiState('INCOMING_RINGING');
+        setIsVideoAvailable(event.callType === 'VIDEO');
+        transitionUiState('INCOMING_RINGING');
         break;
       }
 
       case 'CALL_RINGING': {
-        if (activeCall && activeCall.callUuid === event.callUuid) {
-          setCallUiState('OUTGOING_RINGING');
+        if (currentCall && currentCall.callUuid === event.callUuid) {
+          transitionUiState('OUTGOING_RINGING');
         }
         break;
       }
 
       case 'CALL_ACCEPTED': {
-        // Caller receives this -> generate offer and send to receiver
-        if (callRole === 'caller' && activeCall && activeCall.callUuid === event.callUuid) {
-          setCallUiState('CONNECTING');
+        if (currentRole === 'caller' && currentCall && currentCall.callUuid === event.callUuid) {
+          transitionUiState('CONNECTING');
           const rtc = getOrCreateWebRTC();
           try {
             const offer = await rtc.createOffer();
             wsService.send('/app/call.offer', {
-              callUuid: activeCall.callUuid,
+              callUuid: currentCall.callUuid,
               type: 'CALL_OFFER',
               payload: offer,
             });
@@ -223,14 +359,13 @@ export const CallProvider = ({ children }) => {
       }
 
       case 'CALL_OFFER': {
-        // Receiver receives offer -> set remote description and send answer
-        if (callRole === 'receiver' && activeCall && activeCall.callUuid === event.callUuid) {
-          setCallUiState('CONNECTING');
+        if (currentRole === 'receiver' && currentCall && currentCall.callUuid === event.callUuid) {
+          transitionUiState('CONNECTING');
           const rtc = getOrCreateWebRTC();
           try {
             const answer = await rtc.handleOffer(event.payload);
             wsService.send('/app/call.answer', {
-              callUuid: activeCall.callUuid,
+              callUuid: currentCall.callUuid,
               type: 'CALL_ANSWER',
               payload: answer,
             });
@@ -243,8 +378,7 @@ export const CallProvider = ({ children }) => {
       }
 
       case 'CALL_ANSWER': {
-        // Caller receives answer -> set remote description
-        if (callRole === 'caller' && activeCall && activeCall.callUuid === event.callUuid) {
+        if (currentRole === 'caller' && currentCall && currentCall.callUuid === event.callUuid) {
           const rtc = getOrCreateWebRTC();
           try {
             await rtc.handleAnswer(event.payload);
@@ -256,7 +390,7 @@ export const CallProvider = ({ children }) => {
       }
 
       case 'ICE_CANDIDATE': {
-        if (activeCall && activeCall.callUuid === event.callUuid) {
+        if (currentCall && currentCall.callUuid === event.callUuid) {
           const rtc = getOrCreateWebRTC();
           await rtc.addIceCandidate(event.payload);
         }
@@ -264,8 +398,8 @@ export const CallProvider = ({ children }) => {
       }
 
       case 'CALL_CONNECTED': {
-        if (activeCall && activeCall.callUuid === event.callUuid) {
-          setCallUiState('CONNECTED');
+        if (currentCall && currentCall.callUuid === event.callUuid) {
+          transitionUiState('CONNECTED');
         }
         break;
       }
@@ -291,28 +425,39 @@ export const CallProvider = ({ children }) => {
       }
 
       case 'CALL_ENDED': {
-        teardownCall('Call ended.');
+        teardownCall(event.payload || 'Call ended.');
         break;
       }
 
       default:
         console.debug('Unhandled call event type:', event.type);
     }
-  }, [callUiState, callRole, activeCall, getOrCreateWebRTC, teardownCall]);
+  }, [
+    getOrCreateWebRTC,
+    teardownCall,
+    transitionUiState,
+    isDuplicateSignalingEvent,
+  ]);
 
-  // Subscribe to user-specific call signaling queue
+  handleSignalingEventRef.current = handleSignalingEvent;
+
+  // Subscribe to user-specific call signaling queues with lifecycle deduplication
   useEffect(() => {
     if (!user || !user.id || !token) return;
 
     let sub1 = null;
     let sub2 = null;
 
+    const onEvent = (event) => {
+      handleSignalingEventRef.current?.(event);
+    };
+
     const setupSubscriptions = () => {
       // 1. Topic destination per user ID: /topic/user.{id}.call
-      sub1 = wsService.subscribe(`/topic/user.${user.id}.call`, handleSignalingEvent);
+      sub1 = wsService.subscribe(`/topic/user.${user.id}.call`, onEvent);
 
       // 2. Standard STOMP user queue: /user/queue/call
-      sub2 = wsService.subscribe('/user/queue/call', handleSignalingEvent);
+      sub2 = wsService.subscribe('/user/queue/call', onEvent);
     };
 
     if (wsService.connected) {
@@ -330,10 +475,34 @@ export const CallProvider = ({ children }) => {
       if (sub2) sub2.unsubscribe();
       unsubStatus();
     };
-  }, [user, token, handleSignalingEvent]);
+  }, [user?.id, token]);
+
+  // Browser Unload Safety Handler (Clean up media and notify peer on tab close)
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      const currentCall = activeCallRef.current;
+      const currentUiState = callUiStateRef.current;
+      if (currentCall && currentUiState !== 'IDLE' && currentUiState !== 'ENDED') {
+        if (webrtcRef.current) {
+          webrtcRef.current.cleanup();
+        }
+        callApi.endCall(currentCall.callUuid, 'Browser closed').catch(() => {});
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, []);
 
   // Actions for User interaction
   const startCall = async (matchId, callType = 'AUDIO') => {
+    if (!isWebRTCSupported()) {
+      toast.error('Your browser does not support audio/video calling.');
+      return false;
+    }
+
     if (callUiState !== 'IDLE') {
       toast.warning('You already have an active call in progress.');
       return false;
@@ -342,28 +511,31 @@ export const CallProvider = ({ children }) => {
     try {
       const rtc = getOrCreateWebRTC();
 
-      // Request media permissions early before signaling
+      let effectiveCallType = callType;
       let streamInfo;
       try {
         streamInfo = await rtc.acquireLocalStream(callType);
         setLocalStream(streamInfo.stream);
-        if (!streamInfo.videoAvailable && callType === 'VIDEO') {
+        if (callType === 'VIDEO' && !streamInfo.videoAvailable) {
+          effectiveCallType = 'AUDIO';
+          setIsVideoAvailable(false);
           toast.info('Camera unavailable. Continuing with audio call.');
+        } else {
+          setIsVideoAvailable(streamInfo.videoAvailable);
         }
       } catch (mediaErr) {
+        rtc.cleanup();
         toast.error('Microphone access is required to place a call.');
         return false;
       }
 
-      // Initialize peer connection
       rtc.initPeerConnection();
 
-      // Call backend initiate API
-      const res = await callApi.initiateCall(matchId, callType);
+      const res = await callApi.initiateCall(matchId, effectiveCallType);
       if (res.success && res.data) {
         setActiveCall(res.data);
         setCallRole('caller');
-        setCallUiState('OUTGOING_RINGING');
+        transitionUiState('OUTGOING_RINGING');
         return true;
       } else {
         teardownCall(res.message || 'Unable to start call.');
@@ -381,23 +553,36 @@ export const CallProvider = ({ children }) => {
   const acceptIncomingCall = async () => {
     if (!activeCall) return;
 
+    if (!isWebRTCSupported()) {
+      toast.error('Your browser does not support audio/video calling.');
+      await declineIncomingCall('Browser does not support calling');
+      return;
+    }
+
     try {
       const rtc = getOrCreateWebRTC();
 
-      // Acquire media tracks
       let streamInfo;
       try {
         streamInfo = await rtc.acquireLocalStream(activeCall.callType);
         setLocalStream(streamInfo.stream);
       } catch (mediaErr) {
         toast.error('Microphone access is required to accept this call.');
-        await callApi.rejectCall(activeCall.callUuid, 'Microphone permission denied');
+        await callApi.rejectCall(activeCall.callUuid, 'Microphone permission denied').catch(() => {});
         teardownCall('Microphone permission required.');
         return;
       }
 
+      if (activeCall.callType === 'VIDEO' && !streamInfo.videoAvailable) {
+        setIsVideoAvailable(false);
+        setActiveCall((prev) => ({ ...prev, callType: 'AUDIO' }));
+        toast.info('Camera unavailable. Joining with audio only.');
+      } else {
+        setIsVideoAvailable(streamInfo.videoAvailable);
+      }
+
       rtc.initPeerConnection();
-      setCallUiState('CONNECTING');
+      transitionUiState('CONNECTING');
 
       const res = await callApi.acceptCall(activeCall.callUuid);
       if (res.success) {
@@ -406,7 +591,7 @@ export const CallProvider = ({ children }) => {
         teardownCall(res.message || 'Call acceptance failed.');
       }
     } catch (err) {
-      toast.error(err.message || 'Failed to accept call.');
+      toast.error(err?.message || 'Failed to accept call.');
       teardownCall();
     }
   };
@@ -462,6 +647,7 @@ export const CallProvider = ({ children }) => {
     remoteStream,
     isMicMuted,
     isVideoOff,
+    isVideoAvailable,
     isSpeakerOn,
     networkQuality,
     errorNotice,

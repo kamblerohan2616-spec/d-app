@@ -11,6 +11,7 @@ import {
 
 export const CallControls = ({
   callType = 'AUDIO',
+  isVideoAvailable = true,
   isMicMuted = false,
   isVideoOff = false,
   isSpeakerOn = true,
@@ -19,7 +20,7 @@ export const CallControls = ({
   onToggleSpeaker,
   onEndCall,
 }) => {
-  const isVideo = callType === 'VIDEO';
+  const isVideo = callType === 'VIDEO' && isVideoAvailable;
 
   return (
     <div

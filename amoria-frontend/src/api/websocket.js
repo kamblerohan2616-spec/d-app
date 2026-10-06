@@ -69,6 +69,7 @@ class WebSocketService {
 
     this.client.onWebSocketClose = () => {
       this.connected = false;
+      this.subscriptions.clear();
       this.notifyStatus('disconnected');
     };
 
@@ -94,30 +95,49 @@ class WebSocketService {
     // Prevent duplicate subscriptions to the same destination
     if (this.subscriptions.has(destination)) {
       try {
-        this.subscriptions.get(destination).unsubscribe();
+        const existing = this.subscriptions.get(destination);
+        if (existing?.unsubscribe) existing.unsubscribe();
       } catch (e) {
         console.debug('Subscription teardown:', e);
       }
       this.subscriptions.delete(destination);
     }
 
-    const sub = this.client.subscribe(destination, (message) => {
-      try {
-        const payload = JSON.parse(message.body);
-        callback(payload);
-      } catch (err) {
-        console.error('Error parsing WebSocket message from', destination, err);
-      }
-    });
+    try {
+      const stompSub = this.client.subscribe(destination, (message) => {
+        try {
+          const payload = JSON.parse(message.body);
+          callback(payload);
+        } catch (err) {
+          console.error('Error parsing WebSocket message from', destination, err);
+        }
+      });
 
-    this.subscriptions.set(destination, sub);
-    return sub;
+      const managedSub = {
+        id: stompSub.id,
+        unsubscribe: () => {
+          try {
+            stompSub.unsubscribe();
+          } catch (_) {}
+          if (this.subscriptions.get(destination) === managedSub) {
+            this.subscriptions.delete(destination);
+          }
+        },
+      };
+
+      this.subscriptions.set(destination, managedSub);
+      return managedSub;
+    } catch (err) {
+      console.error('Failed to subscribe to', destination, err);
+      return null;
+    }
   }
 
   unsubscribe(destination) {
     if (this.subscriptions.has(destination)) {
       try {
-        this.subscriptions.get(destination).unsubscribe();
+        const sub = this.subscriptions.get(destination);
+        if (sub?.unsubscribe) sub.unsubscribe();
       } catch (e) {
         console.debug('Error unsubscribing:', e);
       }

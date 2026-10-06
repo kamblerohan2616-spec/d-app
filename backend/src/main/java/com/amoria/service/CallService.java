@@ -175,9 +175,15 @@ public class CallService {
             busySession.setStatus(CallStatus.BUSY);
             busySession.setFailureReason("Recipient is currently on another call");
             busySession.setEndedAt(LocalDateTime.now());
-            callSessionRepository.save(busySession);
+            busySession.setDurationSeconds(0);
+            CallSession savedBusy = callSessionRepository.save(busySession);
+            if (savedBusy == null) {
+                savedBusy = busySession;
+            }
 
-            CallSessionResponse busyResponse = mapToResponse(busySession, callerId);
+            recordCallMessage(savedBusy);
+
+            CallSessionResponse busyResponse = mapToResponse(savedBusy, callerId);
             notifyUser(callerId, caller.getEmail(), new CallSignalingEvent(
                     busySession.getCallUuid(),
                     match.getId(),
@@ -621,9 +627,9 @@ public class CallService {
     public IceServerConfigResponse getIceServersConfig() {
         List<IceServerConfigResponse.IceServer> servers = new ArrayList<>();
 
-        // STUN servers
+        // STUN servers (Supports multiple comma/semicolon-separated entries)
         if (stunUrls != null && !stunUrls.isBlank()) {
-            String[] splitStun = stunUrls.split(",");
+            String[] splitStun = stunUrls.split("[,;]");
             List<String> stunList = Arrays.stream(splitStun)
                     .map(String::trim)
                     .filter(s -> !s.isEmpty())
@@ -633,23 +639,93 @@ public class CallService {
             }
         }
 
-        // TURN server (Production)
+        // TURN server (Production: supports UDP/TCP/TLS transports, multiple entries, and safe credentials)
         if (turnUrl != null && !turnUrl.isBlank()) {
-            String[] splitTurn = turnUrl.split(",");
+            String[] splitTurn = turnUrl.split("[,;]");
             List<String> turnList = Arrays.stream(splitTurn)
                     .map(String::trim)
                     .filter(s -> !s.isEmpty())
                     .collect(Collectors.toList());
             if (!turnList.isEmpty()) {
-                servers.add(new IceServerConfigResponse.IceServer(
-                        turnList,
-                        turnUsername != null ? turnUsername : "",
-                        turnCredential != null ? turnCredential : ""
-                ));
+                String u = (turnUsername != null && !turnUsername.isBlank()) ? turnUsername.trim() : null;
+                String c = (turnCredential != null && !turnCredential.isBlank()) ? turnCredential.trim() : null;
+                if (u != null && c != null) {
+                    servers.add(new IceServerConfigResponse.IceServer(turnList, u, c));
+                } else {
+                    // Fallback to STUN-style config without credentials if TURN credentials are not provided
+                    servers.add(new IceServerConfigResponse.IceServer(turnList));
+                }
             }
         }
 
+        // Safe fallback to public STUN if configuration is entirely empty
+        if (servers.isEmpty()) {
+            servers.add(new IceServerConfigResponse.IceServer(
+                    List.of("stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302")
+            ));
+        }
+
         return new IceServerConfigResponse(servers);
+    }
+
+    @Scheduled(fixedDelay = 60000)
+    @Transactional
+    public void processCallsExceedingMaxDuration() {
+        LocalDateTime cutoff = LocalDateTime.now().minusSeconds(maxDurationSeconds);
+        List<CallSession> overtimeCalls = callSessionRepository.findCallsExceedingDuration(cutoff);
+
+        for (CallSession call : overtimeCalls) {
+            try {
+                LocalDateTime now = LocalDateTime.now();
+                int duration = 0;
+                if (call.getConnectedAt() != null) {
+                    duration = (int) Math.max(0, Duration.between(call.getConnectedAt(), now).getSeconds());
+                }
+
+                call.setStatus(CallStatus.ENDED);
+                call.setEndedAt(now);
+                call.setDurationSeconds(duration);
+                call.setFailureReason("Call exceeded maximum permitted duration (" + (maxDurationSeconds / 60) + " minutes)");
+                CallSession saved = callSessionRepository.save(call);
+
+                log.info("Call {} automatically terminated after reaching maximum duration ({}s)", call.getCallUuid(), duration);
+
+                recordCallMessage(saved);
+
+                CallSessionResponse callerRes = mapToResponse(saved, saved.getCaller().getId());
+                CallSessionResponse receiverRes = mapToResponse(saved, saved.getReceiver().getId());
+
+                String maxDurationMsg = "Maximum call duration reached (" + (maxDurationSeconds / 60) + " minutes). Call ended.";
+
+                CallSignalingEvent endEventCaller = new CallSignalingEvent(
+                        saved.getCallUuid(),
+                        saved.getMatch().getId(),
+                        null,
+                        saved.getCaller().getId(),
+                        "CALL_ENDED",
+                        saved.getCallType(),
+                        CallStatus.ENDED,
+                        maxDurationMsg,
+                        callerRes
+                );
+                notifyUser(saved.getCaller().getId(), saved.getCaller().getEmail(), endEventCaller);
+
+                CallSignalingEvent endEventReceiver = new CallSignalingEvent(
+                        saved.getCallUuid(),
+                        saved.getMatch().getId(),
+                        null,
+                        saved.getReceiver().getId(),
+                        "CALL_ENDED",
+                        saved.getCallType(),
+                        CallStatus.ENDED,
+                        maxDurationMsg,
+                        receiverRes
+                );
+                notifyUser(saved.getReceiver().getId(), saved.getReceiver().getEmail(), endEventReceiver);
+            } catch (Exception ex) {
+                log.error("Error processing overtime call {}: {}", call.getCallUuid(), ex.getMessage());
+            }
+        }
     }
 
     @Scheduled(fixedDelay = 5000)
@@ -703,6 +779,7 @@ public class CallService {
     }
 
     private void recordCallMessage(CallSession call) {
+        if (call == null) return;
         try {
             String text;
             int dur = call.getDurationSeconds();
@@ -761,6 +838,9 @@ public class CallService {
     }
 
     private CallSessionResponse mapToResponse(CallSession session, Long currentUserId) {
+        if (session == null) {
+            return null;
+        }
         CallSessionResponse res = new CallSessionResponse();
         res.setCallUuid(session.getCallUuid());
         res.setMatchId(session.getMatch().getId());

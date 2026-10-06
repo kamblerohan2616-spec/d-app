@@ -9,6 +9,60 @@ const DEFAULT_ICE_SERVERS = [
   { urls: 'stun:stun1.l.google.com:19302' },
 ];
 
+export const isSetSinkIdSupported = () => {
+  return typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
+};
+
+export const isWebRTCSupported = () => {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.RTCPeerConnection !== 'undefined' &&
+    !!navigator.mediaDevices &&
+    !!navigator.mediaDevices.getUserMedia
+  );
+};
+
+export const applyAudioOutput = async (mediaElement, isSpeakerOn) => {
+  if (!mediaElement) return { success: false, supported: false };
+
+  if (isSetSinkIdSupported()) {
+    try {
+      if (navigator.mediaDevices?.enumerateDevices) {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const audioOutputs = devices.filter((d) => d.kind === 'audiooutput');
+
+        if (audioOutputs.length > 1) {
+          const speaker = audioOutputs.find((d) =>
+            d.label.toLowerCase().includes('speaker') || d.label.toLowerCase().includes('lautsprecher')
+          ) || audioOutputs[0];
+
+          const alternate = audioOutputs.find((d) =>
+            d.deviceId !== speaker.deviceId
+          ) || audioOutputs[audioOutputs.length - 1];
+
+          const chosenDeviceId = isSpeakerOn ? speaker.deviceId : alternate.deviceId;
+          await mediaElement.setSinkId(chosenDeviceId);
+          return { success: true, supported: true, deviceId: chosenDeviceId };
+        } else if (audioOutputs.length === 1) {
+          await mediaElement.setSinkId(audioOutputs[0].deviceId || '');
+        }
+      }
+    } catch (err) {
+      console.debug('Audio sink selection fallback:', err?.message);
+    }
+  }
+
+  // Graceful fallback: adjust element volume & muted status
+  try {
+    mediaElement.muted = !isSpeakerOn;
+    mediaElement.volume = isSpeakerOn ? 1.0 : 0.0;
+    return { success: true, supported: isSetSinkIdSupported() };
+  } catch (err) {
+    console.debug('Fallback volume control encountered:', err?.message);
+    return { success: false, supported: false };
+  }
+};
+
 export class WebRTCService {
   constructor({
     iceServers = DEFAULT_ICE_SERVERS,
@@ -17,7 +71,7 @@ export class WebRTCService {
     onConnectionStateChange,
     onError,
   } = {}) {
-    this.iceServers = iceServers && iceServers.length > 0 ? iceServers : DEFAULT_ICE_SERVERS;
+    this.iceServers = this.cleanIceServers(iceServers);
     this.onIceCandidate = onIceCandidate;
     this.onRemoteStream = onRemoteStream;
     this.onConnectionStateChange = onConnectionStateChange;
@@ -27,15 +81,33 @@ export class WebRTCService {
     this.localStream = null;
     this.remoteStream = new MediaStream();
     this.iceCandidateQueue = [];
+    this.addedCandidateSignatures = new Set();
+    this.isFlushingCandidates = false;
     this.isRemoteDescriptionSet = false;
 
     this.isAudioMuted = false;
     this.isVideoMuted = false;
   }
 
+  cleanIceServers(servers) {
+    if (!Array.isArray(servers) || servers.length === 0) return DEFAULT_ICE_SERVERS;
+    return servers.map((srv) => {
+      const clean = {
+        urls: Array.isArray(srv.urls) ? srv.urls : [srv.urls],
+      };
+      if (srv.username && String(srv.username).trim()) {
+        clean.username = String(srv.username).trim();
+      }
+      if (srv.credential && String(srv.credential).trim()) {
+        clean.credential = String(srv.credential).trim();
+      }
+      return clean;
+    });
+  }
+
   setIceServers(servers) {
     if (servers && servers.length > 0) {
-      this.iceServers = servers;
+      this.iceServers = this.cleanIceServers(servers);
     }
   }
 
@@ -43,6 +115,12 @@ export class WebRTCService {
    * Acquire local media stream with graceful degradation
    */
   async acquireLocalStream(callType = 'AUDIO') {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      const err = new Error('Your browser does not support audio/video calling.');
+      if (this.onError) this.onError(err.message);
+      throw err;
+    }
+
     const isVideo = callType === 'VIDEO';
 
     let constraints = {
@@ -71,7 +149,11 @@ export class WebRTCService {
         try {
           console.info('Attempting audio-only fallback after video acquisition failure');
           this.localStream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true },
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true,
+            },
             video: false,
           });
           return { stream: this.localStream, videoAvailable: false, permissionState: 'video_denied_audio_granted' };
@@ -83,7 +165,7 @@ export class WebRTCService {
       }
 
       if (this.onError) {
-        this.onError('Microphone permission denied: ' + (err.message || 'Access blocked'));
+        this.onError('Microphone access is required to place or receive calls.');
       }
       throw err;
     }
@@ -106,6 +188,8 @@ export class WebRTCService {
     this.remoteStream = new MediaStream();
     this.isRemoteDescriptionSet = false;
     this.iceCandidateQueue = [];
+    this.addedCandidateSignatures.clear();
+    this.isFlushingCandidates = false;
 
     // Track handler
     this.peerConnection.ontrack = (event) => {
@@ -173,6 +257,21 @@ export class WebRTCService {
   }
 
   /**
+   * Controlled ICE restart
+   */
+  async restartIce() {
+    if (!this.peerConnection) return null;
+    try {
+      const offer = await this.peerConnection.createOffer({ iceRestart: true });
+      await this.peerConnection.setLocalDescription(offer);
+      return this.peerConnection.localDescription;
+    } catch (err) {
+      console.warn('ICE restart error:', err?.message);
+      throw err;
+    }
+  }
+
+  /**
    * Process incoming SDP Offer and generate SDP Answer
    */
   async handleOffer(offer) {
@@ -203,35 +302,50 @@ export class WebRTCService {
   }
 
   /**
-   * Add ICE candidate with queuing to prevent premature add before remote description
+   * Add ICE candidate with validation, deduplication, and queue buffering
    */
   async addIceCandidate(candidateData) {
-    if (!candidateData) return;
+    if (!candidateData || typeof candidateData !== 'object') return;
+    if (typeof candidateData.candidate !== 'string') return;
 
-    const candidate = new RTCIceCandidate(candidateData);
+    // Deduplication check
+    const sig = `${candidateData.candidate}|${candidateData.sdpMid || ''}|${candidateData.sdpMLineIndex ?? ''}`;
+    if (this.addedCandidateSignatures.has(sig)) return;
+    this.addedCandidateSignatures.add(sig);
 
-    if (this.peerConnection && this.isRemoteDescriptionSet) {
+    // If connection is closed or not initialized, safely drop candidate
+    if (!this.peerConnection || this.peerConnection.signalingState === 'closed') {
+      return;
+    }
+
+    if (this.isRemoteDescriptionSet && this.peerConnection.remoteDescription) {
       try {
-        await this.peerConnection.addIceCandidate(candidate);
+        await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidateData));
       } catch (err) {
-        console.warn('Error adding ICE candidate:', err);
+        console.debug('Handled error adding ICE candidate:', err?.message);
       }
     } else {
-      // Buffer until remote description is set
-      this.iceCandidateQueue.push(candidate);
+      // Buffer until remote description is applied
+      this.iceCandidateQueue.push(candidateData);
     }
   }
 
   async flushBufferedIceCandidates() {
-    if (!this.peerConnection || !this.isRemoteDescriptionSet) return;
+    if (!this.peerConnection || !this.isRemoteDescriptionSet || !this.peerConnection.remoteDescription) return;
+    if (this.isFlushingCandidates) return;
+    this.isFlushingCandidates = true;
 
-    while (this.iceCandidateQueue.length > 0) {
-      const candidate = this.iceCandidateQueue.shift();
-      try {
-        await this.peerConnection.addIceCandidate(candidate);
-      } catch (err) {
-        console.warn('Error processing buffered ICE candidate:', err);
+    try {
+      while (this.iceCandidateQueue.length > 0) {
+        const candidateData = this.iceCandidateQueue.shift();
+        try {
+          await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidateData));
+        } catch (err) {
+          console.debug('Handled error flushing ICE candidate:', err?.message);
+        }
       }
+    } finally {
+      this.isFlushingCandidates = false;
     }
   }
 
@@ -272,6 +386,13 @@ export class WebRTCService {
       this.localStream = null;
     }
 
+    if (this.remoteStream) {
+      this.remoteStream.getTracks().forEach((track) => {
+        try { track.stop(); } catch (_) {}
+      });
+      this.remoteStream = new MediaStream();
+    }
+
     if (this.peerConnection) {
       try {
         this.peerConnection.ontrack = null;
@@ -283,8 +404,9 @@ export class WebRTCService {
       this.peerConnection = null;
     }
 
-    this.remoteStream = new MediaStream();
     this.iceCandidateQueue = [];
+    this.addedCandidateSignatures.clear();
+    this.isFlushingCandidates = false;
     this.isRemoteDescriptionSet = false;
     this.isAudioMuted = false;
     this.isVideoMuted = false;
