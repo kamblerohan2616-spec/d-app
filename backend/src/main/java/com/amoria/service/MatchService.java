@@ -77,11 +77,13 @@ public class MatchService {
                 .orElse(candPhotos.isEmpty() ? (otherProfile != null ? otherProfile.getPrimaryPhotoUrl() : null) : candPhotos.get(0).getPhotoUrl());
         res.setPhotoUrl(photoUrl);
         res.setProfession(otherProfile != null ? otherProfile.getOccupation() : null);
-        res.setAge(otherProfile != null && otherProfile.getAge() > 0 ? otherProfile.getAge() : 28);
+        res.setAge(otherProfile != null && otherProfile.getAge() > 0 ? otherProfile.getAge() : 0);
         res.setVerified(otherUser.isVerified());
         res.setCompatibilityScore(match.getCompatibilityScore());
-        res.setCompatibilityTier(match.getCompatibilityScore() >= 90 ? "Exceptional Alignment" :
-                                match.getCompatibilityScore() >= 80 ? "Strong Affinity" : "Compatible Foundation");
+        Integer matchScore = match.getCompatibilityScore();
+        res.setCompatibilityTier(matchScore == null ? "Compatibility Unavailable" :
+                                matchScore >= 90 ? "Exceptional Alignment" :
+                                matchScore >= 80 ? "Strong Affinity" : "Compatible Foundation");
         res.setMatchedAt(match.getCreatedAt() != null ? match.getCreatedAt().toString() : null);
 
         // Fetch last message
