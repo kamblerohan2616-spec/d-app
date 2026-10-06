@@ -26,6 +26,7 @@ public class DailyIntroductionService {
     private final BlockRepository blockRepository;
     private final CompatibilityService compatibilityService;
     private final UserProfileService userProfileService;
+    private final MatchRepository matchRepository;
 
     public DailyIntroductionService(DailyIntroductionRepository dailyIntroductionRepository,
                                   UserRepository userRepository,
@@ -34,7 +35,8 @@ public class DailyIntroductionService {
                                   LikeRepository likeRepository,
                                   BlockRepository blockRepository,
                                   CompatibilityService compatibilityService,
-                                  UserProfileService userProfileService) {
+                                  UserProfileService userProfileService,
+                                  MatchRepository matchRepository) {
         this.dailyIntroductionRepository = dailyIntroductionRepository;
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
@@ -43,6 +45,7 @@ public class DailyIntroductionService {
         this.blockRepository = blockRepository;
         this.compatibilityService = compatibilityService;
         this.userProfileService = userProfileService;
+        this.matchRepository = matchRepository;
     }
 
     public static String scoreLabel(Integer score) {
@@ -82,8 +85,14 @@ public class DailyIntroductionService {
                     candidate.getStatus() == UserStatus.BANNED || candidate.getStatus() == UserStatus.SUSPENDED || Boolean.TRUE.equals(candidate.getIsIncognito())) {
                 continue;
             }
-            if (candidate.getPreference() != null && candidate.getPreference().getProfileVisibility() == ProfileVisibility.HIDDEN) {
-                continue;
+            if (candidate.getPreference() != null) {
+                if (candidate.getPreference().getProfileVisibility() == ProfileVisibility.HIDDEN) {
+                    continue;
+                }
+                if (candidate.getPreference().getProfileVisibility() == ProfileVisibility.MATCHES_ONLY
+                        && !isMutualMatch(userId, candidateId)) {
+                    continue;
+                }
             }
             if (blockRepository.isBlocked(userId, candidateId) || blockRepository.isBlocked(candidateId, userId)) {
                 continue;
@@ -147,7 +156,8 @@ public class DailyIntroductionService {
                 continue;
             }
 
-            if (candidateUser.getStatus() != UserStatus.ACTIVE || Boolean.TRUE.equals(candidateUser.isDeleted())) {
+            if (candidateUser.getStatus() != UserStatus.ACTIVE || Boolean.TRUE.equals(candidateUser.isDeleted())
+                    || !candidateUser.isVerified()) {
                 continue;
             }
 
@@ -156,8 +166,14 @@ public class DailyIntroductionService {
             }
 
             UserPreference candPref = candidateUser.getPreference();
-            if (candPref != null && candPref.getProfileVisibility() == ProfileVisibility.HIDDEN) {
-                continue;
+            if (candPref != null) {
+                if (candPref.getProfileVisibility() == ProfileVisibility.HIDDEN) {
+                    continue;
+                }
+                if (candPref.getProfileVisibility() == ProfileVisibility.MATCHES_ONLY
+                        && !isMutualMatch(userId, candidateUser.getId())) {
+                    continue;
+                }
             }
 
             if (targetGender != null && targetGender != Gender.OTHER && candidateProfile.getGender() != targetGender) {
@@ -215,6 +231,9 @@ public class DailyIntroductionService {
         return responseList;
     }
 
+    private boolean isMutualMatch(Long viewerId, Long candidateId) {
+        return matchRepository.findActiveMatchBetweenUsers(viewerId, candidateId).isPresent();
+    }
 
     private DailyIntroductionResponse initDailyResponse(Long candidateId, UserProfileResponse profileDto, CompatibilityService.CompatibilityResult result, String label, LocalDate date) {
         DailyIntroductionResponse r = new DailyIntroductionResponse(candidateId, profileDto, result.getScore(), label, result.getWhyConnect(), result.getDistanceKm(), date);
