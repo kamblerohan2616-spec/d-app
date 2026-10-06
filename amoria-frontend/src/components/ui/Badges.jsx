@@ -184,6 +184,7 @@ export const CompatibilityBadge = ({
 
   const getTier = (s) => {
     if (tier) return tier;
+    if (s === null || s === undefined) return null;
     if (s >= 85) return 'Exceptional Resonance';
     if (s >= 70) return 'Strong Alignment';
     if (s >= 55) return 'Harmonious Potential';
@@ -228,7 +229,7 @@ export const CompatibilityBadge = ({
         }}
       >
         <Sparkles size={size === 'sm' ? 13 : 15} color="var(--color-success)" />
-        <span>{score !== null && score !== undefined ? `${score}% Match` : 'Comprehensive Match'}</span>
+        <span>{score !== null && score !== undefined ? `${score}% Match` : 'Compatibility pending'}</span>
         {currentTier && (
           <span style={{ opacity: 0.85, fontWeight: '500', marginLeft: '2px' }}>
             • {currentTier}
@@ -261,7 +262,7 @@ export const CompatibilityBadge = ({
               5-Pillar Compatibility Breakdown
             </span>
             <span style={{ fontSize: '14px', fontWeight: '800', color: 'var(--color-primary)' }}>
-              {score}%
+              {score !== null && score !== undefined ? `${score}%` : 'Pending'}
             </span>
           </div>
 
@@ -293,7 +294,7 @@ export const CompatibilityBadge = ({
             </div>
           ) : (
             <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: 1.5, margin: 0 }}>
-              Calculated across mutual relationship intentions, core values, lifestyle habits, passions, and geographical proximity.
+              Breakdown unavailable for this introduction
             </p>
           )}
 

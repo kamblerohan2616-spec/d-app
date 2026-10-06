@@ -16,6 +16,9 @@ import com.amoria.entity.enums.UserStatus;
 import com.amoria.entity.enums.VerificationStatus;
 import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.repository.AuditLogRepository;
+import com.amoria.entity.Notification;
+import com.amoria.repository.NotificationRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.amoria.repository.MatchRepository;
 import com.amoria.repository.MessageRepository;
 import com.amoria.repository.PaymentRepository;
@@ -57,6 +60,8 @@ public class AdminService {
     private final AuditLogRepository auditLogRepository;
     private final AuthService authService;
     private PlatformSettingRepository platformSettingRepository;
+    @Autowired(required = false)
+    private NotificationRepository notificationRepository;
 
     
     @org.springframework.beans.factory.annotation.Autowired(required = false)

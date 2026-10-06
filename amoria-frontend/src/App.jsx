@@ -42,6 +42,7 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminVerificationsPage from './pages/admin/AdminVerificationsPage';
 import AdminReportsPage from './pages/admin/AdminReportsPage';
+import AdminMatchmakerPage from './pages/admin/AdminMatchmakerPage';
 import AdminPaymentsPage from './pages/admin/AdminPaymentsPage';
 import AdminAuditLogsPage from './pages/admin/AdminAuditLogsPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
@@ -140,6 +141,7 @@ function App() {
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="verifications" element={<AdminVerificationsPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
+              <Route path="matchmaker" element={<AdminMatchmakerPage />} />
               <Route
                 path="payments"
                 element={

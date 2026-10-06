@@ -261,7 +261,7 @@ export const ProfilePage = () => {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-        {/* AI Profile Coach Card */}
+        {/* Profile Coach Card */}
         {coachData && (
           <div
             style={{
@@ -306,10 +306,10 @@ export const ProfilePage = () => {
                     fontSize: "14px",
                     fontWeight: "800",
                     fontFamily: "var(--font-family-brand)",
-                    color: coachData.completenessScore >= 80 ? "var(--color-success)" : "var(--color-accent-gold-text)",
+                    color: (coachData.completenessScore ?? coachData.overallCompleteness ?? 0) >= 80 ? "var(--color-success)" : "var(--color-accent-gold-text)",
                   }}
                 >
-                  {coachData.completenessScore}% Complete
+                  {coachData.completenessScore ?? coachData.overallCompleteness ?? 0}% Complete
                 </span>
                 <SecondaryButton size="sm" onClick={loadCoach} disabled={loadingCoach}>
                   <span>{loadingCoach ? "Analyzing..." : "Improve My Profile"}</span>
@@ -320,9 +320,9 @@ export const ProfilePage = () => {
             <div style={{ width: "100%", height: "6px", backgroundColor: "var(--color-surface-subtle)", borderRadius: "var(--radius-full)", overflow: "hidden", marginBottom: "16px" }}>
               <div
                 style={{
-                  width: (coachData.completenessScore || 0) + "%",
+                  width: (coachData.completenessScore ?? coachData.overallCompleteness ?? 0) + "%",
                   height: "100%",
-                  backgroundColor: coachData.completenessScore >= 80 ? "var(--color-success)" : "var(--color-primary)",
+                  backgroundColor: (coachData.completenessScore ?? coachData.overallCompleteness ?? 0) >= 80 ? "var(--color-success)" : "var(--color-primary)",
                   borderRadius: "var(--radius-full)",
                   transition: "width 0.6s ease",
                 }}

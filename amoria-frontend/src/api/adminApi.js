@@ -56,6 +56,19 @@ export const adminApi = {
     return api.get(`/admin/audit-logs?page=${page}&size=${size}`);
   },
 
+  // Matchmaker queue administration
+  getMatchmakerRequests: async (page = 0, size = 20) => {
+    return api.get(`/admin/matchmaker/requests?page=${page}&size=${size}`);
+  },
+
+  assignMatchmaker: async (requestId, matchmakerId) => {
+    return api.put(`/admin/matchmaker/requests/${requestId}/assign?matchmakerId=${matchmakerId}`);
+  },
+
+  recommendCandidate: async (data) => {
+    return api.post('/admin/matchmaker/recommend', data);
+  },
+
   getSettings: async () => {
     return api.get('/admin/settings');
   },

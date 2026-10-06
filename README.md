@@ -21,7 +21,7 @@
   3. *Lifestyle & Habits (20%)*
   4. *Shared Passions (15%)*
   5. *Proximity & Roots (10%)*
-* **100% Identity Verification:** Multi-tier verification leveraging government ID and 3D biometric liveness matching.
+* **Manual Identity Verification:** Identity details are reviewed manually by Amoria's Trust & Safety team to protect member authenticity.
 * **Photo Shield Privacy:** Members control high-resolution photo visibility; photos remain discreetly blurred until a mutual connection is established.
 * **Conversational Messaging:** High-signal chat enriched with curated icebreaker prompts, architectural/lifestyle photo sharing, read receipts, and safety action triggers.
 
@@ -151,7 +151,7 @@ Dating-app/
 
 ## 🛡️ Trust, Safety & Security
 
-* **Mandatory Liveness Verification:** 3D facial geometry matching against government credentials.
+* **Manual Identity Verification:** Verification is currently reviewed manually by our Trust & Safety team.
 * **Photo Shield Policy:** Granular photo privacy to protect against workplace or public exposure.
 * **IDOR Prevention:** Backend authorization enforces ownership validation on every dossier, message, and media endpoint.
 * **Audit Logging:** Administrative actions, suspensions, and manual reviews are tracked in an immutable audit ledger.

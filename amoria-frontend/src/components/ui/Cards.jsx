@@ -243,7 +243,7 @@ export const ProfileCard = ({
           }}
         >
           <CompatibilityBadge
-            score={profile.compatibilityScore || 92}
+            score={profile.compatibilityScore}
             tier={profile.compatibilityLabel}
             size="md"
           />
@@ -492,7 +492,7 @@ export const MatchCard = ({
           {partner.profession || partner.occupation || 'Intentional Member'}
         </p>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-          <CompatibilityBadge score={match.compatibilityScore || 90} size="sm" />
+          <CompatibilityBadge score={match.compatibilityScore} size="sm" />
         </div>
       </div>
 

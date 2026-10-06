@@ -20,6 +20,7 @@ public class ProfileCoachResponse {
         this.methodology = "RULE_BASED_DETERMINISTIC";
     }
     public int getOverallCompleteness() { return overallCompleteness; }
+    public int getCompletenessScore() { return overallCompleteness; }
     public void setOverallCompleteness(int overallCompleteness) { this.overallCompleteness = overallCompleteness; }
     public Map<String, Integer> getSectionScores() { return sectionScores; }
     public void setSectionScores(Map<String, Integer> sectionScores) { this.sectionScores = sectionScores; }

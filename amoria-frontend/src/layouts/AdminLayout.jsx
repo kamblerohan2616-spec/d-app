@@ -12,6 +12,7 @@ import {
   Menu,
   X,
   Shield,
+  HeartHandshake,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -34,6 +35,7 @@ export const AdminLayout = () => {
     { to: '/admin/users', label: 'User Directory', icon: Users },
     { to: '/admin/verifications', label: 'Verification Queue', icon: ShieldCheck },
     { to: '/admin/reports', label: 'Safety Reports', icon: AlertTriangle },
+    { to: '/admin/matchmaker', label: 'Matchmaker Queue', icon: HeartHandshake },
   ];
 
   // Super Admin restricted tabs

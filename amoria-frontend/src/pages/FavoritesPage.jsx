@@ -155,7 +155,7 @@ export const FavoritesPage = () => {
                       {profile.profession || profile.occupation || 'Intentional Member'}
                     </p>
                     <div style={{ marginTop: '4px' }}>
-                      <CompatibilityBadge score={profile.compatibilityScore || 92} size="sm" />
+                      <CompatibilityBadge score={profile.compatibilityScore} size="sm" />
                     </div>
                   </div>
                 </div>

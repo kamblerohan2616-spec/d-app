@@ -18,7 +18,7 @@ export const matchmakerApi = {
   },
 
   getProfileCoachEvaluation: async () => {
-    return api.get('/profile-coach/evaluate');
+    return api.get('/profile/coach');
   },
 };
 

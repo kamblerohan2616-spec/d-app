@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/profile/coach")
+@RequestMapping({"/api/profile/coach", "/api/profile-coach/evaluate"})
 @Tag(name = "Profile Coach", description = "Deterministic profile completeness and coaching engine")
 public class ProfileCoachController {
 
@@ -23,7 +23,7 @@ public class ProfileCoachController {
         this.profileCoachService = profileCoachService;
     }
 
-    @GetMapping
+    @GetMapping({"", "/evaluate"})
     @Operation(summary = "Get profile evaluation, completeness breakdown, and coaching recommendations")
     public ResponseEntity<ApiResponse<ProfileCoachResponse>> getProfileCoaching(
             @AuthenticationPrincipal CustomUserDetails userDetails

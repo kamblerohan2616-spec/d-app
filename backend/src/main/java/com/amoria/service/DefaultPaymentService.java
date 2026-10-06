@@ -10,6 +10,9 @@ import com.amoria.entity.enums.Severity;
 import com.amoria.exception.BadRequestException;
 import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.repository.AuditLogRepository;
+import com.amoria.entity.Notification;
+import com.amoria.repository.NotificationRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.amoria.repository.PaymentRepository;
 import com.amoria.repository.SubscriptionRepository;
 import com.amoria.repository.UserRepository;
@@ -31,6 +34,8 @@ public class DefaultPaymentService implements PaymentService {
     private final SubscriptionRepository subscriptionRepository;
     private final UserRepository userRepository;
     private final AuditLogRepository auditLogRepository;
+    @Autowired(required = false)
+    private NotificationRepository notificationRepository;
 
     public DefaultPaymentService(PaymentRepository paymentRepository,
                                  SubscriptionRepository subscriptionRepository,
@@ -141,6 +146,17 @@ public class DefaultPaymentService implements PaymentService {
                 : "No external txn ID provided";
         auditLogRepository.save(new AuditLog(admin, "PAYMENT_VERIFIED", "Payment",
                 savedPayment.getId(), "Payment verified and subscription activated. " + txnInfo, Severity.HIGH));
+
+        if (notificationRepository != null && savedPayment.getUser() != null) {
+            Notification notif = new Notification();
+            notif.setUser(savedPayment.getUser());
+            notif.setType("MEMBERSHIP_ACTIVATED");
+            notif.setTitle("Membership Activated");
+            notif.setMessage("Your membership payment was verified by concierge. Your premium tier features are now unlocked.");
+            notif.setLink("/membership");
+            notif.setRead(false);
+            notificationRepository.save(notif);
+        }
 
         return mapToPaymentResponse(savedPayment);
     }

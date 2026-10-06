@@ -26,7 +26,7 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @Value("")
+    @Value("${app.cookie.secure:false}")
     private boolean secureCookie;
 
     public AuthController(AuthService authService) {

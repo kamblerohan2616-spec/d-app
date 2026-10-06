@@ -302,7 +302,7 @@ export const LandingPage = () => {
                   right: '14px',
                 }}
               >
-                <VerificationBadge size="md" />
+                <VerificationBadge status="APPROVED" size="md" />
               </div>
               <div
                 style={{

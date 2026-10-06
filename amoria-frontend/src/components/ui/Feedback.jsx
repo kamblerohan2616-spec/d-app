@@ -254,7 +254,7 @@ export const Avatar = ({
           borderRadius: 'var(--radius-full)',
         }}
       >
-        <VerificationBadge size="sm" showText={false} />
+        <VerificationBadge status={verified === true || verified === 'APPROVED' ? 'APPROVED' : (verified || 'NOT_SUBMITTED')} size="sm" showText={false} />
       </div>
     )}
   </div>
