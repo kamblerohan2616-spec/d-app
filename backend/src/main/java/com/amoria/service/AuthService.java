@@ -53,10 +53,10 @@ public class AuthService {
     @Autowired(required = false)
     private SmsService smsService;
 
-    @Value("")
+    @Value("${jwt.expiration}")
     private long jwtExpiration;
 
-    @Value("")
+    @Value("${jwt.refresh.expiration}")
     private long refreshExpiration;
 
     public AuthService(UserRepository userRepository,
