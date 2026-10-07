@@ -53,6 +53,7 @@ import UnauthorizedPage from './pages/UnauthorizedPage';
 
 // Calling System
 import { CallProvider, CallModal } from './calling';
+import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
   return (
@@ -62,9 +63,10 @@ function App() {
           <ToastProvider>
             <CallProvider>
               <CallModal />
-              <Routes>
-                {/* Landing Page */}
-                <Route path="/" element={<LandingPage />} />
+              <ErrorBoundary>
+                <Routes>
+                  {/* Landing Page */}
+                  <Route path="/" element={<LandingPage />} />
 
             {/* Guest / Auth Routes (AuthLayout) */}
             <Route element={<AuthLayout />}>
@@ -170,6 +172,7 @@ function App() {
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+              </ErrorBoundary>
             </CallProvider>
           </ToastProvider>
         </AuthProvider>

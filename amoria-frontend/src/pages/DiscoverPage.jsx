@@ -13,6 +13,7 @@ import {
   Bookmark,
   MoreVertical,
   CheckCircle2,
+  Compass,
 } from 'lucide-react';
 import discoveryApi from '../api/discoveryApi';
 import safetyApi from '../api/safetyApi';

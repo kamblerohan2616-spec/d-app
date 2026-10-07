@@ -54,13 +54,16 @@ export const ProtectedRoute = ({ children }) => {
 };
 
 export const GuestRoute = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
     return <LoadingScreen />;
   }
 
   if (isAuthenticated) {
+    if (user && user.profileCompleted === false) {
+      return <Navigate to="/onboarding" replace />;
+    }
     return <Navigate to="/discover" replace />;
   }
 

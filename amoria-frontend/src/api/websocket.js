@@ -90,7 +90,7 @@ class WebSocketService {
   }
 
   subscribe(destination, callback) {
-    if (!this.client || !this.connected) return null;
+    if (!this.client || !this.connected || !this.client.connected) return null;
 
     // Prevent duplicate subscriptions to the same destination
     if (this.subscriptions.has(destination)) {
@@ -104,6 +104,7 @@ class WebSocketService {
     }
 
     try {
+      if (!this.client || !this.client.connected) return null;
       const stompSub = this.client.subscribe(destination, (message) => {
         try {
           const payload = JSON.parse(message.body);
@@ -128,7 +129,7 @@ class WebSocketService {
       this.subscriptions.set(destination, managedSub);
       return managedSub;
     } catch (err) {
-      console.error('Failed to subscribe to', destination, err);
+      console.debug('Subscription deferred:', destination, err);
       return null;
     }
   }
