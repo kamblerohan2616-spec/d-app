@@ -74,6 +74,23 @@ export const DiscoverPage = () => {
   // Mutual Match Modal state
   const [matchModalData, setMatchModalData] = useState(null);
 
+  // Floating Hearts Micro-Interaction state
+  const [floatingHearts, setFloatingHearts] = useState([]);
+
+  const triggerFloatingHearts = () => {
+    const newHearts = Array.from({ length: 6 }).map((_, i) => ({
+      id: Date.now() + i,
+      x: Math.floor(Math.random() * 100 - 50),
+      emoji: ['❤️', '✨', '💖', '💕', '✦', '🌹'][i % 6],
+      size: 18 + Math.floor(Math.random() * 8),
+      delay: i * 60,
+    }));
+    setFloatingHearts((prev) => [...prev, ...newHearts]);
+    setTimeout(() => {
+      setFloatingHearts((prev) => prev.filter((h) => !newHearts.some((nh) => nh.id === h.id)));
+    }, 1800);
+  };
+
   const fetchCandidates = async (mode = curatedMode, appliedFilters = filters) => {
     setLoading(true);
     setError(null);
@@ -156,6 +173,7 @@ export const DiscoverPage = () => {
       const candidateId = currentCandidate.userId || currentCandidate.id;
       const res = await discoveryApi.like(candidateId, note);
       if (res.success) {
+        triggerFloatingHearts();
         if (res.data?.match || res.data?.isMatch) {
           // Mutual match!
           setMatchModalData({
@@ -308,7 +326,23 @@ export const DiscoverPage = () => {
 
   return (
     <div className="discover-page-container">
-      {/* Top Controls: Mode Switcher & Filter Trigger */}
+      {/* Editorial Curator Header */}
+      <div style={{ textAlign: 'center', marginBottom: '18px' }} className="discover-editorial-header">
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '3px 12px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-accent-gold-soft)', border: '1px solid var(--color-accent-gold-border)', marginBottom: '8px' }}>
+          <Sparkles size={12} color="var(--color-accent-gold)" />
+          <span style={{ fontSize: '10.5px', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-accent-gold-text)', fontFamily: 'var(--font-family-brand)' }}>
+            Curated with Intention
+          </span>
+        </div>
+        <h1 style={{ fontFamily: 'var(--font-family-serif)', fontSize: '28px', fontWeight: '600', color: 'var(--color-text-primary)', letterSpacing: '-0.015em', margin: 0, lineHeight: 1.2 }}>
+          Today’s Resonances
+        </h1>
+        <p style={{ fontFamily: 'var(--font-family-editorial)', fontSize: '15px', fontStyle: 'italic', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+          {candidates.length > 0 ? `Candidate ${currentIndex + 1} of ${candidates.length} • Foundational alignment for committed partnership` : 'Discovering intentional matches'}
+        </p>
+      </div>
+
+      {/* Mode Switcher & Filter Trigger */}
       <div
         style={{
           display: 'flex',
@@ -388,16 +422,17 @@ export const DiscoverPage = () => {
           />
         </div>
       ) : (
-        /* The Signature Profile Card */
+        /* The Signature Editorial Profile Card */
         <div
           style={{
             backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-card)',
+            borderRadius: 'var(--radius-2xl)',
+            border: '1px solid rgba(232, 229, 221, 0.85)',
+            boxShadow: 'var(--shadow-luxury)',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
+            position: 'relative',
             animation: cardAnimation === 'swiping-right'
               ? 'cardSwipeRight 260ms ease-out forwards'
               : cardAnimation === 'swiping-left'
@@ -406,14 +441,15 @@ export const DiscoverPage = () => {
               ? 'cardSuperLike 260ms ease-out forwards'
               : 'fadeIn var(--transition-base)',
           }}
+          className="discover-signature-card"
         >
-          {/* Photo Area with Segmented Bar */}
+          {/* Photo Area with Segmented Bar and Cinematic Gradient */}
           <div
             style={{
               position: 'relative',
               width: '100%',
               aspectRatio: '4/4.8',
-              maxHeight: '480px',
+              maxHeight: '490px',
               backgroundColor: '#EDEAE3',
               overflow: 'hidden',
               userSelect: 'none',
@@ -427,6 +463,17 @@ export const DiscoverPage = () => {
                 height: '100%',
                 objectFit: 'cover',
                 display: 'block',
+              }}
+            />
+
+            {/* Cinematic Bottom Gradient Overlay */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'linear-gradient(180deg, rgba(20,24,28,0.02) 0%, rgba(20,24,28,0.20) 50%, rgba(20,24,28,0.88) 100%)',
+                pointerEvents: 'none',
+                zIndex: 1,
               }}
             />
 
@@ -451,7 +498,8 @@ export const DiscoverPage = () => {
                       height: '3px',
                       borderRadius: 'var(--radius-full)',
                       backgroundColor: idx === photoIndex ? '#FFFFFF' : 'rgba(255, 255, 255, 0.45)',
-                      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.4)',
+                      boxShadow: idx === photoIndex ? '0 0 8px rgba(255, 255, 255, 0.9)' : '0 1px 3px rgba(0, 0, 0, 0.4)',
+                      transition: 'all 0.3s ease',
                     }}
                   />
                 ))}
@@ -476,7 +524,7 @@ export const DiscoverPage = () => {
                     zIndex: 3,
                   }}
                 >
-                  <div style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(0,0,0,0.35)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(0,0,0,0.35)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }}>
                     <ChevronLeft size={20} />
                   </div>
                 </div>
@@ -497,28 +545,26 @@ export const DiscoverPage = () => {
                     zIndex: 3,
                   }}
                 >
-                  <div style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(0,0,0,0.35)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <div style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(0,0,0,0.35)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }}>
                     <ChevronRight size={20} />
                   </div>
                 </div>
               </>
             )}
 
-            {/* Badges Floating Over Photo */}
+            {/* Top Badges Floating Over Photo */}
             <div
               style={{
                 position: 'absolute',
-                bottom: '12px',
-                left: '12px',
-                right: '12px',
+                top: photos.length > 1 ? '24px' : '14px',
+                left: '14px',
+                right: '14px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: '8px',
                 zIndex: 2,
                 pointerEvents: 'none',
-                flexWrap: 'wrap',
-                boxSizing: 'border-box',
               }}
             >
               <CompatibilityBadge
@@ -530,136 +576,173 @@ export const DiscoverPage = () => {
                 <VerificationBadge status={currentCandidate?.verificationStatus || (currentCandidate?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="md" showText={false} />
               </div>
             </div>
+
+            {/* Bottom Hero Typography Over Photo */}
+            <div
+              style={{
+                position: 'absolute',
+                bottom: '16px',
+                left: '18px',
+                right: '18px',
+                zIndex: 2,
+                pointerEvents: 'none',
+              }}
+            >
+              <h2
+                onClick={() => navigate(`/profile/${currentCandidate.userId || currentCandidate.id}`)}
+                style={{
+                  fontFamily: 'var(--font-family-serif)',
+                  fontSize: '29px',
+                  fontWeight: '600',
+                  color: '#FFFFFF',
+                  letterSpacing: '-0.015em',
+                  textShadow: '0 2px 10px rgba(0,0,0,0.5)',
+                  lineHeight: 1.15,
+                  pointerEvents: 'auto',
+                  cursor: 'pointer',
+                  margin: 0,
+                }}
+              >
+                {candidateName}{currentCandidate.age ? `, ${currentCandidate.age}` : ''}
+              </h2>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '6px', color: 'rgba(255, 255, 255, 0.94)', fontSize: '13px' }}>
+                {(currentCandidate.profession || currentCandidate.occupation) && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', textShadow: '0 1px 4px rgba(0,0,0,0.6)' }}>
+                    <Briefcase size={14} color="#FFFFFF" />
+                    <span>{currentCandidate.profession || currentCandidate.occupation}</span>
+                  </span>
+                )}
+                {(currentCandidate.location || currentCandidate.city) && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', textShadow: '0 1px 4px rgba(0,0,0,0.6)' }}>
+                    <MapPin size={14} color="#FFFFFF" />
+                    <span>{currentCandidate.location || currentCandidate.city}</span>
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* Profile Details */}
+          {/* Profile Details — Seamless Fluid Editorial Sections */}
           <div
             style={{
-              padding: '24px',
+              padding: '24px 22px 28px 22px',
               display: 'flex',
               flexDirection: 'column',
-              gap: '18px',
+              gap: '20px',
               width: '100%',
               boxSizing: 'border-box',
               minWidth: 0,
             }}
             className="discover-details-padding"
           >
-            {/* Name, Age, Profession, Location */}
-            <div style={{ width: '100%', minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-                <h2
-                  onClick={() => navigate(`/profile/${currentCandidate.userId || currentCandidate.id}`)}
-                  style={{
-                    fontFamily: 'var(--font-family-brand)',
-                    fontSize: '24px',
-                    fontWeight: '800',
-                    color: 'var(--color-text-primary)',
-                    cursor: 'pointer',
-                    wordBreak: 'break-word',
-                  }}
-                >
-                  {candidateName}{currentCandidate.age ? `, ${currentCandidate.age}` : ''}
-                </h2>
-                <VerificationBadge status={currentCandidate?.verificationStatus || (currentCandidate?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={true} />
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px', color: 'var(--color-text-secondary)', fontSize: '13px' }}>
-                {(currentCandidate.profession || currentCandidate.occupation) && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                    <Briefcase size={14} color="var(--color-text-tertiary)" />
-                    <span>{currentCandidate.profession || currentCandidate.occupation}</span>
-                  </span>
-                )}
-                {(currentCandidate.location || currentCandidate.city) && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                    <MapPin size={14} color="var(--color-text-tertiary)" />
-                    <span>{currentCandidate.location || currentCandidate.city}</span>
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Relationship Intention Pill */}
+            {/* Intentional Purpose Ribbon */}
             {currentCandidate.relationshipIntention && (
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '8px 14px',
-                  backgroundColor: 'var(--color-primary-soft)',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid rgba(184, 50, 79, 0.16)',
-                  fontSize: '13px',
-                  color: 'var(--color-primary)',
-                  fontWeight: '600',
-                  fontFamily: 'var(--font-family-brand)',
-                  alignSelf: 'flex-start',
-                  maxWidth: '100%',
-                  boxSizing: 'border-box',
-                }}
-              >
-                <Heart size={14} fill="var(--color-primary)" style={{ flexShrink: 0 }} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {t('common.seeking', 'Seeking')}: {currentCandidate.relationshipIntention.replace(/_/g, ' ')}
-                </span>
-              </div>
-            )}
-
-            {/* 5-Pillar Compatibility Visual Card */}
-            <div
-              style={{
-                padding: '16px 18px',
-                borderRadius: 'var(--radius-lg)',
-                backgroundColor: 'var(--color-canvas)',
-                border: '1px solid var(--color-border)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '12px',
-                width: '100%',
-                boxSizing: 'border-box',
-                minWidth: 0,
-              }}
-              className="discover-compatibility-card"
-            >
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '8px',
-                  flexWrap: 'wrap',
-                  width: '100%',
-                  boxSizing: 'border-box',
+                  gap: '12px',
+                  padding: '12px 16px',
+                  borderRadius: 'var(--radius-lg)',
+                  backgroundColor: '#FFF9FA',
+                  border: '1px solid rgba(184, 50, 79, 0.14)',
+                  boxShadow: '0 2px 8px rgba(184, 50, 79, 0.04)',
                 }}
-                className="discover-compatibility-header"
               >
-                <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '13px', fontWeight: '700', color: 'var(--color-text-primary)', minWidth: 0 }}>
-                  {t('compatibility.pillarsTitle', '5-Pillar Compatibility Breakdown')}
-                </span>
-                <span style={{ fontSize: '12px', fontWeight: '700', color: compatibilityScore ? 'var(--color-success)' : 'var(--color-text-tertiary)', flexShrink: 0 }}>
-                  {compatibilityScore ? `${compatibilityScore}% ${t('compatibility.match', 'Match')}` : t('compatibility.evaluating', 'Compatibility Analysis')}
-                </span>
+                <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Heart size={18} fill="var(--color-primary)" color="var(--color-primary)" />
+                </div>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <span style={{ fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: '700', color: 'var(--color-primary)', display: 'block', fontFamily: 'var(--font-family-brand)' }}>
+                    Intentional Direction
+                  </span>
+                  <span style={{ fontSize: '14.5px', fontWeight: '600', color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-serif)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
+                    Seeking {currentCandidate.relationshipIntention.replace(/_/g, ' ')}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Literary Bio Feature Quote */}
+            {(currentCandidate.intro || currentCandidate.bio) && (
+              <div style={{ position: 'relative', padding: '10px 4px 6px 4px' }}>
+                <span style={{
+                  fontFamily: 'var(--font-family-serif)',
+                  fontSize: '48px',
+                  lineHeight: '1',
+                  color: 'var(--color-primary)',
+                  opacity: 0.22,
+                  position: 'absolute',
+                  top: '-6px',
+                  left: '-2px',
+                  userSelect: 'none',
+                  pointerEvents: 'none',
+                }}>“</span>
+                <p style={{
+                  fontFamily: 'var(--font-family-serif)',
+                  fontSize: '15.5px',
+                  fontStyle: 'italic',
+                  lineHeight: '1.75',
+                  color: 'var(--color-text-primary)',
+                  position: 'relative',
+                  zIndex: 1,
+                  paddingLeft: '20px',
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
+                  margin: 0,
+                }}>
+                  {currentCandidate.intro || currentCandidate.bio}
+                </p>
+              </div>
+            )}
+
+            {/* Harmonic Resonance (5-Pillar Compatibility Visual Spectrum) */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%', boxSizing: 'border-box' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(184, 50, 79, 0.08)', paddingBottom: '10px' }}>
+                <div>
+                  <span style={{ fontFamily: 'var(--font-family-serif)', fontSize: '16px', fontWeight: '600', color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Sparkles size={16} color="var(--color-accent-gold)" />
+                    Harmonic Resonance
+                  </span>
+                  <span style={{ fontSize: '11.5px', color: 'var(--color-text-tertiary)', marginTop: '2px', display: 'block' }}>
+                    Foundational alignment across 5 life pillars
+                  </span>
+                </div>
+                {compatibilityScore && (
+                  <span style={{
+                    fontFamily: 'var(--font-family-brand)',
+                    fontSize: '12.5px',
+                    fontWeight: '700',
+                    color: 'var(--color-primary)',
+                    backgroundColor: 'var(--color-primary-soft)',
+                    padding: '3px 10px',
+                    borderRadius: 'var(--radius-full)',
+                    border: '1px solid var(--color-primary-border)',
+                  }}>
+                    {compatibilityScore}% Match
+                  </span>
+                )}
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', boxSizing: 'border-box' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', boxSizing: 'border-box' }}>
                 {pillars.map((p, idx) => (
-                  <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '3px', width: '100%', minWidth: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', fontSize: '11.5px', color: 'var(--color-text-secondary)', width: '100%', minWidth: 0 }}>
-                      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {p.label} <span style={{ color: 'var(--color-text-tertiary)' }}>({p.weight})</span>
+                  <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', minWidth: 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', fontSize: '12px', color: 'var(--color-text-secondary)', width: '100%', minWidth: 0 }}>
+                      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-family-body)' }}>
+                        {p.label} <span style={{ color: 'var(--color-text-tertiary)', fontSize: '11px' }}>({p.weight})</span>
                       </span>
                       <span style={{ fontWeight: '600', color: p.score !== null ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)', flexShrink: 0 }}>
-                        {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'N/A')}
+                        {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'Evaluating')}
                       </span>
                     </div>
-                    <div style={{ width: '100%', height: '5px', backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
+                    <div style={{ width: '100%', height: '6px', backgroundColor: '#F4F1EA', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
                       <div
                         style={{
                           width: p.score !== null ? `${p.score}%` : '0%',
                           height: '100%',
-                          backgroundColor: p.score !== null && p.score >= 85 ? 'var(--color-success)' : 'var(--color-primary)',
+                          background: p.score !== null && p.score >= 80 ? 'linear-gradient(90deg, #C5A059 0%, #B8324F 100%)' : 'var(--color-primary)',
+                          boxShadow: p.score !== null && p.score >= 80 ? '0 0 8px rgba(184, 50, 79, 0.3)' : 'none',
                           borderRadius: 'var(--radius-full)',
                           transition: 'width 0.6s ease',
                         }}
@@ -670,14 +753,15 @@ export const DiscoverPage = () => {
               </div>
             </div>
 
-            {/* Why You May Connect */}
+            {/* Why You May Resonate (What Draws You Together) */}
             {currentCandidate.whyConnect && currentCandidate.whyConnect.length > 0 && (
               <div
                 style={{
-                  padding: '16px',
-                  backgroundColor: 'var(--color-success-soft)',
-                  borderRadius: 'var(--radius-lg)',
-                  border: '1px solid var(--color-success-border)',
+                  padding: '16px 18px',
+                  borderRadius: 'var(--radius-xl)',
+                  background: 'linear-gradient(135deg, #FAF7F0 0%, #FFF5F7 100%)',
+                  border: '1px solid rgba(197, 160, 89, 0.22)',
+                  boxShadow: '0 4px 16px rgba(197, 160, 89, 0.05)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '8px',
@@ -686,14 +770,14 @@ export const DiscoverPage = () => {
                   minWidth: 0,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-success)', fontWeight: '600', fontSize: '13px', fontFamily: 'var(--font-family-brand)' }}>
-                  <Sparkles size={15} style={{ flexShrink: 0 }} />
-                  <span>{t('discover.whyConnect', 'Why You May Connect')}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-accent-gold-text)', fontWeight: '600', fontSize: '13px', fontFamily: 'var(--font-family-serif)' }}>
+                  <span>✨</span>
+                  <span style={{ fontSize: '14px', fontStyle: 'italic' }}>Why You May Resonate</span>
                 </div>
-                <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px', width: '100%', minWidth: 0 }}>
+                <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px', width: '100%', minWidth: 0, padding: 0, margin: 0 }}>
                   {currentCandidate.whyConnect.map((reason, idx) => (
-                    <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '13px', color: 'var(--color-text-primary)', lineHeight: '1.45', width: '100%', minWidth: 0 }}>
-                      <CheckCircle2 size={15} color="var(--color-success)" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.45', width: '100%', minWidth: 0 }}>
+                      <span style={{ color: 'var(--color-primary)', fontSize: '13px', lineHeight: '1.3' }}>✦</span>
                       <span style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word', flex: 1 }}>{reason}</span>
                     </li>
                   ))}
@@ -701,54 +785,66 @@ export const DiscoverPage = () => {
               </div>
             )}
 
-            {/* Intro Quote */}
-            {(currentCandidate.intro || currentCandidate.bio) && (
-              <div
-                style={{
-                  fontStyle: 'italic',
-                  fontSize: '14px',
-                  lineHeight: '1.6',
-                  color: 'var(--color-text-secondary)',
-                  padding: '12px 16px',
-                  backgroundColor: 'var(--color-surface-subtle)',
-                  borderRadius: 'var(--radius-md)',
-                  borderLeft: '3px solid var(--color-primary)',
-                  width: '100%',
-                  boxSizing: 'border-box',
-                  minWidth: 0,
-                  overflowWrap: 'anywhere',
-                  wordBreak: 'break-word',
-                }}
-              >
-                "{currentCandidate.intro || currentCandidate.bio}"
-              </div>
-            )}
-
-            {/* Interests Chips */}
+            {/* Passions & Lifestyle Badges */}
             {currentCandidate.interests && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', width: '100%', boxSizing: 'border-box' }}>
                 {(Array.isArray(currentCandidate.interests) ? currentCandidate.interests : currentCandidate.interests.split(',')).map((interest, idx) => (
-                  <Badge key={idx} variant="neutral" size="sm">
+                  <span
+                    key={idx}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '5px 12px',
+                      borderRadius: 'var(--radius-full)',
+                      backgroundColor: '#FAF7F2',
+                      border: '1px solid #EBE6DC',
+                      color: '#4F483E',
+                      fontSize: '12px',
+                      fontFamily: 'var(--font-family-body)',
+                      fontWeight: '500',
+                      transition: 'all var(--transition-fast)',
+                    }}
+                  >
                     {typeof interest === 'string' ? interest.trim() : interest}
-                  </Badge>
+                  </span>
                 ))}
               </div>
             )}
 
-            {/* Thumb-Friendly Action Suite */}
+            {/* Thumb-Friendly Action Suite with Floating Hearts */}
             <div
               style={{
+                position: 'relative',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '10px',
                 paddingTop: '16px',
-                borderTop: '1px solid var(--color-border)',
+                borderTop: '1px solid rgba(184, 50, 79, 0.08)',
                 width: '100%',
                 boxSizing: 'border-box',
               }}
               className="discover-action-suite"
             >
+              {/* Floating Hearts Particles */}
+              {floatingHearts.map((heart) => (
+                <span
+                  key={heart.id}
+                  style={{
+                    position: 'absolute',
+                    bottom: '50px',
+                    left: `calc(50% + ${heart.x}px)`,
+                    fontSize: `${heart.size}px`,
+                    pointerEvents: 'none',
+                    zIndex: 10,
+                    animation: 'floatHeart 1.4s ease-out forwards',
+                    animationDelay: `${heart.delay}ms`,
+                  }}
+                >
+                  {heart.emoji}
+                </span>
+              ))}
+
               {/* Pass Button */}
               <IconButton
                 icon={X}
@@ -763,7 +859,10 @@ export const DiscoverPage = () => {
               {/* Express Special Interest with Note */}
               <IconButton
                 icon={Sparkles}
-                onClick={() => setNoteModalOpen(true)}
+                onClick={() => {
+                  triggerFloatingHearts();
+                  setNoteModalOpen(true);
+                }}
                 disabled={actionLoading}
                 label={t('discover.specialInterest', 'Express Special Interest')}
                 size={44}
@@ -779,7 +878,12 @@ export const DiscoverPage = () => {
                 icon={Heart}
                 size="md"
                 className="discover-connect-btn"
-                style={{ flex: 1, minWidth: 0 }}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
+                  boxShadow: '0 8px 24px -4px rgba(184, 50, 79, 0.38)',
+                }}
               >
                 {t('discover.connect', 'Connect')}
               </PrimaryButton>

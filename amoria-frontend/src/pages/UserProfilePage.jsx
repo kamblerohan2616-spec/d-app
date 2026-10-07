@@ -58,6 +58,23 @@ export const UserProfilePage = () => {
   const [requestingPhotoAccess, setRequestingPhotoAccess] = useState(false);
   const visitLoggedRef = useRef(false);
 
+  // Floating Hearts Micro-Interaction state
+  const [floatingHearts, setFloatingHearts] = useState([]);
+
+  const triggerFloatingHearts = () => {
+    const newHearts = Array.from({ length: 6 }).map((_, i) => ({
+      id: Date.now() + i,
+      x: Math.floor(Math.random() * 100 - 50),
+      emoji: ['❤️', '✨', '💖', '💕', '✦', '🌹'][i % 6],
+      size: 18 + Math.floor(Math.random() * 8),
+      delay: i * 60,
+    }));
+    setFloatingHearts((prev) => [...prev, ...newHearts]);
+    setTimeout(() => {
+      setFloatingHearts((prev) => prev.filter((h) => !newHearts.some((nh) => nh.id === h.id)));
+    }, 1800);
+  };
+
   useEffect(() => {
     let isMounted = true;
 
@@ -127,6 +144,7 @@ export const UserProfilePage = () => {
     try {
       const res = await discoveryApi.like(userId, note);
       if (res.success) {
+        triggerFloatingHearts();
         if (res.data?.match || res.data?.isMatch) {
           setMatchModalData({
             match: res.data.match,
@@ -418,17 +436,17 @@ export const UserProfilePage = () => {
         </div>
 
         {/* Content Body */}
-        <div style={{ padding: '0 28px 28px 28px', display: 'flex', flexDirection: 'column', gap: '24px', minWidth: 0, boxSizing: 'border-box' }} className="user-profile-content-body">
+        <div style={{ padding: '0 28px 28px 28px', display: 'flex', flexDirection: 'column', gap: '22px', minWidth: 0, boxSizing: 'border-box' }} className="user-profile-content-body">
           {/* Header Info */}
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-              <h1 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '26px', fontWeight: '800', color: 'var(--color-text-primary)', wordBreak: 'break-word' }}>
+              <h1 style={{ fontFamily: 'var(--font-family-serif)', fontSize: '30px', fontWeight: '600', color: 'var(--color-text-primary)', wordBreak: 'break-word', letterSpacing: '-0.015em', margin: 0, lineHeight: 1.2 }}>
                 {displayName}{profile.age ? ', ' + profile.age : ''}
               </h1>
               <VerificationBadge status={profile?.verificationStatus || (profile?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="md" showText={true} />
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', marginTop: '6px', color: 'var(--color-text-secondary)', fontSize: '13.5px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '6px', color: 'var(--color-text-secondary)', fontSize: '13.5px' }}>
               {(profile.profession || profile.occupation) && (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                   <Briefcase size={15} color="var(--color-text-tertiary)" />
@@ -450,71 +468,113 @@ export const UserProfilePage = () => {
             </div>
           </div>
 
-          {/* Relationship Intention */}
+          {/* Intentional Purpose Ribbon */}
           {profile.relationshipIntention && (
             <div
               style={{
-                display: 'inline-flex',
+                display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
-                padding: '8px 16px',
-                backgroundColor: 'var(--color-primary-soft)',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid rgba(184, 50, 79, 0.16)',
-                fontSize: '13.5px',
-                color: 'var(--color-primary)',
-                fontWeight: '600',
-                fontFamily: 'var(--font-family-brand)',
-                alignSelf: 'flex-start',
+                gap: '12px',
+                padding: '12px 18px',
+                borderRadius: 'var(--radius-lg)',
+                backgroundColor: '#FFF9FA',
+                border: '1px solid rgba(184, 50, 79, 0.14)',
+                boxShadow: '0 2px 8px rgba(184, 50, 79, 0.04)',
                 maxWidth: '100%',
                 boxSizing: 'border-box',
               }}
             >
-              <Heart size={15} fill="var(--color-primary)" style={{ flexShrink: 0 }} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('common.seeking', 'Seeking')}: {profile.relationshipIntention.replace(/_/g, ' ')}</span>
+              <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Heart size={18} fill="var(--color-primary)" color="var(--color-primary)" />
+              </div>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <span style={{ fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: '700', color: 'var(--color-primary)', display: 'block', fontFamily: 'var(--font-family-brand)' }}>
+                  Intentional Purpose
+                </span>
+                <span style={{ fontSize: '14.5px', fontWeight: '600', color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-serif)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
+                  Seeking {profile.relationshipIntention.replace(/_/g, ' ')}
+                </span>
+              </div>
             </div>
           )}
 
-          {/* 5-Pillar Compatibility Breakdown */}
-          <div
-            style={{
-              padding: '20px',
-              borderRadius: 'var(--radius-xl)',
-              backgroundColor: 'var(--color-canvas)',
-              border: '1px solid var(--color-border)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px',
-              boxSizing: 'border-box',
-              minWidth: 0,
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '14px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
-                {t('compatibility.pillarsTitle', '5-Pillar Compatibility Breakdown')}
-              </span>
-              <span style={{ fontSize: '13px', fontWeight: '700', color: score ? 'var(--color-success)' : 'var(--color-text-tertiary)' }}>
-                {score ? `${score}% ${t('compatibility.match', 'Match')}` : t('compatibility.evaluating', 'Compatibility Analysis')}
+          {/* Literary Bio Feature Quote */}
+          {(profile.bio || profile.intro) && (
+            <div style={{ position: 'relative', padding: '10px 4px 6px 4px' }}>
+              <span style={{
+                fontFamily: 'var(--font-family-serif)',
+                fontSize: '48px',
+                lineHeight: '1',
+                color: 'var(--color-primary)',
+                opacity: 0.22,
+                position: 'absolute',
+                top: '-6px',
+                left: '-2px',
+                userSelect: 'none',
+                pointerEvents: 'none',
+              }}>“</span>
+              <p style={{
+                fontFamily: 'var(--font-family-serif)',
+                fontSize: '16px',
+                fontStyle: 'italic',
+                lineHeight: '1.75',
+                color: 'var(--color-text-primary)',
+                position: 'relative',
+                zIndex: 1,
+                paddingLeft: '20px',
+                overflowWrap: 'anywhere',
+                wordBreak: 'break-word',
+                margin: 0,
+              }}>
+                {profile.bio || profile.intro}
+              </p>
+            </div>
+          )}
+
+          {/* Harmonic Resonance (5-Pillar Compatibility Visual Spectrum) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%', boxSizing: 'border-box' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(184, 50, 79, 0.08)', paddingBottom: '10px' }}>
+              <div>
+                <span style={{ fontFamily: 'var(--font-family-serif)', fontSize: '17px', fontWeight: '600', color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Sparkles size={16} color="var(--color-accent-gold)" />
+                  Harmonic Resonance
+                </span>
+                <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', marginTop: '2px', display: 'block' }}>
+                  Foundational alignment across 5 life pillars
+                </span>
+              </div>
+              <span style={{
+                fontFamily: 'var(--font-family-brand)',
+                fontSize: '13px',
+                fontWeight: '700',
+                color: score ? 'var(--color-primary)' : 'var(--color-text-tertiary)',
+                backgroundColor: score ? 'var(--color-primary-soft)' : 'var(--color-canvas)',
+                padding: '3px 12px',
+                borderRadius: 'var(--radius-full)',
+                border: `1px solid ${score ? 'var(--color-primary-border)' : 'var(--color-border)'}`,
+              }}>
+                {score ? `${score}% Match` : 'Evaluating'}
               </span>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', boxSizing: 'border-box' }}>
               {pillars.map((p, idx) => (
-                <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '12px', color: 'var(--color-text-secondary)', gap: '8px' }}>
-                    <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {p.label} <span style={{ color: 'var(--color-text-tertiary)' }}>({p.weight})</span>
+                <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', minWidth: 0 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', fontSize: '12.5px', color: 'var(--color-text-secondary)', width: '100%', minWidth: 0 }}>
+                    <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-family-body)' }}>
+                      {p.label} <span style={{ color: 'var(--color-text-tertiary)', fontSize: '11px' }}>({p.weight})</span>
                     </span>
-                    <span style={{ fontWeight: '600', flexShrink: 0, color: p.score !== null ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)' }}>
-                      {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'Not enough data')}
+                    <span style={{ fontWeight: '600', color: p.score !== null ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)', flexShrink: 0 }}>
+                      {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'Evaluating')}
                     </span>
                   </div>
-                  <div style={{ width: '100%', height: '6px', backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
+                  <div style={{ width: '100%', height: '6px', backgroundColor: '#F4F1EA', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
                     <div
                       style={{
                         width: p.score !== null ? `${p.score}%` : '0%',
                         height: '100%',
-                        backgroundColor: p.score !== null && p.score >= 85 ? 'var(--color-success)' : 'var(--color-primary)',
+                        background: p.score !== null && p.score >= 80 ? 'linear-gradient(90deg, #C5A059 0%, #B8324F 100%)' : 'var(--color-primary)',
+                        boxShadow: p.score !== null && p.score >= 80 ? '0 0 8px rgba(184, 50, 79, 0.3)' : 'none',
                         borderRadius: 'var(--radius-full)',
                         transition: 'width 0.6s ease',
                       }}
@@ -525,29 +585,32 @@ export const UserProfilePage = () => {
             </div>
           </div>
 
-          {/* Bio / Story */}
-          {(profile.bio || profile.intro) && (
-            <div style={{ minWidth: 0 }}>
-              <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px', color: 'var(--color-text-primary)' }}>
-                About Me
-              </h3>
-              <p style={{ fontSize: '14.5px', color: 'var(--color-text-secondary)', lineHeight: '1.65', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
-                {profile.bio || profile.intro}
-              </p>
-            </div>
-          )}
-
-          {/* Interests & Passions */}
+          {/* Core Passions & Leisure */}
           {profile.interests && (
-            <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '10px', color: 'var(--color-text-primary)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <h3 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-serif)', margin: 0 }}>
                 Core Passions & Leisure
               </h3>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 {(Array.isArray(profile.interests) ? profile.interests : profile.interests.split(',')).map((interest, idx) => (
-                  <Badge key={idx} variant="neutral" size="md">
+                  <span
+                    key={idx}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '5px 14px',
+                      borderRadius: 'var(--radius-full)',
+                      backgroundColor: '#FAF7F2',
+                      border: '1px solid #EBE6DC',
+                      color: '#4F483E',
+                      fontSize: '12.5px',
+                      fontFamily: 'var(--font-family-body)',
+                      fontWeight: '500',
+                      transition: 'all var(--transition-fast)',
+                    }}
+                  >
                     {typeof interest === 'string' ? interest.trim() : interest}
-                  </Badge>
+                  </span>
                 ))}
               </div>
             </div>
@@ -616,18 +679,37 @@ export const UserProfilePage = () => {
           maxWidth: '100%',
           boxSizing: 'border-box',
           padding: '12px 20px calc(14px + env(safe-area-inset-bottom, 0px)) 20px',
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
-          backdropFilter: 'blur(12px)',
-          borderTop: '1px solid var(--color-border)',
+          backgroundColor: 'rgba(255, 255, 255, 0.96)',
+          backdropFilter: 'blur(16px)',
+          borderTop: '1px solid rgba(184, 50, 79, 0.10)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           gap: '12px',
           zIndex: 'var(--z-sticky)',
-          boxShadow: '0 -4px 16px rgba(28, 32, 36, 0.08)',
+          boxShadow: '0 -6px 24px rgba(28, 32, 36, 0.08)',
         }}
         className="profile-bottom-bar"
       >
+        {/* Floating Hearts Particles */}
+        {floatingHearts.map((heart) => (
+          <span
+            key={heart.id}
+            style={{
+              position: 'absolute',
+              bottom: '50px',
+              left: `calc(50% + ${heart.x}px)`,
+              fontSize: `${heart.size}px`,
+              pointerEvents: 'none',
+              zIndex: 10,
+              animation: 'floatHeart 1.4s ease-out forwards',
+              animationDelay: `${heart.delay}ms`,
+            }}
+          >
+            {heart.emoji}
+          </span>
+        ))}
+
         <IconButton
           icon={X}
           onClick={handlePass}
@@ -639,7 +721,10 @@ export const UserProfilePage = () => {
 
         <IconButton
           icon={Sparkles}
-          onClick={() => setNoteModalOpen(true)}
+          onClick={() => {
+            triggerFloatingHearts();
+            setNoteModalOpen(true);
+          }}
           label="Express Special Interest"
           size={44}
           variant="gold"
@@ -653,7 +738,13 @@ export const UserProfilePage = () => {
           icon={Heart}
           size="md"
           className="profile-connect-btn"
-          style={{ flex: '1 1 auto', maxWidth: '240px', minWidth: 0 }}
+          style={{
+            flex: '1 1 auto',
+            maxWidth: '240px',
+            minWidth: 0,
+            background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
+            boxShadow: '0 8px 24px -4px rgba(184, 50, 79, 0.38)',
+          }}
         >
           {t('discover.connect', 'Connect')}
         </PrimaryButton>

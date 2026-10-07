@@ -185,17 +185,17 @@ export const MatchCelebration = ({
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '26px',
-              height: '100px',
+              height: '108px',
             }}
           >
             {/* User Avatar */}
             <div
               style={{
-                width: '88px',
-                height: '88px',
+                width: '92px',
+                height: '92px',
                 borderRadius: 'var(--radius-full)',
                 border: '4px solid #FFFFFF',
-                boxShadow: 'var(--shadow-float)',
+                boxShadow: '0 8px 24px rgba(184, 50, 79, 0.20), 0 2px 8px rgba(0,0,0,0.06)',
                 overflow: 'hidden',
                 marginRight: '-18px',
                 position: 'relative',
@@ -215,29 +215,29 @@ export const MatchCelebration = ({
               style={{
                 position: 'absolute',
                 zIndex: 4,
-                width: '42px',
-                height: '42px',
+                width: '46px',
+                height: '46px',
                 borderRadius: 'var(--radius-full)',
-                background: 'var(--gradient-romantic)',
+                background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 4px 14px rgba(184, 50, 79, 0.45)',
-                border: '3px solid #FFFFFF',
+                boxShadow: '0 6px 20px rgba(184, 50, 79, 0.50)',
+                border: '3.5px solid #FFFFFF',
                 animation: 'heartBurst 600ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
               }}
             >
-              <Heart size={20} fill="#FFFFFF" color="#FFFFFF" />
+              <Heart size={22} fill="#FFFFFF" color="#FFFFFF" />
             </div>
 
             {/* Matched Avatar */}
             <div
               style={{
-                width: '88px',
-                height: '88px',
+                width: '92px',
+                height: '92px',
                 borderRadius: 'var(--radius-full)',
                 border: '4px solid #FFFFFF',
-                boxShadow: 'var(--shadow-float)',
+                boxShadow: '0 8px 24px rgba(197, 160, 89, 0.25), 0 2px 8px rgba(0,0,0,0.06)',
                 overflow: 'hidden',
                 marginLeft: '-18px',
                 position: 'relative',
@@ -257,28 +257,30 @@ export const MatchCelebration = ({
           <h2
             id="match-celebration-title"
             style={{
-              fontFamily: 'var(--font-family-brand)',
-              fontSize: '25px',
-              fontWeight: '800',
-              letterSpacing: '-0.02em',
+              fontFamily: 'var(--font-family-serif)',
+              fontSize: '32px',
+              fontWeight: '600',
+              letterSpacing: '-0.015em',
               color: 'var(--color-text-primary)',
               marginBottom: '8px',
+              lineHeight: 1.15,
             }}
           >
-            It’s a Match<span style={{ color: 'var(--color-primary)' }}>!</span>
+            A Mutual Resonance<span style={{ color: 'var(--color-primary)' }}>.</span>
           </h2>
 
           <p
             style={{
-              fontFamily: 'var(--font-family-body)',
-              fontSize: '14.5px',
+              fontFamily: 'var(--font-family-editorial)',
+              fontSize: '16px',
+              fontStyle: 'italic',
               color: 'var(--color-text-secondary)',
-              lineHeight: 1.5,
+              lineHeight: 1.6,
               marginBottom: '20px',
-              padding: '0 12px',
+              padding: '0 8px',
             }}
           >
-            You and <strong style={{ color: 'var(--color-text-primary)' }}>{partnerName}</strong> have expressed mutual interest. Start the conversation with an intentional icebreaker.
+            You and <strong style={{ color: 'var(--color-text-primary)', fontStyle: 'normal' }}>{partnerName}</strong> share intentional interest. Begin your journey with a high-signal conversation.
           </p>
 
           {compatibilityScore && (

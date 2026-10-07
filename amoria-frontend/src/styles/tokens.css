@@ -77,6 +77,8 @@
   /* Typography Families */
   --font-family-brand: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-family-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family-serif: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+  --font-family-editorial: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
 
   /* Typography Scale */
   --font-size-display-2xl: clamp(2.25rem, 5vw, 3.25rem); /* 36px to 52px */
@@ -126,9 +128,12 @@
   --shadow-subtle: 0 1px 4px rgba(28, 32, 36, 0.04), 0 1px 2px rgba(28, 32, 36, 0.02);
   --shadow-card: 0 4px 20px -2px rgba(28, 32, 36, 0.05), 0 2px 6px -1px rgba(28, 32, 36, 0.02);
   --shadow-card-hover: 0 16px 36px -4px rgba(184, 50, 79, 0.12), 0 4px 12px -2px rgba(28, 32, 36, 0.04);
+  --shadow-card-elevated: 0 20px 48px -10px rgba(184, 50, 79, 0.09), 0 8px 24px -4px rgba(28, 32, 36, 0.04);
   --shadow-float: 0 16px 38px -4px rgba(28, 32, 36, 0.10), 0 4px 14px -2px rgba(28, 32, 36, 0.04);
+  --shadow-luxury: 0 26px 64px -12px rgba(184, 50, 79, 0.13), 0 10px 24px -4px rgba(28, 32, 36, 0.04);
   --shadow-romantic: 0 8px 24px -2px rgba(184, 50, 79, 0.24);
   --shadow-romantic-hover: 0 14px 34px -2px rgba(184, 50, 79, 0.36);
+  --shadow-gold-glow: 0 8px 28px rgba(197, 160, 89, 0.28);
   --shadow-modal: 0 28px 64px -10px rgba(28, 32, 36, 0.20), 0 10px 28px -4px rgba(28, 32, 36, 0.08);
 
   /* Motion & Transitions */
@@ -256,6 +261,23 @@ a {
   0% { transform: translateY(0) scale(0.8); opacity: 0; }
   30% { opacity: 0.9; }
   100% { transform: translateY(-40px) scale(1.2); opacity: 0; }
+}
+
+@keyframes floatHeart {
+  0% { transform: translateY(0) scale(0.6) rotate(0deg); opacity: 0; }
+  25% { opacity: 0.95; transform: translateY(-24px) scale(1.15) rotate(-6deg); }
+  60% { transform: translateY(-60px) scale(1.0) rotate(8deg); opacity: 0.8; }
+  100% { transform: translateY(-110px) scale(0.7) rotate(-4deg); opacity: 0; }
+}
+
+@keyframes ambientGlow {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.06); }
+}
+
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }
 
 @keyframes pulseRomantic {
