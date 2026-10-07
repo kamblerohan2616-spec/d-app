@@ -262,7 +262,7 @@ export const UserProfilePage = () => {
   ];
 
   return (
-    <div style={{ maxWidth: '720px', width: '100%', margin: '0 auto', padding: '16px 16px 88px 16px' }}>
+    <div style={{ maxWidth: '720px', width: '100%', margin: '0 auto', padding: '16px 16px 88px 16px', boxSizing: 'border-box' }} className="user-profile-page-wrapper">
       {/* Top Back Navigation Bar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
         <button
@@ -418,11 +418,11 @@ export const UserProfilePage = () => {
         </div>
 
         {/* Content Body */}
-        <div style={{ padding: '0 28px 28px 28px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <div style={{ padding: '0 28px 28px 28px', display: 'flex', flexDirection: 'column', gap: '24px', minWidth: 0, boxSizing: 'border-box' }} className="user-profile-content-body">
           {/* Header Info */}
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-              <h1 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '26px', fontWeight: '800', color: 'var(--color-text-primary)' }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+              <h1 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '26px', fontWeight: '800', color: 'var(--color-text-primary)', wordBreak: 'break-word' }}>
                 {displayName}{profile.age ? ', ' + profile.age : ''}
               </h1>
               <VerificationBadge status={profile?.verificationStatus || (profile?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="md" showText={true} />
@@ -466,10 +466,12 @@ export const UserProfilePage = () => {
                 fontWeight: '600',
                 fontFamily: 'var(--font-family-brand)',
                 alignSelf: 'flex-start',
+                maxWidth: '100%',
+                boxSizing: 'border-box',
               }}
             >
-              <Heart size={15} fill="var(--color-primary)" />
-              <span>{t('common.seeking', 'Seeking')}: {profile.relationshipIntention.replace(/_/g, ' ')}</span>
+              <Heart size={15} fill="var(--color-primary)" style={{ flexShrink: 0 }} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('common.seeking', 'Seeking')}: {profile.relationshipIntention.replace(/_/g, ' ')}</span>
             </div>
           )}
 
@@ -483,9 +485,11 @@ export const UserProfilePage = () => {
               display: 'flex',
               flexDirection: 'column',
               gap: '14px',
+              boxSizing: 'border-box',
+              minWidth: 0,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '14px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
                 {t('compatibility.pillarsTitle', '5-Pillar Compatibility Breakdown')}
               </span>
@@ -496,10 +500,12 @@ export const UserProfilePage = () => {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {pillars.map((p, idx) => (
-                <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                    <span>{p.label} <span style={{ color: 'var(--color-text-tertiary)' }}>({p.weight})</span></span>
-                    <span style={{ fontWeight: '600', color: p.score !== null ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)' }}>
+                <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: '12px', color: 'var(--color-text-secondary)', gap: '8px' }}>
+                    <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {p.label} <span style={{ color: 'var(--color-text-tertiary)' }}>({p.weight})</span>
+                    </span>
+                    <span style={{ fontWeight: '600', flexShrink: 0, color: p.score !== null ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)' }}>
                       {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'Not enough data')}
                     </span>
                   </div>
@@ -521,11 +527,11 @@ export const UserProfilePage = () => {
 
           {/* Bio / Story */}
           {(profile.bio || profile.intro) && (
-            <div>
+            <div style={{ minWidth: 0 }}>
               <h3 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px', color: 'var(--color-text-primary)' }}>
                 About Me
               </h3>
-              <p style={{ fontSize: '14.5px', color: 'var(--color-text-secondary)', lineHeight: '1.65' }}>
+              <p style={{ fontSize: '14.5px', color: 'var(--color-text-secondary)', lineHeight: '1.65', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                 {profile.bio || profile.intro}
               </p>
             </div>
@@ -606,6 +612,9 @@ export const UserProfilePage = () => {
           bottom: 0,
           left: 0,
           right: 0,
+          width: '100%',
+          maxWidth: '100%',
+          boxSizing: 'border-box',
           padding: '12px 20px calc(14px + env(safe-area-inset-bottom, 0px)) 20px',
           backgroundColor: 'rgba(255, 255, 255, 0.95)',
           backdropFilter: 'blur(12px)',
@@ -613,25 +622,28 @@ export const UserProfilePage = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '14px',
+          gap: '12px',
           zIndex: 'var(--z-sticky)',
           boxShadow: '0 -4px 16px rgba(28, 32, 36, 0.08)',
         }}
+        className="profile-bottom-bar"
       >
         <IconButton
           icon={X}
           onClick={handlePass}
           label="Pass with Respect"
-          size={46}
+          size={44}
           variant="secondary"
+          className="profile-bottom-btn"
         />
 
         <IconButton
           icon={Sparkles}
           onClick={() => setNoteModalOpen(true)}
           label="Express Special Interest"
-          size={46}
+          size={44}
           variant="gold"
+          className="profile-bottom-btn"
         />
 
         <PrimaryButton
@@ -640,7 +652,8 @@ export const UserProfilePage = () => {
           loading={actionLoading}
           icon={Heart}
           size="md"
-          style={{ minWidth: '180px' }}
+          className="profile-connect-btn"
+          style={{ flex: '1 1 auto', maxWidth: '240px', minWidth: 0 }}
         >
           {t('discover.connect', 'Connect')}
         </PrimaryButton>
@@ -649,8 +662,9 @@ export const UserProfilePage = () => {
           icon={Bookmark}
           onClick={handleToggleFavorite}
           label={isFavorite ? 'Remove Favorite' : 'Save Favorite'}
-          size={46}
+          size={44}
           variant={isFavorite ? 'gold' : 'secondary'}
+          className="profile-bottom-btn"
         />
       </div>
 
@@ -779,6 +793,45 @@ export const UserProfilePage = () => {
           }
         }}
       />
+
+      {/* Responsive Inline Styles for Mobile Viewports */}
+      <style>{`
+        @media (max-width: 640px) {
+          .user-profile-page-wrapper {
+            padding: 12px 12px 84px 12px !important;
+          }
+          .user-profile-content-body {
+            padding: 0 16px 20px 16px !important;
+            gap: 18px !important;
+          }
+          .profile-bottom-bar {
+            padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)) 12px !important;
+            gap: 8px !important;
+          }
+          .profile-bottom-btn {
+            width: 42px !important;
+            height: 42px !important;
+            min-width: 42px !important;
+          }
+        }
+        @media (max-width: 360px) {
+          .user-profile-page-wrapper {
+            padding: 10px 8px 80px 8px !important;
+          }
+          .user-profile-content-body {
+            padding: 0 12px 16px 12px !important;
+          }
+          .profile-bottom-bar {
+            padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)) 8px !important;
+            gap: 6px !important;
+          }
+          .profile-bottom-btn {
+            width: 38px !important;
+            height: 38px !important;
+            min-width: 38px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 };

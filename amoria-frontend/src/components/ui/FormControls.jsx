@@ -500,19 +500,25 @@ export const SearchInput = ({
 );
 
 export const SegmentedControl = ({
-  options = [], // [{ value, label, icon: Icon }]
+  options = [], // [{ value, label, mobileLabel, icon: Icon }]
   value,
   onChange,
+  fullWidth = false,
   className = '',
+  style = {},
 }) => (
   <div
     style={{
-      display: 'inline-flex',
+      display: fullWidth ? 'flex' : 'inline-flex',
+      width: fullWidth ? '100%' : 'auto',
+      minWidth: 0,
       backgroundColor: 'var(--color-surface-subtle)',
       padding: '4px',
       borderRadius: 'var(--radius-full)',
       border: '1px solid var(--color-border)',
       gap: '2px',
+      boxSizing: 'border-box',
+      ...style,
     }}
     className={className}
   >
@@ -525,10 +531,13 @@ export const SegmentedControl = ({
           type="button"
           onClick={() => onChange(opt.value)}
           style={{
+            flex: fullWidth ? 1 : 'initial',
+            minWidth: 0,
             display: 'inline-flex',
             alignItems: 'center',
+            justifyContent: 'center',
             gap: '6px',
-            padding: '7px 16px',
+            padding: '7px 12px',
             borderRadius: 'var(--radius-full)',
             border: 'none',
             fontSize: '13px',
@@ -540,10 +549,13 @@ export const SegmentedControl = ({
             cursor: 'pointer',
             transition: 'all var(--transition-fast)',
             whiteSpace: 'nowrap',
+            boxSizing: 'border-box',
           }}
         >
-          {Icon && <Icon size={15} />}
-          <span>{opt.label}</span>
+          {Icon && <Icon size={15} style={{ flexShrink: 0 }} />}
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
+            {opt.label}
+          </span>
         </button>
       );
     })}

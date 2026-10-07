@@ -307,7 +307,7 @@ export const DiscoverPage = () => {
   ];
 
   return (
-    <div style={{ maxWidth: '640px', width: '100%', margin: '0 auto', padding: '16px 16px 36px 16px' }}>
+    <div className="discover-page-container">
       {/* Top Controls: Mode Switcher & Filter Trigger */}
       <div
         style={{
@@ -316,12 +316,17 @@ export const DiscoverPage = () => {
           justifyContent: 'space-between',
           gap: '12px',
           marginBottom: '20px',
+          width: '100%',
+          boxSizing: 'border-box',
         }}
+        className="discover-top-controls"
       >
         <SegmentedControl
+          fullWidth
+          style={{ flex: 1, minWidth: 0 }}
           options={[
-            { value: 'daily', label: t('discover.dailyCurated', "Today's Curated (Top 5)"), icon: Sparkles },
-            { value: 'all', label: t('discover.exploreAll', 'Explore All Candidates'), icon: Compass },
+            { value: 'daily', label: t('discover.dailyCurated', "Curated (Top 5)"), icon: Sparkles },
+            { value: 'all', label: t('discover.exploreAll', 'Explore All'), icon: Compass },
           ]}
           value={curatedMode}
           onChange={(newMode) => {
@@ -333,6 +338,7 @@ export const DiscoverPage = () => {
         <button
           type="button"
           onClick={() => setFiltersOpen(true)}
+          className="discover-filter-btn"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -347,10 +353,14 @@ export const DiscoverPage = () => {
             fontWeight: '600',
             cursor: 'pointer',
             height: '40px',
+            flexShrink: 0,
+            boxSizing: 'border-box',
+            transition: 'all var(--transition-fast)',
           }}
           title="Filter candidates"
+          aria-label="Filter candidates"
         >
-          <SlidersHorizontal size={15} />
+          <SlidersHorizontal size={15} style={{ flexShrink: 0 }} />
           <span>{t('common.filter', 'Filter')}</span>
         </button>
       </div>
@@ -498,14 +508,17 @@ export const DiscoverPage = () => {
             <div
               style={{
                 position: 'absolute',
-                bottom: '16px',
-                left: '16px',
-                right: '16px',
+                bottom: '12px',
+                left: '12px',
+                right: '12px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                gap: '8px',
                 zIndex: 2,
                 pointerEvents: 'none',
+                flexWrap: 'wrap',
+                boxSizing: 'border-box',
               }}
             >
               <CompatibilityBadge
@@ -520,10 +533,21 @@ export const DiscoverPage = () => {
           </div>
 
           {/* Profile Details */}
-          <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div
+            style={{
+              padding: '24px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '18px',
+              width: '100%',
+              boxSizing: 'border-box',
+              minWidth: 0,
+            }}
+            className="discover-details-padding"
+          >
             {/* Name, Age, Profession, Location */}
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+            <div style={{ width: '100%', minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
                 <h2
                   onClick={() => navigate(`/profile/${currentCandidate.userId || currentCandidate.id}`)}
                   style={{
@@ -532,6 +556,7 @@ export const DiscoverPage = () => {
                     fontWeight: '800',
                     color: 'var(--color-text-primary)',
                     cursor: 'pointer',
+                    wordBreak: 'break-word',
                   }}
                 >
                   {candidateName}{currentCandidate.age ? `, ${currentCandidate.age}` : ''}
@@ -571,10 +596,14 @@ export const DiscoverPage = () => {
                   fontWeight: '600',
                   fontFamily: 'var(--font-family-brand)',
                   alignSelf: 'flex-start',
+                  maxWidth: '100%',
+                  boxSizing: 'border-box',
                 }}
               >
-                <Heart size={14} fill="var(--color-primary)" />
-                <span>{t('common.seeking', 'Seeking')}: {currentCandidate.relationshipIntention.replace(/_/g, ' ')}</span>
+                <Heart size={14} fill="var(--color-primary)" style={{ flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {t('common.seeking', 'Seeking')}: {currentCandidate.relationshipIntention.replace(/_/g, ' ')}
+                </span>
               </div>
             )}
 
@@ -588,24 +617,41 @@ export const DiscoverPage = () => {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '12px',
+                width: '100%',
+                boxSizing: 'border-box',
+                minWidth: 0,
               }}
+              className="discover-compatibility-card"
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '13px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                  width: '100%',
+                  boxSizing: 'border-box',
+                }}
+                className="discover-compatibility-header"
+              >
+                <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '13px', fontWeight: '700', color: 'var(--color-text-primary)', minWidth: 0 }}>
                   {t('compatibility.pillarsTitle', '5-Pillar Compatibility Breakdown')}
                 </span>
-                <span style={{ fontSize: '12px', fontWeight: '700', color: compatibilityScore ? 'var(--color-success)' : 'var(--color-text-tertiary)' }}>
+                <span style={{ fontSize: '12px', fontWeight: '700', color: compatibilityScore ? 'var(--color-success)' : 'var(--color-text-tertiary)', flexShrink: 0 }}>
                   {compatibilityScore ? `${compatibilityScore}% ${t('compatibility.match', 'Match')}` : t('compatibility.evaluating', 'Compatibility Analysis')}
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', boxSizing: 'border-box' }}>
                 {pillars.map((p, idx) => (
-                  <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--color-text-secondary)' }}>
-                      <span>{p.label} <span style={{ color: 'var(--color-text-tertiary)' }}>({p.weight})</span></span>
-                      <span style={{ fontWeight: '600', color: p.score !== null ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)' }}>
-                        {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'Not enough data')}
+                  <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '3px', width: '100%', minWidth: 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', fontSize: '11.5px', color: 'var(--color-text-secondary)', width: '100%', minWidth: 0 }}>
+                      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {p.label} <span style={{ color: 'var(--color-text-tertiary)' }}>({p.weight})</span>
+                      </span>
+                      <span style={{ fontWeight: '600', color: p.score !== null ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)', flexShrink: 0 }}>
+                        {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'N/A')}
                       </span>
                     </div>
                     <div style={{ width: '100%', height: '5px', backgroundColor: 'var(--color-surface-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
@@ -635,17 +681,20 @@ export const DiscoverPage = () => {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: '8px',
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  minWidth: 0,
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-success)', fontWeight: '600', fontSize: '13px', fontFamily: 'var(--font-family-brand)' }}>
-                  <Sparkles size={15} />
+                  <Sparkles size={15} style={{ flexShrink: 0 }} />
                   <span>{t('discover.whyConnect', 'Why You May Connect')}</span>
                 </div>
-                <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px', width: '100%', minWidth: 0 }}>
                   {currentCandidate.whyConnect.map((reason, idx) => (
-                    <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '13px', color: 'var(--color-text-primary)', lineHeight: '1.45' }}>
+                    <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '13px', color: 'var(--color-text-primary)', lineHeight: '1.45', width: '100%', minWidth: 0 }}>
                       <CheckCircle2 size={15} color="var(--color-success)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                      <span>{reason}</span>
+                      <span style={{ minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word', flex: 1 }}>{reason}</span>
                     </li>
                   ))}
                 </ul>
@@ -664,6 +713,11 @@ export const DiscoverPage = () => {
                   backgroundColor: 'var(--color-surface-subtle)',
                   borderRadius: 'var(--radius-md)',
                   borderLeft: '3px solid var(--color-primary)',
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  minWidth: 0,
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
                 }}
               >
                 "{currentCandidate.intro || currentCandidate.bio}"
@@ -672,7 +726,7 @@ export const DiscoverPage = () => {
 
             {/* Interests Chips */}
             {currentCandidate.interests && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', width: '100%', boxSizing: 'border-box' }}>
                 {(Array.isArray(currentCandidate.interests) ? currentCandidate.interests : currentCandidate.interests.split(',')).map((interest, idx) => (
                   <Badge key={idx} variant="neutral" size="sm">
                     {typeof interest === 'string' ? interest.trim() : interest}
@@ -687,10 +741,13 @@ export const DiscoverPage = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '12px',
+                gap: '10px',
                 paddingTop: '16px',
                 borderTop: '1px solid var(--color-border)',
+                width: '100%',
+                boxSizing: 'border-box',
               }}
+              className="discover-action-suite"
             >
               {/* Pass Button */}
               <IconButton
@@ -698,8 +755,9 @@ export const DiscoverPage = () => {
                 onClick={handlePass}
                 disabled={actionLoading}
                 label={t('discover.pass', 'Pass with Respect')}
-                size={46}
+                size={44}
                 variant="secondary"
+                className="discover-action-btn-icon"
               />
 
               {/* Express Special Interest with Note */}
@@ -708,8 +766,9 @@ export const DiscoverPage = () => {
                 onClick={() => setNoteModalOpen(true)}
                 disabled={actionLoading}
                 label={t('discover.specialInterest', 'Express Special Interest')}
-                size={46}
+                size={44}
                 variant="gold"
+                className="discover-action-btn-icon"
               />
 
               {/* Connect / Like */}
@@ -719,7 +778,8 @@ export const DiscoverPage = () => {
                 loading={actionLoading}
                 icon={Heart}
                 size="md"
-                style={{ flex: 1 }}
+                className="discover-connect-btn"
+                style={{ flex: 1, minWidth: 0 }}
               >
                 {t('discover.connect', 'Connect')}
               </PrimaryButton>
@@ -729,17 +789,19 @@ export const DiscoverPage = () => {
                 icon={Bookmark}
                 onClick={handleToggleFavorite}
                 label={isFavorite ? 'Remove Favorite' : 'Save Favorite'}
-                size={46}
+                size={44}
                 variant={isFavorite ? 'gold' : 'secondary'}
+                className="discover-action-btn-icon"
               />
 
               {/* More Actions (Block/Report) */}
               <button
                 type="button"
                 onClick={() => setReportModalOpen(true)}
+                className="discover-more-btn"
                 style={{
-                  width: '38px',
-                  height: '38px',
+                  width: '36px',
+                  height: '36px',
                   borderRadius: 'var(--radius-full)',
                   border: 'none',
                   backgroundColor: 'transparent',
@@ -748,8 +810,11 @@ export const DiscoverPage = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  flexShrink: 0,
+                  transition: 'all var(--transition-fast)',
                 }}
                 title="Safety options"
+                aria-label="Safety options"
               >
                 <MoreVertical size={18} />
               </button>
@@ -1028,6 +1093,86 @@ export const DiscoverPage = () => {
         confirmText="Block Member"
         isDanger={true}
       />
+
+      {/* Mobile Responsive Layout Styles */}
+      <style>{`
+        .discover-page-container {
+          box-sizing: border-box;
+          max-width: 640px;
+          width: 100%;
+          margin: 0 auto;
+          padding: 16px 16px 36px 16px;
+        }
+        @media (max-width: 639px) {
+          .discover-page-container {
+            padding: 12px 12px 28px 12px !important;
+          }
+          .discover-top-controls {
+            gap: 8px !important;
+            margin-bottom: 14px !important;
+          }
+          .discover-filter-btn {
+            width: 40px !important;
+            height: 40px !important;
+            padding: 0 !important;
+            justify-content: center !important;
+            border-radius: var(--radius-full) !important;
+          }
+          .discover-filter-btn span {
+            display: none !important;
+          }
+          .discover-details-padding {
+            padding: 18px 14px 18px 14px !important;
+            gap: 16px !important;
+          }
+          .discover-compatibility-card {
+            padding: 14px 12px !important;
+          }
+          .discover-compatibility-header {
+            flex-wrap: wrap !important;
+            gap: 4px !important;
+          }
+          .discover-action-suite {
+            gap: 8px !important;
+            padding-top: 14px !important;
+          }
+          .discover-action-btn-icon {
+            width: 40px !important;
+            height: 40px !important;
+          }
+          .discover-connect-btn {
+            padding: 8px 12px !important;
+            font-size: 13px !important;
+            height: 40px !important;
+            min-height: 40px !important;
+          }
+        }
+        @media (max-width: 360px) {
+          .discover-page-container {
+            padding: 8px 8px 24px 8px !important;
+          }
+          .discover-details-padding {
+            padding: 14px 10px 14px 10px !important;
+          }
+          .discover-action-suite {
+            gap: 6px !important;
+          }
+          .discover-action-btn-icon {
+            width: 36px !important;
+            height: 36px !important;
+          }
+          .discover-connect-btn {
+            padding: 6px 8px !important;
+            font-size: 12px !important;
+            height: 36px !important;
+            min-height: 36px !important;
+          }
+          .discover-more-btn {
+            width: 32px !important;
+            height: 32px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 };

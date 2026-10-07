@@ -146,10 +146,13 @@ export const AppLayout = () => {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '16px',
+            width: '100%',
+            boxSizing: 'border-box',
           }}
+          className="header-inner"
         >
           {/* Brand Logo */}
-          <NavLink to="/discover" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <NavLink to="/discover" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, minWidth: 0 }}>
             <span
               style={{
                 fontFamily: 'var(--font-family-brand)',
@@ -158,6 +161,7 @@ export const AppLayout = () => {
                 letterSpacing: '-0.02em',
                 color: 'var(--color-text-primary)',
               }}
+              className="brand-title"
             >
               Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
             </span>
@@ -174,6 +178,7 @@ export const AppLayout = () => {
                 borderRadius: 'var(--radius-full)',
                 border: '1px solid var(--color-accent-gold-border)',
               }}
+              className="brand-pill"
             >
               Intentional
             </span>
@@ -240,7 +245,7 @@ export const AppLayout = () => {
           </nav>
 
           {/* Right Controls: Notifications, Language, Profile */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }} className="header-right-controls">
             {/* Notification Bell */}
             <NavLink
               to="/notifications"
@@ -256,7 +261,9 @@ export const AppLayout = () => {
                 border: '1.5px solid var(--color-border)',
                 position: 'relative',
                 transition: 'all var(--transition-fast)',
+                flexShrink: 0,
               }}
+              className="header-icon-btn"
               title="Notifications"
               aria-label="Notifications"
             >
@@ -287,7 +294,7 @@ export const AppLayout = () => {
             </NavLink>
 
             {/* Language Switcher */}
-            <div style={{ position: 'relative' }}>
+            <div style={{ position: 'relative', flexShrink: 0 }}>
               <button
                 type="button"
                 onClick={() => setLangMenuOpen(!langMenuOpen)}
@@ -307,13 +314,15 @@ export const AppLayout = () => {
                   height: '40px',
                   outline: 'none',
                   transition: 'all var(--transition-fast)',
+                  boxSizing: 'border-box',
                 }}
+                className="lang-switcher-btn"
                 onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-border-hover)')}
                 onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
                 title="Change language"
               >
                 <Globe size={16} color="var(--color-primary)" />
-                <span>{languageLabels[language] || 'English'}</span>
+                <span className="lang-switcher-text">{languageLabels[language] || 'English'}</span>
               </button>
 
               {langMenuOpen && (
@@ -614,7 +623,7 @@ export const AppLayout = () => {
       </header>
 
       {/* Main Page Content */}
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column' }} className="app-main">
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', width: '100%', maxWidth: '100%', boxSizing: 'border-box' }} className="app-main">
         <Outlet />
       </main>
 
@@ -625,6 +634,9 @@ export const AppLayout = () => {
           bottom: 0,
           left: 0,
           right: 0,
+          width: '100%',
+          maxWidth: '100%',
+          boxSizing: 'border-box',
           height: 'calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px))',
           paddingBottom: 'env(safe-area-inset-bottom, 0px)',
           backgroundColor: 'rgba(255, 255, 255, 0.98)',
@@ -650,7 +662,7 @@ export const AppLayout = () => {
               className={`bottom-nav-item ${isActive ? 'active' : ''}`}
             >
               <div style={{ position: 'relative' }}>
-                <Icon size={21} strokeWidth={isActive ? 2.4 : 1.8} />
+                <Icon size={20} strokeWidth={isActive ? 2.4 : 1.8} />
                 {tab.badge > 0 && (
                   <span
                     style={{
@@ -671,7 +683,7 @@ export const AppLayout = () => {
                   </span>
                 )}
               </div>
-              <span>{tab.label}</span>
+              <span className="bottom-nav-label">{tab.label}</span>
             </NavLink>
           );
         })}
@@ -703,8 +715,40 @@ export const AppLayout = () => {
           .mobile-bottom-nav {
             display: flex !important;
           }
+          .header-inner {
+            padding: 0 12px !important;
+            gap: 8px !important;
+          }
           .app-main {
             padding-bottom: calc(var(--bottom-nav-height) + 16px + env(safe-area-inset-bottom, 0px)) !important;
+          }
+        }
+        @media (max-width: 420px) {
+          .header-inner {
+            padding: 0 8px !important;
+            gap: 6px !important;
+          }
+          .brand-title {
+            font-size: 19px !important;
+          }
+          .brand-pill {
+            display: none !important;
+          }
+          .header-right-controls {
+            gap: 6px !important;
+          }
+          .lang-switcher-text {
+            display: none !important;
+          }
+          .lang-switcher-btn {
+            padding: 0 !important;
+            width: 36px !important;
+            height: 36px !important;
+            justify-content: center !important;
+          }
+          .header-icon-btn {
+            width: 36px !important;
+            height: 36px !important;
           }
         }
         .menu-btn {
@@ -731,17 +775,29 @@ export const AppLayout = () => {
           flex-direction: column;
           align-items: center;
           justifyContent: center;
-          gap: 3px;
+          gap: 2px;
           color: var(--color-text-tertiary);
-          font-size: 11px;
+          font-size: 10.5px;
           font-family: var(--font-family-brand);
           font-weight: 500;
           text-decoration: none;
-          padding: 6px 12px;
-          min-width: 52px;
+          padding: 4px 2px;
+          flex: 1 1 0;
+          width: 20%;
+          min-width: 0;
           min-height: 48px;
+          box-sizing: border-box;
           transition: color var(--transition-fast), transform var(--transition-fast);
           position: relative;
+        }
+        .bottom-nav-item .bottom-nav-label {
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          font-size: 10px;
+          display: block;
+          line-height: 1.2;
         }
         .bottom-nav-item:active {
           transform: scale(0.92);
