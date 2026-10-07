@@ -7,21 +7,13 @@ import {
   MapPin,
   Briefcase,
   GraduationCap,
-  ShieldAlert,
-  Ban,
   ChevronLeft,
   ChevronRight,
   Sparkles,
   Bookmark,
   Lock,
   Unlock,
-  CheckCircle2,
-  Clock,
-  ShieldCheck,
   Send,
-  Coffee,
-  Compass,
-  Users,
 } from 'lucide-react';
 import profileApi from '../api/profileApi';
 import discoveryApi from '../api/discoveryApi';
@@ -30,15 +22,18 @@ import compatibilityApi from '../api/compatibilityApi';
 import favoriteApi from '../api/favoriteApi';
 import photoAccessApi from '../api/photoAccessApi';
 import visitorApi from '../api/visitorApi';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { VerificationBadge, CompatibilityBadge, Badge } from '../components/ui/Badges';
 import { PrimaryButton, SecondaryButton, IconButton } from '../components/ui/Buttons';
 import { ConfirmationDialog, Modal } from '../components/ui/Overlays';
 import { SkeletonLoader, ErrorState } from '../components/ui/Feedback';
+import { MatchCelebration } from '../components/ui/MatchCelebration';
 
 export const UserProfilePage = () => {
   const { userId } = useParams();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
   const { t } = useTranslation();
@@ -48,6 +43,7 @@ export const UserProfilePage = () => {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [matchModalData, setMatchModalData] = useState(null);
 
   const [blockDialogOpen, setBlockDialogOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -131,7 +127,14 @@ export const UserProfilePage = () => {
     try {
       const res = await discoveryApi.like(userId, note);
       if (res.success) {
-        toast.success(note ? 'Note & interest sent.' : 'Interest expressed successfully.');
+        if (res.data?.match || res.data?.isMatch) {
+          setMatchModalData({
+            match: res.data.match,
+            candidate: profile,
+          });
+        } else {
+          toast.success(note ? 'Special note & interest sent.' : 'Interest expressed successfully.');
+        }
         setNoteModalOpen(false);
         setLikeNote('');
       } else {
@@ -757,6 +760,24 @@ export const UserProfilePage = () => {
         description="They will no longer be able to view your profile, visit your page, or contact you."
         confirmText="Block Member"
         isDanger={true}
+      />
+
+      {/* Mutual Match Celebration Component */}
+      <MatchCelebration
+        isOpen={Boolean(matchModalData)}
+        onClose={() => setMatchModalData(null)}
+        currentUser={user}
+        matchedUser={matchModalData?.candidate}
+        matchId={matchModalData?.match?.id || matchModalData?.match?.matchId}
+        compatibilityScore={score}
+        onStartChat={(mId) => {
+          setMatchModalData(null);
+          if (mId) {
+            navigate(`/messages/${mId}`);
+          } else {
+            navigate('/matches');
+          }
+        }}
       />
     </div>
   );

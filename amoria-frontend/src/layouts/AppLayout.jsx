@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Compass,
@@ -738,14 +738,21 @@ export const AppLayout = () => {
           font-weight: 500;
           text-decoration: none;
           padding: 6px 12px;
-          min-width: 48px;
+          min-width: 52px;
           min-height: 48px;
           transition: color var(--transition-fast), transform var(--transition-fast);
           position: relative;
         }
+        .bottom-nav-item:active {
+          transform: scale(0.92);
+        }
         .bottom-nav-item.active {
           color: var(--color-primary);
-          font-weight: 600;
+          font-weight: 700;
+          transform: translateY(-1px);
+        }
+        .bottom-nav-item.active svg {
+          filter: drop-shadow(0 2px 6px rgba(184, 50, 79, 0.32));
         }
       `}</style>
     </div>

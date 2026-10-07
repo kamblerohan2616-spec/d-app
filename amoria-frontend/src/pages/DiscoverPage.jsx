@@ -7,9 +7,6 @@ import {
   MapPin,
   Briefcase,
   SlidersHorizontal,
-  ShieldAlert,
-  Ban,
-  MessageCircle,
   ChevronLeft,
   ChevronRight,
   Send,
@@ -28,6 +25,7 @@ import { Modal, ConfirmationDialog } from '../components/ui/Overlays';
 import { VerificationBadge, CompatibilityBadge, Badge } from '../components/ui/Badges';
 import { EmptyState, ErrorState, SkeletonLoader } from '../components/ui/Feedback';
 import { SegmentedControl } from '../components/ui/FormControls';
+import { MatchCelebration } from '../components/ui/MatchCelebration';
 
 export const DiscoverPage = () => {
   const { user } = useAuth();
@@ -43,6 +41,7 @@ export const DiscoverPage = () => {
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [cardAnimation, setCardAnimation] = useState(null); // 'swiping-left' | 'swiping-right' | 'super-like' | null
 
   // Filters state
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -162,10 +161,15 @@ export const DiscoverPage = () => {
             match: res.data.match,
             candidate: currentCandidate,
           });
+          handleNextCandidate();
         } else {
-          toast.success(note ? 'Note & interest sent.' : 'Interest expressed.');
+          toast.success(note ? 'Special note & interest sent.' : 'Interest expressed.');
+          setCardAnimation('swiping-right');
+          setTimeout(() => {
+            handleNextCandidate();
+            setCardAnimation(null);
+          }, 240);
         }
-        handleNextCandidate();
       } else {
         toast.error(res.message || 'Failed to express interest.');
       }
@@ -187,7 +191,11 @@ export const DiscoverPage = () => {
       const candidateId = currentCandidate.userId || currentCandidate.id;
       const res = await discoveryApi.pass(candidateId);
       if (res.success) {
-        handleNextCandidate();
+        setCardAnimation('swiping-left');
+        setTimeout(() => {
+          handleNextCandidate();
+          setCardAnimation(null);
+        }, 240);
       } else {
         toast.error(res.message || 'Unable to pass profile.');
       }
@@ -379,7 +387,13 @@ export const DiscoverPage = () => {
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
-            animation: 'fadeIn var(--transition-base)',
+            animation: cardAnimation === 'swiping-right'
+              ? 'cardSwipeRight 260ms ease-out forwards'
+              : cardAnimation === 'swiping-left'
+              ? 'cardSwipeLeft 260ms ease-out forwards'
+              : cardAnimation === 'super-like'
+              ? 'cardSuperLike 260ms ease-out forwards'
+              : 'fadeIn var(--transition-base)',
           }}
         >
           {/* Photo Area with Segmented Bar */}
@@ -788,59 +802,23 @@ export const DiscoverPage = () => {
         </div>
       </Modal>
 
-      {/* Mutual Match Celebration Modal */}
-      {matchModalData && (
-        <Modal
-          isOpen={true}
-          onClose={() => setMatchModalData(null)}
-          title={t('discover.matchSuccessTitle', "It's an Intentional Connection!")}
-        >
-          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', padding: '12px 0' }}>
-            <div
-              style={{
-                width: '68px',
-                height: '68px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: 'var(--color-primary-soft)',
-                color: 'var(--color-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 16px rgba(184, 50, 79, 0.22)',
-              }}
-            >
-              <Heart size={36} fill="var(--color-primary)" />
-            </div>
-
-            <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
-              {t('discover.matchSuccessDesc', 'You and {name} have mutually expressed interest in getting to know each other deeply.').replace('{name}', matchModalData.candidate?.name || 'Member')}
-            </p>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', marginTop: '8px' }}>
-              <PrimaryButton
-                onClick={() => {
-                  const matchId = matchModalData.match?.id || matchModalData.match?.matchId;
-                  setMatchModalData(null);
-                  if (matchId) {
-                    navigate(`/messages/${matchId}`);
-                  } else {
-                    navigate('/matches');
-                  }
-                }}
-                fullWidth
-                size="md"
-                icon={MessageCircle}
-              >
-                {t('discover.matchSuccessChat', 'Send First Message')}
-              </PrimaryButton>
-
-              <SecondaryButton onClick={() => setMatchModalData(null)} fullWidth size="md">
-                {t('discover.matchSuccessKeepBrowsing', 'Keep Reviewing Introductions')}
-              </SecondaryButton>
-            </div>
-          </div>
-        </Modal>
-      )}
+      {/* Mutual Match Celebration Component */}
+      <MatchCelebration
+        isOpen={Boolean(matchModalData)}
+        onClose={() => setMatchModalData(null)}
+        currentUser={user}
+        matchedUser={matchModalData?.candidate}
+        matchId={matchModalData?.match?.id || matchModalData?.match?.matchId}
+        compatibilityScore={matchModalData?.candidate?.compatibilityScore}
+        onStartChat={(mId) => {
+          setMatchModalData(null);
+          if (mId) {
+            navigate(`/messages/${mId}`);
+          } else {
+            navigate('/matches');
+          }
+        }}
+      />
 
             {/* Advanced Matchmaking Filter Modal */}
       {filtersOpen && (

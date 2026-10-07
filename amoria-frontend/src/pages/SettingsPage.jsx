@@ -280,7 +280,91 @@ export const SettingsPage = () => {
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
             <PrimaryButton onClick={handleSavePreferences} disabled={savingPrefs}>
-              {savingPrefs ? 'Saving...' : 'Save Preferences'}
+              {savingPrefs ? 'Saving...' : 'Save Notification Preferences'}
+            </PrimaryButton>
+          </div>
+        </div>
+
+        {/* Privacy & Member Visibility */}
+        <div style={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 'var(--radius-xl)',
+          border: '1px solid var(--color-border)',
+          boxShadow: 'var(--shadow-card)',
+          padding: '24px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '20px' }}>
+            <Lock size={20} style={{ color: 'var(--color-primary)' }} />
+            <div>
+              <h3 style={{ fontSize: '17px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+                Privacy & Discreet Visibility
+              </h3>
+              <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
+                Granular controls over how and when other members view your presence.
+              </span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {[
+              {
+                key: 'incognitoMode',
+                label: 'Incognito Browsing',
+                desc: 'Browse dossiers anonymously; only members you like can view your profile.'
+              },
+              {
+                key: 'hideOnlineStatus',
+                label: 'Discreet Online Presence',
+                desc: 'Hide the green active indicator from discovery and chat.'
+              },
+              {
+                key: 'readReceipts',
+                label: 'Message Read Receipts',
+                desc: 'Allow your mutual connections to see when you have viewed their letters.'
+              },
+              {
+                key: 'typingIndicator',
+                label: 'Real-time Typing Status',
+                desc: 'Show when you are composing a thoughtful message.'
+              },
+              {
+                key: 'visitorTracking',
+                label: 'Dossier Visitor Tracking',
+                desc: 'Record and review high-intent visitors who inspect your profile.'
+              },
+            ].map((item) => (
+              <div
+                key={item.key}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '12px 16px',
+                  borderRadius: 'var(--radius-lg)',
+                  backgroundColor: 'var(--color-surface-subtle)',
+                  border: '1px solid var(--color-border)'
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+                    {item.label}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                    {item.desc}
+                  </div>
+                </div>
+
+                <Toggle
+                  checked={Boolean(privacySettings[item.key])}
+                  onChange={() => setPrivacySettings((p) => ({ ...p, [item.key]: !p[item.key] }))}
+                />
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
+            <PrimaryButton onClick={handleSavePrivacy} disabled={savingPrivacy}>
+              {savingPrivacy ? 'Saving...' : 'Save Privacy Settings'}
             </PrimaryButton>
           </div>
         </div>

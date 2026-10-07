@@ -17,6 +17,7 @@ import {
   MoreVertical,
   Phone,
   Video,
+  Smile,
 } from 'lucide-react';
 import chatApi from '../api/chatApi';
 import matchApi from '../api/matchApi';
@@ -31,6 +32,7 @@ import { VerificationBadge, CompatibilityBadge } from '../components/ui/Badges';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { Modal } from '../components/ui/Overlays';
 import { SkeletonLoader, ErrorState } from '../components/ui/Feedback';
+import { ReactionPicker } from '../components/ui/ReactionPicker';
 import { formatMessageTime } from '../utils/formatters';
 
 export const ChatPage = () => {
@@ -67,6 +69,21 @@ export const ChatPage = () => {
 
   // WebSocket connection status
   const [wsStatus, setWsStatus] = useState('disconnected');
+
+  // Emotional Reactions State
+  const [reactionPickerMsgId, setReactionPickerMsgId] = useState(null);
+  const [messageReactions, setMessageReactions] = useState({});
+
+  const handleReactToMessage = (msgId, emoji) => {
+    setMessageReactions((prev) => {
+      const current = prev[msgId] || [];
+      const updated = current.includes(emoji)
+        ? current.filter((e) => e !== emoji)
+        : [...current, emoji];
+      return { ...prev, [msgId]: updated };
+    });
+    setReactionPickerMsgId(null);
+  };
 
   const messagesContainerRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -609,6 +626,7 @@ export const ChatPage = () => {
             }
 
             const isMe = msg.senderId === user?.id;
+            const msgReactions = messageReactions[msg.id] || [];
 
             return (
               <div
@@ -619,23 +637,97 @@ export const ChatPage = () => {
                   alignItems: isMe ? 'flex-end' : 'flex-start',
                   maxWidth: '78%',
                   alignSelf: isMe ? 'flex-end' : 'flex-start',
+                  position: 'relative',
+                  marginBottom: '2px',
                 }}
               >
-                <div
-                  style={{
-                    padding: '12px 16px',
-                    borderRadius: isMe ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                    backgroundColor: isMe ? 'var(--color-primary)' : '#FFFFFF',
-                    color: isMe ? '#FFFFFF' : 'var(--color-text-primary)',
-                    boxShadow: 'var(--shadow-subtle)',
-                    border: isMe ? 'none' : '1px solid var(--color-border)',
-                    fontSize: '14px',
-                    lineHeight: '1.5',
-                    wordBreak: 'break-word',
-                  }}
-                >
-                  {msg.content}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexDirection: isMe ? 'row-reverse' : 'row' }}>
+                  {/* Bubble */}
+                  <div
+                    style={{
+                      padding: '12px 18px',
+                      borderRadius: isMe ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
+                      background: isMe ? 'var(--gradient-romantic)' : '#FFFFFF',
+                      color: isMe ? '#FFFFFF' : 'var(--color-text-primary)',
+                      boxShadow: isMe ? '0 4px 16px rgba(184, 50, 79, 0.24)' : 'var(--shadow-card)',
+                      border: isMe ? 'none' : '1px solid var(--color-border)',
+                      fontSize: '14.5px',
+                      lineHeight: '1.5',
+                      wordBreak: 'break-word',
+                      position: 'relative',
+                    }}
+                  >
+                    {msg.content}
+                  </div>
+
+                  {/* Reaction trigger */}
+                  <div style={{ position: 'relative' }}>
+                    <button
+                      type="button"
+                      onClick={() => setReactionPickerMsgId(reactionPickerMsgId === msg.id ? null : msg.id)}
+                      title="Add reaction"
+                      aria-label="Add reaction"
+                      style={{
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: 'var(--radius-full)',
+                        border: '1px solid var(--color-border)',
+                        backgroundColor: '#FFFFFF',
+                        color: 'var(--color-text-tertiary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        boxShadow: 'var(--shadow-subtle)',
+                        opacity: 0.85,
+                        transition: 'all var(--transition-fast)',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.color = 'var(--color-primary)';
+                        e.currentTarget.style.transform = 'scale(1.12)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.color = 'var(--color-text-tertiary)';
+                        e.currentTarget.style.transform = 'scale(1)';
+                      }}
+                    >
+                      <Smile size={14} />
+                    </button>
+
+                    {reactionPickerMsgId === msg.id && (
+                      <ReactionPicker
+                        onSelect={(emoji) => handleReactToMessage(msg.id, emoji)}
+                        onClose={() => setReactionPickerMsgId(null)}
+                        position="top"
+                      />
+                    )}
+                  </div>
                 </div>
+
+                {/* Active Message Reactions Display */}
+                {msgReactions.length > 0 && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      marginTop: '4px',
+                      padding: '2px 8px',
+                      backgroundColor: '#FFFFFF',
+                      borderRadius: 'var(--radius-full)',
+                      border: '1px solid var(--color-border)',
+                      boxShadow: 'var(--shadow-subtle)',
+                      fontSize: '13px',
+                      animation: 'reactionPop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+                    }}
+                  >
+                    {msgReactions.map((emoji, idx) => (
+                      <span key={idx} style={{ cursor: 'pointer' }} onClick={() => handleReactToMessage(msg.id, emoji)}>
+                        {emoji}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 <div
                   style={{
@@ -685,11 +777,48 @@ export const ChatPage = () => {
         <div ref={messagesEndRef} />
       </div>
 
+      {/* Quick Emotional Suggestion Toolbar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          padding: '6px 18px',
+          backgroundColor: '#FFFFFF',
+          borderTop: '1px solid var(--color-border-subtle)',
+          overflowX: 'auto',
+        }}
+      >
+        <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', fontWeight: '600', whiteSpace: 'nowrap' }}>
+          Quick reactions:
+        </span>
+        {['❤️', '✨', '🥰', '😍', '☕', '💌', '🌸', '🥂'].map((em) => (
+          <button
+            key={em}
+            type="button"
+            onClick={() => setInputText((prev) => (prev ? `${prev} ${em}` : em))}
+            style={{
+              background: 'none',
+              border: 'none',
+              fontSize: '16px',
+              padding: '2px 6px',
+              borderRadius: 'var(--radius-sm)',
+              cursor: 'pointer',
+              transition: 'transform var(--transition-fast)',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.25)')}
+            onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+          >
+            {em}
+          </button>
+        ))}
+      </div>
+
       {/* Message Composer */}
       <form
         onSubmit={handleSendMessage}
         style={{
-          padding: '12px 18px calc(14px + env(safe-area-inset-bottom, 0px)) 18px',
+          padding: '10px 18px calc(12px + env(safe-area-inset-bottom, 0px)) 18px',
           borderTop: '1px solid var(--color-border)',
           backgroundColor: '#FFFFFF',
           display: 'flex',
@@ -701,11 +830,11 @@ export const ChatPage = () => {
           type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          placeholder={t('chat.inputPlaceholder', 'Type a thoughtful message...')}
+          placeholder={t('chat.inputPlaceholder', 'Type a thoughtful, intentional message...')}
           style={{
             flex: 1,
-            height: '46px',
-            padding: '0 16px',
+            height: '48px',
+            padding: '0 18px',
             borderRadius: 'var(--radius-full)',
             border: '1.5px solid var(--color-border)',
             backgroundColor: 'var(--color-surface-subtle)',
@@ -727,19 +856,21 @@ export const ChatPage = () => {
           type="submit"
           disabled={!inputText.trim() || sending}
           style={{
-            width: '46px',
-            height: '46px',
+            width: '48px',
+            height: '48px',
             borderRadius: 'var(--radius-full)',
             border: 'none',
-            backgroundColor: !inputText.trim() ? '#EAE7E1' : 'var(--color-primary)',
+            background: !inputText.trim() ? '#EAE7E1' : 'var(--gradient-romantic)',
             color: !inputText.trim() ? '#9BA4B2' : '#FFFFFF',
             cursor: !inputText.trim() ? 'not-allowed' : 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transition: 'all var(--transition-fast)',
+            boxShadow: !inputText.trim() ? 'none' : 'var(--shadow-romantic)',
+            transition: 'all var(--transition-base)',
             flexShrink: 0,
           }}
+          className="btn-press"
           aria-label="Send message"
         >
           {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}

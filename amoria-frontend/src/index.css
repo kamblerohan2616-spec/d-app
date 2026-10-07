@@ -1,4 +1,4 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap');
 @import './styles/tokens.css';
 
 :root {
@@ -101,3 +101,70 @@ a {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+/* Luxury Romantic Utilities */
+.gradient-text {
+  background: var(--gradient-romantic);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.gradient-gold-text {
+  background: var(--gradient-gold);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--color-border);
+}
+
+.romantic-glow {
+  box-shadow: 0 4px 22px rgba(184, 50, 79, 0.18);
+}
+
+.gold-glow {
+  box-shadow: 0 4px 20px rgba(197, 160, 89, 0.20);
+}
+
+.avatar-ring {
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px rgba(184, 50, 79, 0.14);
+}
+
+.avatar-ring-gold {
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px rgba(197, 160, 89, 0.35);
+}
+
+/* Micro interaction tap states */
+.tap-scale {
+  transition: transform var(--transition-fast);
+}
+.tap-scale:active {
+  transform: scale(0.95);
+}
+
+/* Form input base styling polish */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="tel"],
+input[type="number"],
+input[type="search"],
+textarea,
+select {
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 3px rgba(184, 50, 79, 0.12) !important;
+  outline: none !important;
+}
+

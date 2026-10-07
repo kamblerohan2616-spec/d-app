@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Loader2 } from 'lucide-react';
 
 export const PrimaryButton = ({
@@ -30,14 +30,14 @@ export const PrimaryButton = ({
         alignItems: 'center',
         justifyContent: 'center',
         gap: '8px',
-        backgroundColor: disabled ? '#EAE7E1' : 'var(--color-primary)',
+        background: disabled ? '#EAE7E1' : 'var(--gradient-romantic)',
         color: disabled ? '#9BA4B2' : '#FFFFFF',
         fontFamily: 'var(--font-family-brand)',
         fontWeight: '600',
         borderRadius: 'var(--radius-lg)',
         border: 'none',
         cursor: disabled || loading ? 'not-allowed' : 'pointer',
-        boxShadow: disabled ? 'none' : '0 3px 12px rgba(184, 50, 79, 0.22)',
+        boxShadow: disabled ? 'none' : 'var(--shadow-romantic)',
         transition: 'all var(--transition-base)',
         width: fullWidth ? '100%' : 'auto',
         outline: 'none',
@@ -46,26 +46,26 @@ export const PrimaryButton = ({
       }}
       onMouseEnter={(e) => {
         if (!disabled && !loading) {
-          e.currentTarget.style.backgroundColor = 'var(--color-primary-hover)';
-          e.currentTarget.style.transform = 'translateY(-1.5px)';
-          e.currentTarget.style.boxShadow = '0 6px 18px rgba(184, 50, 79, 0.32)';
+          e.currentTarget.style.filter = 'brightness(1.05)';
+          e.currentTarget.style.transform = 'translateY(-2px)';
+          e.currentTarget.style.boxShadow = 'var(--shadow-romantic-hover)';
         }
       }}
       onMouseLeave={(e) => {
         if (!disabled && !loading) {
-          e.currentTarget.style.backgroundColor = 'var(--color-primary)';
+          e.currentTarget.style.filter = 'none';
           e.currentTarget.style.transform = 'translateY(0)';
-          e.currentTarget.style.boxShadow = '0 3px 12px rgba(184, 50, 79, 0.22)';
+          e.currentTarget.style.boxShadow = 'var(--shadow-romantic)';
         }
       }}
       onMouseDown={(e) => {
         if (!disabled && !loading) {
-          e.currentTarget.style.transform = 'scale(0.98)';
+          e.currentTarget.style.transform = 'scale(0.97)';
         }
       }}
       onMouseUp={(e) => {
         if (!disabled && !loading) {
-          e.currentTarget.style.transform = 'translateY(-1.5px)';
+          e.currentTarget.style.transform = 'translateY(-2px)';
         }
       }}
       className={`btn-press ${className}`}
@@ -288,11 +288,19 @@ export const IconButton = ({
     switch (variant) {
       case 'primary':
         return {
-          bg: 'var(--color-primary)',
+          bg: 'var(--gradient-romantic)',
           color: '#FFFFFF',
           border: 'none',
-          shadow: '0 3px 12px rgba(184, 50, 79, 0.28)',
-          hoverBg: 'var(--color-primary-hover)',
+          shadow: 'var(--shadow-romantic)',
+          hoverBg: 'var(--gradient-romantic-hover)',
+        };
+      case 'romantic':
+        return {
+          bg: 'var(--color-primary-soft)',
+          color: 'var(--color-primary)',
+          border: '1.5px solid var(--color-primary-border)',
+          shadow: '0 2px 8px rgba(184, 50, 79, 0.12)',
+          hoverBg: '#FCE7EB',
         };
       case 'gold':
         return {
@@ -301,6 +309,14 @@ export const IconButton = ({
           border: '1.5px solid var(--color-accent-gold-border)',
           shadow: '0 2px 8px rgba(197, 160, 89, 0.16)',
           hoverBg: '#F5EDDC',
+        };
+      case 'gold-fill':
+        return {
+          bg: 'var(--gradient-gold)',
+          color: '#FFFFFF',
+          border: 'none',
+          shadow: '0 4px 14px rgba(197, 160, 89, 0.32)',
+          hoverBg: 'var(--gradient-gold)',
         };
       case 'danger':
         return {
@@ -346,7 +362,7 @@ export const IconButton = ({
         width: `${size}px`,
         height: `${size}px`,
         borderRadius: 'var(--radius-full)',
-        backgroundColor: c.bg,
+        background: c.bg,
         color: c.color,
         border: c.border,
         cursor: disabled ? 'not-allowed' : 'pointer',
@@ -358,19 +374,19 @@ export const IconButton = ({
       }}
       onMouseEnter={(e) => {
         if (!disabled) {
-          e.currentTarget.style.backgroundColor = c.hoverBg;
           e.currentTarget.style.transform = 'scale(1.08) translateY(-1px)';
+          e.currentTarget.style.filter = 'brightness(1.04)';
         }
       }}
       onMouseLeave={(e) => {
         if (!disabled) {
-          e.currentTarget.style.backgroundColor = c.bg;
           e.currentTarget.style.transform = 'scale(1) translateY(0)';
+          e.currentTarget.style.filter = 'none';
         }
       }}
       onMouseDown={(e) => {
         if (!disabled) {
-          e.currentTarget.style.transform = 'scale(0.95)';
+          e.currentTarget.style.transform = 'scale(0.94)';
         }
       }}
       onMouseUp={(e) => {
@@ -385,3 +401,68 @@ export const IconButton = ({
     </button>
   );
 };
+
+export const GoldButton = ({
+  children,
+  onClick,
+  disabled = false,
+  loading = false,
+  size = 'md',
+  fullWidth = false,
+  icon: Icon,
+  className = '',
+  style = {},
+  type = 'button',
+  ...props
+}) => {
+  const sizeStyles = {
+    sm: { padding: '8px 16px', fontSize: '13px', height: '38px', minHeight: '38px' },
+    md: { padding: '12px 24px', fontSize: '14px', height: '46px', minHeight: '46px' },
+    lg: { padding: '15px 32px', fontSize: '15px', height: '52px', minHeight: '52px' },
+  }[size];
+
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled || loading}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '8px',
+        background: disabled ? '#EAE7E1' : 'var(--gradient-gold)',
+        color: disabled ? '#9BA4B2' : '#FFFFFF',
+        fontFamily: 'var(--font-family-brand)',
+        fontWeight: '700',
+        borderRadius: 'var(--radius-lg)',
+        border: 'none',
+        cursor: disabled || loading ? 'not-allowed' : 'pointer',
+        boxShadow: disabled ? 'none' : '0 4px 16px rgba(197, 160, 89, 0.32)',
+        transition: 'all var(--transition-base)',
+        width: fullWidth ? '100%' : 'auto',
+        outline: 'none',
+        ...sizeStyles,
+        ...style,
+      }}
+      onMouseEnter={(e) => {
+        if (!disabled && !loading) {
+          e.currentTarget.style.filter = 'brightness(1.06)';
+          e.currentTarget.style.transform = 'translateY(-2px)';
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (!disabled && !loading) {
+          e.currentTarget.style.filter = 'none';
+          e.currentTarget.style.transform = 'translateY(0)';
+        }
+      }}
+      className={`btn-press ${className}`}
+      {...props}
+    >
+      {loading ? <Loader2 size={16} className="animate-spin" /> : Icon && <Icon size={18} />}
+      <span>{children}</span>
+    </button>
+  );
+};
+

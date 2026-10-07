@@ -307,11 +307,11 @@ export const MembershipPage = () => {
                         </div>
                       </div>
 
-                      {/* CTA Button */}
+                        {/* CTA Button */}
                       <div>
                         {isCurrent ? (
                           <SecondaryButton disabled style={{ width: '100%' }}>
-                            Current Plan
+                            Current Active Plan
                           </SecondaryButton>
                         ) : (
                           <PrimaryButton
@@ -319,12 +319,13 @@ export const MembershipPage = () => {
                             disabled={subscribingId === plan.id}
                             style={{
                               width: '100%',
-                              backgroundColor: isPopular ? 'var(--color-primary)' : 'var(--color-surface)',
+                              background: isPopular ? 'var(--gradient-romantic)' : 'var(--color-surface)',
                               color: isPopular ? '#FFFFFF' : 'var(--color-text-primary)',
-                              border: isPopular ? 'none' : '1px solid var(--color-border)'
+                              border: isPopular ? 'none' : '1.5px solid var(--color-border)',
+                              boxShadow: isPopular ? 'var(--shadow-romantic)' : 'var(--shadow-subtle)',
                             }}
                           >
-                            {subscribingId === plan.id ? 'Processing...' : 'Select Plan'}
+                            {subscribingId === plan.id ? 'Processing...' : 'Choose ' + plan.name}
                           </PrimaryButton>
                         )}
                       </div>
@@ -332,6 +333,57 @@ export const MembershipPage = () => {
                   );
                 })
               )}
+            </div>
+          </div>
+
+          {/* Luxury Feature Comparison Table */}
+          <div
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderRadius: 'var(--radius-xl)',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'var(--shadow-card)',
+              padding: '28px 24px',
+              overflow: 'hidden',
+            }}
+          >
+            <div style={{ marginBottom: '20px', textAlign: 'center' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--color-accent-gold-text)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '6px' }}>
+                <Sparkles size={14} />
+                <span>Transparent Privilege Matrix</span>
+              </div>
+              <h3 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                Feature & Privilege Comparison
+              </h3>
+            </div>
+
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13.5px', textAlign: 'left' }}>
+                <thead>
+                  <tr style={{ borderBottom: '2px solid var(--color-border)', color: 'var(--color-text-primary)' }}>
+                    <th style={{ padding: '12px 14px', fontWeight: '700' }}>Privilege</th>
+                    <th style={{ padding: '12px 14px', fontWeight: '700', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Complimentary</th>
+                    <th style={{ padding: '12px 14px', fontWeight: '700', textAlign: 'center', color: 'var(--color-primary)' }}>Amoria Premium</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    { feat: 'Daily Curated Dossiers', free: '5 per day', prem: 'Unlimited Curations' },
+                    { feat: 'Special Interest Letters', free: '1 per week', prem: 'Unlimited Letters' },
+                    { feat: '5-Pillar Compatibility Calibration', free: 'Standard Engine', prem: 'Deep Neural Alignment' },
+                    { feat: 'Photo Shield Private Unblur Requests', free: 'Mutual Match Only', prem: 'Direct Requests' },
+                    { feat: 'High-Signal Audio & Video Calling', free: 'Encrypted HD', prem: 'Encrypted HD + Priority Bandwidth' },
+                    { feat: 'First Date Journey Concierge', free: 'Standard Coordination', prem: 'Dedicated Assistance' },
+                    { feat: 'VIP Matchmaker Consultation', free: '—', prem: 'Priority Calibration' },
+                  ].map((row, rIdx) => (
+                    <tr key={rIdx} style={{ borderBottom: '1px solid var(--color-border-subtle)', backgroundColor: rIdx % 2 === 0 ? 'transparent' : 'var(--color-canvas)' }}>
+                      <td style={{ padding: '12px 14px', fontWeight: '600', color: 'var(--color-text-primary)' }}>{row.feat}</td>
+                      <td style={{ padding: '12px 14px', textAlign: 'center', color: 'var(--color-text-secondary)' }}>{row.free}</td>
+                      <td style={{ padding: '12px 14px', textAlign: 'center', color: 'var(--color-primary)', fontWeight: '700' }}>{row.prem}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
 

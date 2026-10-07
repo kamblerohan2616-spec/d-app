@@ -120,27 +120,28 @@ export const CallControls = ({
         aria-label="End call"
         title="End call"
         style={{
-          width: '52px',
-          height: '52px',
+          width: '54px',
+          height: '54px',
           borderRadius: 'var(--radius-full)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           border: 'none',
-          backgroundColor: 'var(--color-primary)',
+          backgroundColor: 'var(--color-danger)',
           color: '#FFFFFF',
           cursor: 'pointer',
-          boxShadow: '0 4px 14px rgba(184, 50, 79, 0.35)',
-          transition: 'all 0.2s ease',
+          boxShadow: '0 4px 16px rgba(197, 48, 48, 0.38)',
+          transition: 'all var(--transition-base)',
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.backgroundColor = 'var(--color-primary-hover)';
-          e.currentTarget.style.transform = 'scale(1.05)';
+          e.currentTarget.style.backgroundColor = 'var(--color-danger-hover)';
+          e.currentTarget.style.transform = 'scale(1.08)';
         }}
         onMouseLeave={(e) => {
-          e.currentTarget.style.backgroundColor = 'var(--color-primary)';
+          e.currentTarget.style.backgroundColor = 'var(--color-danger)';
           e.currentTarget.style.transform = 'scale(1)';
         }}
+        className="btn-press"
       >
         <PhoneOff size={22} />
       </button>

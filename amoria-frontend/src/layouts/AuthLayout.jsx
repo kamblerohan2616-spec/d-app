@@ -6,18 +6,23 @@ export const AuthLayout = () => {
     <div
       style={{
         minHeight: '100vh',
+        minHeight: '100dvh',
+        background: 'radial-gradient(ellipse at 50% 8%, #FFF0F3 0%, var(--color-canvas) 65%)',
         backgroundColor: 'var(--color-canvas)',
         display: 'flex',
         flexDirection: 'column',
       }}
     >
-      {/* Minimal Header */}
+      {/* Minimal Luxury Header */}
       <header
         style={{
           padding: '24px 32px',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          maxWidth: 'var(--container-max-width)',
+          width: '100%',
+          margin: '0 auto',
         }}
       >
         <NavLink
@@ -32,7 +37,7 @@ export const AuthLayout = () => {
           <span
             style={{
               fontFamily: 'var(--font-family-brand)',
-              fontSize: '24px',
+              fontSize: '26px',
               fontWeight: '800',
               letterSpacing: '-0.02em',
               color: 'var(--color-text-primary)',
@@ -44,12 +49,12 @@ export const AuthLayout = () => {
             style={{
               fontSize: '11px',
               fontFamily: 'var(--font-family-brand)',
-              fontWeight: '600',
-              letterSpacing: '0.04em',
+              fontWeight: '700',
+              letterSpacing: '0.06em',
               textTransform: 'uppercase',
-              color: 'var(--color-accent-gold)',
+              color: 'var(--color-accent-gold-text)',
               backgroundColor: 'var(--color-accent-gold-soft)',
-              padding: '2px 8px',
+              padding: '3px 10px',
               borderRadius: 'var(--radius-full)',
               border: '1px solid var(--color-accent-gold-border)',
             }}
@@ -72,14 +77,28 @@ export const AuthLayout = () => {
         <div
           style={{
             width: '100%',
-            maxWidth: '440px',
+            maxWidth: '460px',
             backgroundColor: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
+            borderRadius: 'var(--radius-2xl)',
             border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-card)',
+            boxShadow: 'var(--shadow-modal)',
             padding: '36px 32px',
+            position: 'relative',
+            overflow: 'hidden',
           }}
+          className="animate-scale-in"
         >
+          {/* Subtle top romantic border gradient */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: '4px',
+              background: 'var(--gradient-romantic)',
+            }}
+          />
           <Outlet />
         </div>
       </main>
@@ -87,13 +106,13 @@ export const AuthLayout = () => {
       {/* Footer */}
       <footer
         style={{
-          padding: '20px',
+          padding: '24px 20px',
           textAlign: 'center',
-          fontSize: '12px',
+          fontSize: '12.5px',
           color: 'var(--color-text-tertiary)',
         }}
       >
-        <span>&copy; {new Date().getFullYear()} Amoria. Dedicated to committed relationships & emotional safety.</span>
+        <span>&copy; {new Date().getFullYear()} Amoria Platform. Dedicated to intentional relationships & emotional integrity.</span>
       </footer>
     </div>
   );

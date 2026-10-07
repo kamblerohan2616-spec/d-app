@@ -63,7 +63,7 @@ export const MatchesPage = () => {
           />
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '18px' }}>
           {matches.map((match) => {
             const partner = match.matchedUser || match.otherUser || match;
             const matchId = match.id || match.matchId;
@@ -77,69 +77,108 @@ export const MatchesPage = () => {
                   backgroundColor: '#FFFFFF',
                   borderRadius: 'var(--radius-xl)',
                   border: '1px solid var(--color-border)',
-                  boxShadow: 'var(--shadow-subtle)',
-                  padding: '20px',
+                  boxShadow: 'var(--shadow-card)',
+                  padding: '22px 20px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '14px',
-                  transition: 'all var(--transition-fast)',
+                  gap: '16px',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  transition: 'all var(--transition-base)',
                 }}
                 className="card-lift"
               >
+                {/* Subtle top romantic border line */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: '3px',
+                    background: 'var(--gradient-romantic)',
+                  }}
+                />
+
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
-                  <img
-                    src={photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'}
-                    alt={displayName}
-                    style={{
-                      width: '64px',
-                      height: '64px',
-                      borderRadius: 'var(--radius-full)',
-                      objectFit: 'cover',
-                      border: '2px solid var(--color-accent-gold)',
-                    }}
-                  />
+                  <div style={{ position: 'relative' }}>
+                    <img
+                      src={photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'}
+                      alt={displayName}
+                      style={{
+                        width: '68px',
+                        height: '68px',
+                        borderRadius: 'var(--radius-full)',
+                        objectFit: 'cover',
+                        border: '2.5px solid var(--color-accent-gold)',
+                        boxShadow: '0 4px 14px rgba(197, 160, 89, 0.22)',
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        bottom: '2px',
+                        right: '2px',
+                        width: '13px',
+                        height: '13px',
+                        borderRadius: 'var(--radius-full)',
+                        backgroundColor: 'var(--color-success)',
+                        border: '2px solid #FFFFFF',
+                      }}
+                    />
+                  </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                      <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '16px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
                         {displayName}{partner.age ? ', ' + partner.age : ''}
                       </h3>
                       <VerificationBadge status={partner?.verificationStatus || (partner?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={false} />
                     </div>
-                    <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+                    <p style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                       {partner.profession || partner.occupation || 'Intentional Member'}
                     </p>
-                    <div style={{ marginTop: '4px' }}>
+                    <div style={{ marginTop: '6px' }}>
                       <CompatibilityBadge score={match.compatibilityScore} size="sm" />
                     </div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px', paddingTop: '10px', borderTop: '1px solid var(--color-border)' }}>
+                <div style={{ display: 'flex', gap: '10px', paddingTop: '12px', borderTop: '1px solid var(--color-border-subtle)' }}>
                   <button
                     type="button"
                     onClick={() => navigate('/profile/' + (partner.id || partner.userId))}
                     style={{
                       flex: 1,
-                      padding: '8px',
+                      padding: '10px 14px',
                       borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--color-border)',
-                      backgroundColor: '#FFFFFF',
-                      fontSize: '12.5px',
+                      border: '1.5px solid var(--color-border)',
+                      backgroundColor: 'var(--color-surface-subtle)',
+                      color: 'var(--color-text-primary)',
+                      fontSize: '13px',
                       fontFamily: 'var(--font-family-brand)',
                       fontWeight: '600',
                       cursor: 'pointer',
+                      transition: 'all var(--transition-fast)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#FFFFFF';
+                      e.currentTarget.style.borderColor = 'var(--color-border-hover)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--color-surface-subtle)';
+                      e.currentTarget.style.borderColor = 'var(--color-border)';
                     }}
                   >
-                    View Profile
+                    View Dossier
                   </button>
 
                   <PrimaryButton
                     onClick={() => navigate('/messages/' + matchId)}
                     icon={MessageCircle}
                     size="sm"
-                    style={{ flex: 1 }}
+                    style={{ flex: 1.2 }}
                   >
-                    {t('matches.startChat', 'Message')}
+                    {t('matches.startChat', 'Open Chat')}
                   </PrimaryButton>
                 </div>
               </div>
