@@ -12,6 +12,7 @@ import com.amoria.repository.BlockRepository;
 import com.amoria.repository.ProfileVisitRepository;
 import com.amoria.repository.UserPreferenceRepository;
 import com.amoria.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -32,6 +33,7 @@ public class ProfileVisitService {
     private final UserProfileService userProfileService;
     private final UserPreferenceRepository preferenceRepository;
 
+    @Autowired
     public ProfileVisitService(ProfileVisitRepository profileVisitRepository,
                                UserRepository userRepository,
                                BlockRepository blockRepository,

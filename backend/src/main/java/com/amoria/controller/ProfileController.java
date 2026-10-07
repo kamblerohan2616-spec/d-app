@@ -11,6 +11,7 @@ import com.amoria.service.ProfileVisitService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -37,6 +38,7 @@ public class ProfileController {
     private final UserProfileService profileService;
     private final ProfileVisitService profileVisitService;
 
+    @Autowired
     public ProfileController(UserProfileService profileService, ProfileVisitService profileVisitService) {
         this.profileService = profileService;
         this.profileVisitService = profileVisitService;

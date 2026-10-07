@@ -13,6 +13,7 @@ import com.amoria.exception.BadRequestException;
 import com.amoria.exception.ForbiddenException;
 import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,6 +38,7 @@ public class UserProfileService {
     private final AuditLogRepository auditLogRepository;
     private final DailyIntroductionRepository dailyIntroductionRepository;
 
+    @Autowired
     public UserProfileService(UserRepository userRepository,
                               UserProfileRepository profileRepository,
                               UserPreferenceRepository preferenceRepository,

@@ -8,6 +8,7 @@ import com.amoria.entity.enums.RelationshipIntention;
 import com.amoria.entity.enums.SectionPrivacy;
 import com.amoria.entity.enums.UserStatus;
 import com.amoria.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ public class DiscoveryService {
     private final MatchmakerRecommendationRepository matchmakerRecommendationRepository;
     private final MatchRepository matchRepository;
 
+    @Autowired
     public DiscoveryService(UserRepository userRepository,
                             UserProfileRepository profileRepository,
                             UserPreferenceRepository preferenceRepository,

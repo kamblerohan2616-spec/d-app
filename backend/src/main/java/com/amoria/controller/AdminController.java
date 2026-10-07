@@ -50,14 +50,11 @@ public class AdminController {
     @Autowired(required = false)
     private UserRepository userRepository;
 
-    public AdminController(AdminService adminService, PaymentService paymentService) {
-        this.adminService = adminService;
-        this.paymentService = paymentService;
-    }
-
+    @Autowired
     public AdminController(AdminService adminService, PaymentService paymentService,
-                           MatchmakerService matchmakerService, ModerationService moderationService,
-                           UserRepository userRepository) {
+                           @Autowired(required = false) MatchmakerService matchmakerService,
+                           @Autowired(required = false) ModerationService moderationService,
+                           @Autowired(required = false) UserRepository userRepository) {
         this.adminService = adminService;
         this.paymentService = paymentService;
         this.matchmakerService = matchmakerService;
