@@ -76,6 +76,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints
                         .requestMatchers(
+                                "/",
+                                "/favicon.ico",
+                                "/api/health",
                                 "/api/auth/**",
                                 "/api/public/**",
                                 "/api/profile/photos/view/**",
