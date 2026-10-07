@@ -26,23 +26,18 @@ public class RegisterRequest {
     @NotNull(message = "Date of birth is required")
     private LocalDate dateOfBirth;
 
-    @NotNull(message = "Gender is required")
     private Gender gender;
 
-    @NotNull(message = "Relationship intention is required")
     private RelationshipIntention relationshipIntention;
 
-    @NotBlank(message = "City is required")
     private String city;
 
     private String state;
 
-    @NotBlank(message = "Country is required")
     private String country;
 
     private String profession;
 
-    @AssertTrue(message = "You must agree to Amoria terms and community integrity pledge")
     private Boolean termsAccepted = true;
 
     public RegisterRequest() {}

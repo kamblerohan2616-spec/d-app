@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Mail, User, Calendar, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, User, Calendar, AlertCircle, MapPin, Heart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PrimaryButton } from '../components/ui/Buttons';
@@ -17,6 +17,10 @@ export const RegisterPage = () => {
     password: '',
     confirmPassword: '',
     dateOfBirth: '',
+    gender: 'MALE',
+    city: '',
+    country: 'India',
+    relationshipIntention: 'MARRIAGE',
     agreedToTerms: false,
   });
 
@@ -38,6 +42,12 @@ export const RegisterPage = () => {
     }
     if (!formData.email.trim() || !/^\S+@\S+\.\S+$/.test(formData.email)) {
       return 'Please provide a valid email address.';
+    }
+    if (!formData.gender) {
+      return 'Please select your gender.';
+    }
+    if (!formData.city.trim()) {
+      return 'Please enter your city (e.g. Mumbai, Pune, Delhi).';
     }
     if (formData.password.length < 8) {
       return 'Password must be at least 8 characters long.';
@@ -85,13 +95,21 @@ export const RegisterPage = () => {
         email: formData.email.trim().toLowerCase(),
         password: formData.password,
         dateOfBirth: formData.dateOfBirth,
+        gender: formData.gender,
+        city: formData.city.trim(),
+        country: formData.country.trim() || 'India',
+        relationshipIntention: formData.relationshipIntention || 'MARRIAGE',
+        termsAccepted: formData.agreedToTerms,
       });
 
       if (res.success) {
         toast.success('Account created! Welcome to Amoria.');
         navigate('/onboarding');
       } else {
-        setErrorMsg(res.message || 'Registration failed. Please check your details.');
+        const fieldErrors = res.errors && typeof res.errors === 'object'
+          ? Object.values(res.errors).join('. ')
+          : null;
+        setErrorMsg(fieldErrors || res.message || 'Registration failed. Please check your details.');
       }
     } catch {
       setErrorMsg('An unexpected network error occurred.');
@@ -240,6 +258,111 @@ export const RegisterPage = () => {
                 outline: 'none',
               }}
             />
+          </div>
+        </div>
+
+        {/* Gender Selection */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+            Gender *
+          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
+            {[
+              { label: 'Woman', val: 'FEMALE' },
+              { label: 'Man', val: 'MALE' },
+              { label: 'Non-Binary', val: 'OTHER' },
+            ].map((item) => {
+              const isSelected = formData.gender === item.val;
+              return (
+                <button
+                  key={item.val}
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, gender: item.val }))}
+                  className="tap-scale"
+                  style={{
+                    height: '42px',
+                    borderRadius: 'var(--radius-md)',
+                    border: isSelected ? '1.5px solid var(--color-crimson)' : '1px solid var(--color-border)',
+                    backgroundColor: isSelected ? 'var(--color-crimson-soft)' : '#fff',
+                    color: isSelected ? 'var(--color-crimson)' : 'var(--color-text-primary)',
+                    fontSize: '13px',
+                    fontWeight: isSelected ? '600' : '500',
+                    cursor: 'pointer',
+                    transition: 'all var(--transition-fast)',
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* City Field */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+            Your City / Location *
+          </label>
+          <div style={{ position: 'relative' }}>
+            <MapPin
+              size={16}
+              style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-tertiary)' }}
+            />
+            <input
+              type="text"
+              name="city"
+              value={formData.city}
+              onChange={handleChange}
+              placeholder="e.g. Mumbai, Pune, Delhi, Bengaluru"
+              required
+              disabled={loading}
+              style={{
+                width: '100%',
+                height: '44px',
+                padding: '0 12px 0 38px',
+                fontSize: '14px',
+                border: '1.5px solid var(--color-border)',
+                borderRadius: 'var(--radius-md)',
+                outline: 'none',
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Relationship Intention */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
+            Relationship Intention *
+          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
+            {[
+              { label: '💍 Marriage', val: 'MARRIAGE' },
+              { label: '❤️ Committed Relationship', val: 'COMMITTED_RELATIONSHIP' },
+            ].map((item) => {
+              const isSelected = formData.relationshipIntention === item.val;
+              return (
+                <button
+                  key={item.val}
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, relationshipIntention: item.val }))}
+                  className="tap-scale"
+                  style={{
+                    height: '42px',
+                    padding: '0 8px',
+                    borderRadius: 'var(--radius-md)',
+                    border: isSelected ? '1.5px solid var(--color-crimson)' : '1px solid var(--color-border)',
+                    backgroundColor: isSelected ? 'var(--color-crimson-soft)' : '#fff',
+                    color: isSelected ? 'var(--color-crimson)' : 'var(--color-text-primary)',
+                    fontSize: '12px',
+                    fontWeight: isSelected ? '600' : '500',
+                    cursor: 'pointer',
+                    transition: 'all var(--transition-fast)',
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
