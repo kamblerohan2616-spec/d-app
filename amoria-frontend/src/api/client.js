@@ -1,6 +1,6 @@
 /**
  * Amoria Centralized API Client
- * Connects to Spring Boot backend at http://localhost:8080/api
+ * Connects to Spring Boot backend at http://localhost:8081/api
  */
 
 const BASE_URL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api';

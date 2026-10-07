@@ -12,11 +12,11 @@ export default defineConfig({
     allowedHosts: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:8082',
+        target: 'http://localhost:8081',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'http://localhost:8082',
+        target: 'http://localhost:8081',
         ws: true,
         changeOrigin: true,
       },
