@@ -25,6 +25,9 @@ yarn-error.log*
 # Editor directories
 .idea/
 .vscode/
+.project
+.classpath
+.settings/
 *.suo
 *.ntvs*
 *.njsproj
