@@ -31,6 +31,7 @@ export const profileApi = {
     const res = await fetch(`${api.baseUrl}/profile/photos/upload`, {
       method: 'POST',
       headers: {
+        'ngrok-skip-browser-warning': 'true',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: formData,

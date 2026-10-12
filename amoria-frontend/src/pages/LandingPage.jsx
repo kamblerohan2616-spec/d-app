@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Heart,
@@ -6,23 +6,25 @@ import {
   Sparkles,
   Lock,
   ArrowRight,
-  CheckCircle2,
   Calendar,
   Globe,
   Check,
   Compass,
-  Coffee,
   MapPin,
   EyeOff,
   ShieldAlert,
+  Menu,
+  X,
 } from 'lucide-react';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { VerificationBadge, CompatibilityBadge } from '../components/ui/Badges';
 import { useTranslation } from '../i18n/LanguageContext';
+import './LandingPage.css';
 
 export const LandingPage = () => {
   const { t, language, setLanguage, availableLanguages } = useTranslation();
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const languageLabels = {
     en: 'English',
@@ -30,63 +32,45 @@ export const LandingPage = () => {
     mr: 'मराठी',
   };
 
+  // Close mobile drawer on resize to desktop
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 768 && mobileMenuOpen) {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [mobileMenuOpen]);
+
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen]);
+
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: 'var(--color-canvas)', display: 'flex', flexDirection: 'column' }}>
-      {/* Top Header */}
-      <header
-        style={{
-          height: 'var(--header-height)',
-          position: 'sticky',
-          top: 0,
-          zIndex: 'var(--z-sticky)',
-        }}
-        className="glass-header"
-      >
-        <div
-          style={{
-            maxWidth: 'var(--container-max-width)',
-            height: '100%',
-            margin: '0 auto',
-            padding: '0 24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          {/* Logo */}
-          <NavLink to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span
-              style={{
-                fontFamily: 'var(--font-family-brand)',
-                fontSize: '24px',
-                fontWeight: '800',
-                letterSpacing: '-0.02em',
-                color: 'var(--color-text-primary)',
-              }}
-            >
-              Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
+    <div className="landing-shell">
+      {/* 1. Top Header */}
+      <header className="landing-header glass-header">
+        <div className="landing-header-inner">
+          {/* Brand Logo */}
+          <NavLink to="/" className="landing-logo">
+            <span className="landing-logo-text">
+              Amoria<span className="landing-logo-dot">.</span>
             </span>
-            <span
-              style={{
-                fontSize: '10.5px',
-                fontFamily: 'var(--font-family-brand)',
-                fontWeight: '700',
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                color: 'var(--color-accent-gold-text)',
-                backgroundColor: 'var(--color-accent-gold-soft)',
-                padding: '2px 8px',
-                borderRadius: 'var(--radius-full)',
-                border: '1px solid var(--color-accent-gold-border)',
-              }}
-            >
-              Intentional
-            </span>
+            <span className="landing-logo-badge">Intentional</span>
           </NavLink>
 
-          {/* Action CTAs & Language */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            {/* Language Selector */}
+          {/* Desktop Navigation CTAs & Language Selector */}
+          <div className="landing-header-desktop-actions">
+            {/* Desktop Language Selector Dropdown */}
             <div style={{ position: 'relative' }}>
               <button
                 type="button"
@@ -174,69 +158,115 @@ export const LandingPage = () => {
               <PrimaryButton size="sm">{t('nav.getStarted', 'Apply for Membership')}</PrimaryButton>
             </NavLink>
           </div>
+
+          {/* Mobile Header Actions (Sign In + Hamburger Toggle) */}
+          <div className="landing-header-mobile-actions">
+            <NavLink to="/login" className="landing-mobile-signin-btn">
+              {t('nav.signIn', 'Sign In')}
+            </NavLink>
+            <button
+              type="button"
+              className="landing-mobile-menu-btn"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? 'Close Menu' : 'Open Menu'}
+            >
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
         </div>
+
+        {/* Mobile Menu Drawer */}
+        {mobileMenuOpen && (
+          <>
+            <div
+              className="landing-mobile-drawer-overlay"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <div className="landing-mobile-drawer">
+              <div className="landing-drawer-badge">
+                <Sparkles size={12} />
+                <span>Intentional Dating Platform</span>
+              </div>
+
+              {/* Primary Mobile CTA */}
+              <NavLink to="/register" onClick={() => setMobileMenuOpen(false)}>
+                <PrimaryButton fullWidth size="lg" icon={ArrowRight}>
+                  {t('nav.getStarted', 'Apply for Membership')}
+                </PrimaryButton>
+              </NavLink>
+
+              {/* Language Switcher Bar */}
+              <div>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: '700',
+                    color: 'var(--color-text-tertiary)',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    display: 'block',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Language
+                </span>
+                <div className="landing-drawer-lang-selector">
+                  {availableLanguages.map((langKey) => (
+                    <button
+                      key={langKey}
+                      type="button"
+                      className={`landing-drawer-lang-btn ${language === langKey ? 'active' : ''}`}
+                      onClick={() => setLanguage(langKey)}
+                    >
+                      {languageLabels[langKey]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Links */}
+              <div className="landing-drawer-links">
+                <NavLink
+                  to="/login"
+                  className="landing-drawer-link"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <span>{t('nav.signIn', 'Sign In')}</span>
+                  <ArrowRight size={15} color="var(--color-text-tertiary)" />
+                </NavLink>
+                <NavLink
+                  to="/safety"
+                  className="landing-drawer-link"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <span>{t('landing.safetyLink', 'Safety Principles')}</span>
+                  <ArrowRight size={15} color="var(--color-text-tertiary)" />
+                </NavLink>
+              </div>
+            </div>
+          </>
+        )}
       </header>
 
-      {/* Hero Section */}
-      <section
-        style={{
-          padding: '80px 24px 64px 24px',
-          maxWidth: 'var(--container-max-width)',
-          margin: '0 auto',
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          alignItems: 'center',
-          gap: '48px',
-        }}
-      >
-        {/* Left Column: Headline and Positioning */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '6px 14px',
-              backgroundColor: 'var(--color-primary-soft)',
-              borderRadius: 'var(--radius-full)',
-              border: '1px solid rgba(184, 50, 79, 0.18)',
-              fontSize: '12px',
-              fontWeight: '600',
-              color: 'var(--color-primary)',
-              fontFamily: 'var(--font-family-brand)',
-              alignSelf: 'flex-start',
-            }}
-          >
-            <Sparkles size={14} />
+      {/* 2. Hero Section */}
+      <section className="landing-hero-section">
+        {/* Left Column: Editorial Headline & Actions */}
+        <div className="landing-hero-left">
+          <div className="landing-hero-badge">
+            <Sparkles size={13} style={{ flexShrink: 0 }} />
             <span>{t('landing.heroBadge', 'Curated for Intentional Dating & Committed Relationships')}</span>
           </div>
 
-          <h1
-            style={{
-              fontSize: 'var(--font-size-display-2xl)',
-              fontWeight: '800',
-              lineHeight: '1.14',
-              letterSpacing: '-0.03em',
-              color: 'var(--color-text-primary)',
-            }}
-          >
+          <h1 className="landing-hero-title">
             {t('landing.heroTitle1', 'Dating Re-engineered for')}{' '}
-            <span style={{ color: 'var(--color-primary)' }}>{t('landing.heroTitle2', 'Enduring Commitment')}</span>.
+            <span className="landing-hero-title-accent">{t('landing.heroTitle2', 'Enduring Commitment')}</span>.
           </h1>
 
-          <p
-            style={{
-              fontSize: '17px',
-              color: 'var(--color-text-secondary)',
-              lineHeight: '1.65',
-              maxWidth: '560px',
-            }}
-          >
+          <p className="landing-hero-subtitle">
             {t('landing.heroSubtitle', 'Amoria moves beyond endless swiping. Trust-focused member verification, introductions thoughtfully curated through 5-pillar compatibility, and privacy protected by default.')}
           </p>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center', marginTop: '6px' }}>
+          <div className="landing-hero-ctas">
             <NavLink to="/register">
               <PrimaryButton size="lg" icon={ArrowRight}>
                 {t('landing.ctaApply', 'Begin Intentional Journey')}
@@ -250,100 +280,69 @@ export const LandingPage = () => {
           </div>
 
           {/* Trust Badges */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: '18px',
-              marginTop: '16px',
-              fontSize: '13px',
-              color: 'var(--color-text-secondary)',
-              fontWeight: '500',
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <ShieldCheck size={16} color="var(--color-accent-gold)" /> {t('landing.trustVerified', 'Verified Member Profiles')}
+          <div className="landing-trust-badges">
+            <span className="landing-trust-item">
+              <ShieldCheck size={16} color="var(--color-accent-gold)" />
+              <span>{t('landing.trustVerified', 'Verified Member Profiles')}</span>
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Lock size={16} color="var(--color-primary)" /> {t('landing.trustPrivacy', 'Photo Shield Privacy')}
+            <span className="landing-trust-item">
+              <Lock size={16} color="var(--color-primary)" />
+              <span>{t('landing.trustPrivacy', 'Photo Shield Privacy')}</span>
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <Heart size={16} color="var(--color-primary)" /> {t('landing.trustIntentional', 'Respect-Driven Introductions')}
+            <span className="landing-trust-item">
+              <Heart size={16} color="var(--color-primary)" />
+              <span>{t('landing.trustIntentional', 'Respect-Driven Introductions')}</span>
             </span>
           </div>
         </div>
 
-        {/* Right Column: Visual Product Composition Card */}
-        <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
-          <div
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderRadius: 'var(--radius-2xl)',
-              border: '1px solid var(--color-border)',
-              boxShadow: 'var(--shadow-modal)',
-              width: '100%',
-              maxWidth: '440px',
-              overflow: 'hidden',
-              animation: 'scaleIn var(--transition-spring)',
-            }}
-          >
+        {/* Right Column: Visual Product Showcase Card */}
+        <div className="landing-hero-right">
+          <div className="landing-product-card card-lift">
             {/* Image Preview with Badges */}
-            <div style={{ position: 'relative', width: '100%', aspectRatio: '4/4.5', backgroundColor: '#EDEAE3' }}>
+            <div className="landing-product-image-wrap">
               <img
                 src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800"
                 alt="Amoria Member Showcase"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                className="landing-product-img"
               />
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '14px',
-                  right: '14px',
-                }}
-              >
-                <VerificationBadge status="APPROVED" size="md" />
+              <div className="landing-badge-top-right">
+                <VerificationBadge status="APPROVED" size="sm" />
               </div>
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: '14px',
-                  left: '14px',
-                }}
-              >
-                <CompatibilityBadge score={94} tier="Exceptional Resonance" size="md" />
+              <div className="landing-badge-bottom-left">
+                <CompatibilityBadge score={94} tier="Exceptional Resonance" size="sm" />
               </div>
             </div>
 
             {/* Profile Info */}
-            <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div className="landing-product-body">
               <div>
-                <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '20px', fontWeight: '700' }}>
+                <h3 className="landing-product-name">
                   Aanya, 28
                 </h3>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <div className="landing-product-meta">
+                  <span className="landing-product-meta-item">
                     <Compass size={14} color="var(--color-text-tertiary)" /> Architect & Designer
                   </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <span className="landing-product-meta-item">
                     <MapPin size={14} color="var(--color-text-tertiary)" /> Mumbai
                   </span>
                 </div>
               </div>
 
-              {/* 5 Pillar Mini Progress */}
-              <div style={{ padding: '12px', backgroundColor: 'var(--color-canvas)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-tertiary)', display: 'block', marginBottom: '8px' }}>
+              {/* 5-Pillar Mini Alignment Box */}
+              <div className="landing-alignment-box">
+                <span className="landing-alignment-label">
                   Why You Align:
                 </span>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div className="landing-alignment-list">
+                  <div className="landing-alignment-row">
                     <span>Relationship Intentions (Committed)</span>
-                    <strong style={{ color: 'var(--color-success)' }}>98%</strong>
+                    <strong>98%</strong>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <div className="landing-alignment-row">
                     <span>Values & Family</span>
-                    <strong style={{ color: 'var(--color-success)' }}>92%</strong>
+                    <strong>92%</strong>
                   </div>
                 </div>
               </div>
@@ -352,133 +351,72 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* 3 Core Value Pillars */}
-      <section
-        style={{
-          padding: '64px 24px',
-          backgroundColor: '#FFFFFF',
-          borderTop: '1px solid var(--color-border)',
-          borderBottom: '1px solid var(--color-border)',
-        }}
-      >
-        <div style={{ maxWidth: 'var(--container-max-width)', margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: '44px' }}>
-            <h2 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '10px' }}>
+      {/* 3. Core Value Pillars Section */}
+      <section className="landing-pillars-section">
+        <div className="landing-pillars-inner">
+          <div className="landing-section-header">
+            <h2 className="landing-section-title">
               Why Meaningful Connections Start on Amoria
             </h2>
-            <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', maxWidth: '580px', margin: '0 auto' }}>
+            <p className="landing-section-subtitle">
               Designed specifically for individuals who value emotional resonance, intentionality, and long-term partnership.
             </p>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: '24px',
-            }}
-          >
+          <div className="landing-pillars-grid">
             {/* Pillar 1 */}
-            <div
-              style={{
-                padding: '32px 24px',
-                borderRadius: 'var(--radius-xl)',
-                border: '1px solid var(--color-border)',
-                backgroundColor: 'var(--color-canvas)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px',
-              }}
-              className="card-lift"
-            >
+            <div className="landing-pillar-card card-lift">
               <div
+                className="landing-pillar-icon"
                 style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: 'var(--radius-lg)',
                   backgroundColor: 'var(--color-primary-soft)',
                   color: 'var(--color-primary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
                 }}
               >
-                <Sparkles size={24} />
+                <Sparkles size={22} />
               </div>
-              <h3 style={{ fontSize: '18px', fontWeight: '700' }}>
+              <h3 className="landing-pillar-title">
                 {t('landing.pillar1Title', 'Daily Curated Introductions')}
               </h3>
-              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
+              <p className="landing-pillar-desc">
                 {t('landing.pillar1Desc', 'Receive up to five high-harmony introductions each day, selected through values, intentions, and lifestyle alignment.')}
               </p>
             </div>
 
             {/* Pillar 2 */}
-            <div
-              style={{
-                padding: '32px 24px',
-                borderRadius: 'var(--radius-xl)',
-                border: '1px solid var(--color-border)',
-                backgroundColor: 'var(--color-canvas)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px',
-              }}
-              className="card-lift"
-            >
+            <div className="landing-pillar-card card-lift">
               <div
+                className="landing-pillar-icon"
                 style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: 'var(--radius-lg)',
                   backgroundColor: 'var(--color-accent-gold-soft)',
                   color: 'var(--color-accent-gold-text)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
                 }}
               >
-                <ShieldCheck size={24} />
+                <ShieldCheck size={22} />
               </div>
-              <h3 style={{ fontSize: '18px', fontWeight: '700' }}>
+              <h3 className="landing-pillar-title">
                 {t('landing.pillar2Title', '5-Pillar Compatibility Architecture')}
               </h3>
-              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
+              <p className="landing-pillar-desc">
                 {t('landing.pillar2Desc', 'Deep psychological resonance across Relationship Intentions (30%), Values & Family (25%), Lifestyle Rhythms (20%), Interests (15%), and Proximity (10%).')}
               </p>
             </div>
 
             {/* Pillar 3 */}
-            <div
-              style={{
-                padding: '32px 24px',
-                borderRadius: 'var(--radius-xl)',
-                border: '1px solid var(--color-border)',
-                backgroundColor: 'var(--color-canvas)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '14px',
-              }}
-              className="card-lift"
-            >
+            <div className="landing-pillar-card card-lift">
               <div
+                className="landing-pillar-icon"
                 style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: 'var(--radius-lg)',
                   backgroundColor: 'var(--color-success-soft)',
                   color: 'var(--color-success)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
                 }}
               >
-                <Calendar size={24} />
+                <Calendar size={22} />
               </div>
-              <h3 style={{ fontSize: '18px', fontWeight: '700' }}>
+              <h3 className="landing-pillar-title">
                 {t('landing.pillar3Title', 'Relationship-First Date Journey')}
               </h3>
-              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
+              <p className="landing-pillar-desc">
                 {t('landing.pillar3Desc', 'From thoughtful conversation to structured first-date proposals, completed dates, and confidential private reflections.')}
               </p>
             </div>
@@ -486,77 +424,79 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* Safety & Photo Shield Section */}
-      <section style={{ padding: '72px 24px', maxWidth: 'var(--container-max-width)', margin: '0 auto', width: '100%' }}>
-        <div style={{ textAlign: 'center', marginBottom: '48px' }}>
-          <h2 style={{ fontSize: '28px', fontWeight: '700', marginBottom: '10px' }}>
+      {/* 4. Safety & Photo Shield Section */}
+      <section className="landing-safety-section">
+        <div className="landing-section-header">
+          <h2 className="landing-section-title">
             Uncompromising Trust, Safety & Discretion
           </h2>
-          <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', maxWidth: '580px', margin: '0 auto' }}>
+          <p className="landing-section-subtitle">
             Built for accomplished professionals who seek genuine privacy and verified authenticity.
           </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-          <div style={{ padding: '24px', backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
-            <ShieldCheck size={26} color="var(--color-accent-gold)" style={{ marginBottom: '12px' }} />
-            <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px' }}>Authenticity & Trust Verification</h4>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
+        <div className="landing-safety-grid">
+          <div className="landing-safety-card card-lift">
+            <ShieldCheck size={26} color="var(--color-accent-gold)" className="landing-safety-card-icon" />
+            <h4 className="landing-safety-card-title">Authenticity & Trust Verification</h4>
+            <p className="landing-safety-card-desc">
               {t('landing.trustVerificationDesc', 'Profiles are eligible for identity verification reviewed confidentially by our Trust & Safety team before earning the verified badge.')}
             </p>
           </div>
 
-          <div style={{ padding: '24px', backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
-            <EyeOff size={26} color="var(--color-primary)" style={{ marginBottom: '12px' }} />
-            <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px' }}>Private Photo Shield</h4>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
+          <div className="landing-safety-card card-lift">
+            <EyeOff size={26} color="var(--color-primary)" className="landing-safety-card-icon" />
+            <h4 className="landing-safety-card-title">Private Photo Shield</h4>
+            <p className="landing-safety-card-desc">
               Designate photos as private. Only members you grant permission can view your private gallery, keeping your professional reputation secure.
             </p>
           </div>
 
-          <div style={{ padding: '24px', backgroundColor: '#FFFFFF', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)' }}>
-            <ShieldAlert size={26} color="var(--color-success)" style={{ marginBottom: '12px' }} />
-            <h4 style={{ fontSize: '16px', fontWeight: '700', marginBottom: '8px' }}>Intentional, Transparent Introductions</h4>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
+          <div className="landing-safety-card card-lift">
+            <ShieldAlert size={26} color="var(--color-success)" className="landing-safety-card-icon" />
+            <h4 className="landing-safety-card-title">Intentional, Transparent Introductions</h4>
+            <p className="landing-safety-card-desc">
               No gamified swipes, no casino algorithms designed to keep you single. Amoria's sole objective is helping you graduate into a committed relationship.
             </p>
           </div>
         </div>
       </section>
 
-      {/* CTA Bottom Banner */}
-      <section style={{ padding: '60px 24px', backgroundColor: 'var(--color-primary-soft)', borderTop: '1px solid var(--color-border)' }}>
-        <div style={{ maxWidth: '640px', margin: '0 auto', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '20px', alignItems: 'center' }}>
-          <h2 style={{ fontSize: '28px', fontWeight: '800', color: 'var(--color-text-primary)' }}>
+      {/* 5. CTA Bottom Banner */}
+      <section className="landing-cta-banner-section">
+        <div className="landing-cta-banner-inner">
+          <h2 className="landing-cta-banner-title">
             {t('landing.ctaBannerTitle', 'Ready for intentional, committed love?')}
           </h2>
-          <p style={{ fontSize: '16px', color: 'var(--color-text-secondary)', lineHeight: '1.6' }}>
+          <p className="landing-cta-banner-subtitle">
             {t('landing.ctaBannerSubtitle', 'Join a selective community of individuals seeking depth, emotional safety, and enduring partnership.')}
           </p>
-          <NavLink to="/register">
-            <PrimaryButton size="lg" icon={ArrowRight}>
-              {t('landing.ctaBannerBtn', 'Apply for Membership')}
-            </PrimaryButton>
-          </NavLink>
+          <div className="landing-cta-banner-btn-wrap">
+            <NavLink to="/register">
+              <PrimaryButton size="lg" icon={ArrowRight}>
+                {t('landing.ctaBannerBtn', 'Apply for Membership')}
+              </PrimaryButton>
+            </NavLink>
+          </div>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer style={{ backgroundColor: '#FFFFFF', borderTop: '1px solid var(--color-border)', padding: '36px 24px' }}>
-        <div style={{ maxWidth: 'var(--container-max-width)', margin: '0 auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '20px' }}>
-          <div>
-            <span style={{ fontFamily: 'var(--font-family-brand)', fontSize: '20px', fontWeight: '800', color: 'var(--color-text-primary)' }}>
+      {/* 6. Footer */}
+      <footer className="landing-footer">
+        <div className="landing-footer-inner">
+          <div className="landing-footer-brand">
+            <span className="landing-footer-logo">
               Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
             </span>
-            <p style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', marginTop: '4px' }}>
+            <p className="landing-footer-copy">
               © {new Date().getFullYear()} Amoria Dating Inc. All rights reserved. Intentional Dating & Committed Relationships.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '20px', fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-            <NavLink to="/login" style={{ transition: 'color var(--transition-fast)' }}>Sign In</NavLink>
-            <NavLink to="/register" style={{ transition: 'color var(--transition-fast)' }}>Membership</NavLink>
-            <NavLink to="/safety" style={{ transition: 'color var(--transition-fast)' }}>Safety Principles</NavLink>
+          <div className="landing-footer-links">
+            <NavLink to="/login" className="landing-footer-link">Sign In</NavLink>
+            <NavLink to="/register" className="landing-footer-link">Membership</NavLink>
+            <NavLink to="/safety" className="landing-footer-link">Safety Principles</NavLink>
           </div>
         </div>
       </footer>

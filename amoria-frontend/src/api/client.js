@@ -47,6 +47,7 @@ class ApiClient {
     const headers = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
+      'ngrok-skip-browser-warning': 'true',
       ...options.headers,
     };
 
@@ -135,7 +136,10 @@ class ApiClient {
     try {
       const res = await fetch(`${this.baseUrl}/auth/refresh`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
+        },
         body: JSON.stringify({ refreshToken }),
       });
       if (res.ok) {
