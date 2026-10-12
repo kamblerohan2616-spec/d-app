@@ -1,0 +1,509 @@
+/* ==========================================================================
+   AMORIA MEETUPS & PAID TICKETING SYSTEM STYLESHEET
+   Light Luxury Theme, Ivory Canvas, Rose Accent (#B8324F), Champagne Gold (#C5A059)
+   Mobile-First Architecture: 320px -> 1440px+
+   ========================================================================== */
+
+/* 1. DISCOVERY HERO & CATEGORY BAR */
+.meetups-hero {
+  background: linear-gradient(135deg, rgba(247, 243, 238, 0.95) 0%, rgba(253, 242, 244, 0.8) 100%);
+  border-bottom: 1px solid var(--color-border);
+  padding: 40px 20px 32px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.meetups-hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 4px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(184, 50, 79, 0.2);
+  margin-bottom: 14px;
+}
+
+.meetups-hero-title {
+  font-family: var(--font-family-brand, serif);
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: 800;
+  color: var(--color-text-primary);
+  line-height: 1.2;
+  margin: 0 0 12px;
+}
+
+.meetups-hero-subtitle {
+  font-size: clamp(14px, 2vw, 16px);
+  color: var(--color-text-secondary);
+  max-width: 620px;
+  margin: 0 auto 24px;
+  line-height: 1.6;
+}
+
+.meetups-category-pills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.meetup-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+  background-color: #FFFFFF;
+  color: var(--color-text-secondary);
+  transition: all var(--transition-fast);
+  text-decoration: none;
+}
+
+.meetup-cat-pill:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.meetup-cat-pill.active {
+  background-color: var(--color-primary);
+  color: #FFFFFF;
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 14px rgba(184, 50, 79, 0.25);
+}
+
+.meetup-cat-pill-count {
+  font-size: 11px;
+  background-color: rgba(0, 0, 0, 0.06);
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+}
+
+.meetup-cat-pill.active .meetup-cat-pill-count {
+  background-color: rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+}
+
+/* 2. SEARCH & FILTER TOOLBAR */
+.meetups-filter-bar {
+  max-width: var(--container-max-width);
+  margin: -22px auto 32px;
+  padding: 0 16px;
+  position: relative;
+  z-index: 10;
+}
+
+.meetups-filter-card {
+  background: #FFFFFF;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.meetups-search-wrap {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--color-surface, #F8F7F5);
+  padding: 10px 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+}
+
+.meetups-search-input {
+  border: none;
+  background: transparent;
+  width: 100%;
+  font-size: 14px;
+  outline: none;
+  color: var(--color-text-primary);
+}
+
+.meetups-filter-select {
+  padding: 10px 16px;
+  font-size: 13px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: #FFFFFF;
+  color: var(--color-text-primary);
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+}
+
+/* 3. MEETUP EVENT CARDS */
+.meetups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 28px;
+  max-width: var(--container-max-width);
+  margin: 0 auto;
+  padding: 0 16px 60px;
+}
+
+.meetup-card {
+  background: #FFFFFF;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--transition-base), box-shadow var(--transition-base);
+  text-decoration: none;
+  color: inherit;
+}
+
+.meetup-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.08);
+}
+
+.meetup-card-media {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  overflow: hidden;
+  background-color: #EAE7E1;
+}
+
+.meetup-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition-slow);
+}
+
+.meetup-card:hover .meetup-card-img {
+  transform: scale(1.04);
+}
+
+.meetup-card-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(28, 32, 36, 0.85);
+  backdrop-filter: blur(6px);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.meetup-card-date-badge {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  background: #FFFFFF;
+  border-radius: var(--radius-md);
+  padding: 6px 10px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  line-height: 1.1;
+}
+
+.meetup-card-date-month {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.meetup-card-date-day {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.meetup-card-body {
+  padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.meetup-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  margin-bottom: 8px;
+}
+
+.meetup-card-title {
+  font-family: var(--font-family-brand, serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1.35;
+  margin: 0 0 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.meetup-card-desc {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  margin: 0 0 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.meetup-card-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.meetup-card-price {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.meetup-card-price-free {
+  color: #2D8A66;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* 4. MEETUP DETAIL PAGE */
+.meetup-detail-container {
+  max-width: var(--container-max-width);
+  margin: 0 auto;
+  padding: 24px 16px 80px;
+}
+
+.meetup-detail-hero-banner {
+  width: 100%;
+  height: clamp(260px, 35vw, 420px);
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  margin-bottom: 32px;
+}
+
+.meetup-detail-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.meetup-detail-layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 36px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .meetup-detail-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.meetup-section-card {
+  background: #FFFFFF;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  padding: 28px;
+  margin-bottom: 24px;
+}
+
+.meetup-section-title {
+  font-family: var(--font-family-brand, serif);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 5. TICKET CHECKOUT STICKY CARD */
+.ticket-checkout-box {
+  background: #FFFFFF;
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+  position: sticky;
+  top: 90px;
+}
+
+.ticket-tier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  border: 1.5px solid var(--color-border);
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.ticket-tier-row:hover {
+  border-color: rgba(184, 50, 79, 0.4);
+}
+
+.ticket-tier-row.selected {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+}
+
+/* 6. APPLE WALLET-INSPIRED DIGITAL PASS */
+.ticket-pass-card {
+  max-width: 440px;
+  margin: 0 auto;
+  background: #FFFFFF;
+  border-radius: 28px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.12);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  position: relative;
+}
+
+.ticket-pass-header {
+  background: linear-gradient(135deg, #1C2024 0%, #2A2F35 100%);
+  color: #FFFFFF;
+  padding: 24px 20px 20px;
+  text-align: center;
+  position: relative;
+}
+
+.ticket-pass-cutouts {
+  position: relative;
+  height: 24px;
+  background-color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ticket-pass-cutouts::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  background-color: var(--color-canvas, #FAF9F6);
+  border-radius: 50%;
+  margin-left: -12px;
+  border: 1px solid var(--color-border);
+}
+
+.ticket-pass-cutouts::after {
+  content: '';
+  width: 24px;
+  height: 24px;
+  background-color: var(--color-canvas, #FAF9F6);
+  border-radius: 50%;
+  margin-right: -12px;
+  border: 1px solid var(--color-border);
+}
+
+.ticket-pass-dashed-line {
+  flex: 1;
+  border-top: 2px dashed #D6D1C7;
+  margin: 0 10px;
+}
+
+.ticket-pass-qr-wrap {
+  padding: 24px;
+  text-align: center;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.ticket-pass-qr-img {
+  width: 200px;
+  height: 200px;
+  border-radius: 12px;
+  border: 6px solid #FFFFFF;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+}
+
+/* 7. ADMIN CHECK-IN SCANNER */
+.checkin-viewfinder-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  background: #000000;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
+  aspect-ratio: 1 / 1;
+}
+
+.checkin-viewfinder-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.checkin-scan-target {
+  width: 220px;
+  height: 220px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 20px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+  position: relative;
+}
+
+.checkin-scan-target::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #2D8A66;
+  box-shadow: 0 0 12px #2D8A66;
+  animation: scanLaser 2s infinite ease-in-out;
+}
+
+@keyframes scanLaser {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(218px); }
+  100% { transform: translateY(0); }
+}

@@ -57,6 +57,9 @@ public class DataSeeder implements CommandLineRunner {
     private final MatchRepository matchRepository;
     private final MessageRepository messageRepository;
     private final PasswordEncoder passwordEncoder;
+    private final com.amoria.repository.MeetupCategoryRepository meetupCategoryRepository;
+    private final com.amoria.repository.MeetupRepository meetupRepository;
+    private final com.amoria.repository.MeetupTicketTypeRepository meetupTicketTypeRepository;
 
     public DataSeeder(UserRepository userRepository,
                       RoleRepository roleRepository,
@@ -68,7 +71,10 @@ public class DataSeeder implements CommandLineRunner {
                       LikeRepository likeRepository,
                       MatchRepository matchRepository,
                       MessageRepository messageRepository,
-                      PasswordEncoder passwordEncoder) {
+                      PasswordEncoder passwordEncoder,
+                      com.amoria.repository.MeetupCategoryRepository meetupCategoryRepository,
+                      com.amoria.repository.MeetupRepository meetupRepository,
+                      com.amoria.repository.MeetupTicketTypeRepository meetupTicketTypeRepository) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.profileRepository = profileRepository;
@@ -80,6 +86,9 @@ public class DataSeeder implements CommandLineRunner {
         this.matchRepository = matchRepository;
         this.messageRepository = messageRepository;
         this.passwordEncoder = passwordEncoder;
+        this.meetupCategoryRepository = meetupCategoryRepository;
+        this.meetupRepository = meetupRepository;
+        this.meetupTicketTypeRepository = meetupTicketTypeRepository;
     }
 
     @Override
@@ -126,6 +135,12 @@ public class DataSeeder implements CommandLineRunner {
         // 5. Seed Test Demo Members if empty
         if (userRepository.count() <= 1) {
             seedDemoMembers(roleUser);
+        }
+
+        // 6. Seed Meetups if empty
+        User adminUser = userRepository.findByEmail("admin@amoria.com").orElse(null);
+        if (adminUser != null) {
+            seedMeetups(adminUser);
         }
     }
 
@@ -288,5 +303,170 @@ public class DataSeeder implements CommandLineRunner {
         preferenceRepository.save(pref);
 
         return saved;
+    }
+
+    private void seedMeetups(User admin) {
+        // Ensure 5 core categories
+        seedCategories();
+
+        if (meetupRepository.count() == 0) {
+            log.info("Seeding initial high-quality Amoria meetups across all 5 pillars...");
+            LocalDateTime now = LocalDateTime.now();
+
+            // 1. City Explorer (EXPLORE)
+            com.amoria.entity.Meetup m1 = new com.amoria.entity.Meetup();
+            m1.setTitle("Heritage Café Trail & Old Town Photography Walk");
+            m1.setSlug("heritage-cafe-trail-photography-walk");
+            m1.setCategoryCode("EXPLORE");
+            m1.setSubcategory("Café Hopping & Architecture");
+            m1.setShortSummary("Curated morning walk exploring restored Art Deco cafes, heritage lanes, and urban photography.");
+            m1.setDescription("Join fellow architecture enthusiasts and curious city explorers on a relaxed morning walk through historic streets. We will visit three heritage cafes, taste artisanal brews, and capture the charm of Art Deco colonial facades under the guidance of a local photographer.");
+            m1.setCoverImageUrl("https://images.unsplash.com/photo-1554118811-1e0d58224f24?q=80&w=1200&auto=format&fit=crop");
+            m1.setCity("Mumbai");
+            m1.setVenueName("Bake House Café, Kala Ghoda");
+            m1.setVenueAddress("12 Ropewalk Lane, Kala Ghoda, Fort, Mumbai 400001");
+            m1.setMapLink("https://maps.google.com");
+            m1.setMeetingInstructions("Meet at the café entrance by 8:45 AM. Wear comfortable walking shoes.");
+            m1.setStartDateTime(now.plusDays(4).withHour(9).withMinute(0));
+            m1.setEndDateTime(now.plusDays(4).withHour(12).withMinute(30));
+            m1.setRegistrationDeadline(now.plusDays(3).withHour(23).withMinute(59));
+            m1.setTotalCapacity(25);
+            m1.setRemainingCapacity(25);
+            m1.setStatus(com.amoria.entity.enums.MeetupStatus.PUBLISHED);
+            m1.setPublishedAt(now);
+            m1.setCreatedBy(admin);
+            m1.setAgenda("09:00 AM - Welcome & Espresso Introduction\n10:00 AM - Guided Photography Walk through Fort\n11:30 AM - Artisan Pastry & Reflections at Subko Bandra");
+            m1.setRules("Open to all skill levels. Bring your smartphone or DSLR. Respect local residents.");
+            com.amoria.entity.Meetup saved1 = meetupRepository.save(m1);
+
+            createTicketType(saved1, "Early Bird Pass", "Discounted admission for early registrations", new BigDecimal("499.00"), 10);
+            createTicketType(saved1, "Standard Admission", "Regular pass including all café tastings", new BigDecimal("799.00"), 15);
+
+            // 2. Common Interests (CONNECT)
+            com.amoria.entity.Meetup m2 = new com.amoria.entity.Meetup();
+            m2.setTitle("Acoustic Vinyl Listening & Thoughtful Book Circle");
+            m2.setSlug("acoustic-vinyl-listening-book-circle");
+            m2.setCategoryCode("CONNECT");
+            m2.setSubcategory("Music, Vinyl & Literature");
+            m2.setShortSummary("Intimate listening session featuring rare jazz and folk vinyl pressings followed by reflective literary discussion.");
+            m2.setDescription("An unplugged evening for music lovers and bibliophiles. We gather around vintage turntables to listen to complete album sides in contemplative silence, followed by warm, guided conversations on philosophy, literature, and our favorite book recommendations.");
+            m2.setCoverImageUrl("https://images.unsplash.com/photo-1539185441755-769473a23570?q=80&w=1200&auto=format&fit=crop");
+            m2.setCity("Bengaluru");
+            m2.setVenueName("The Listening Room Studio");
+            m2.setVenueAddress("742 12th Main Road, HAL 2nd Stage, Indiranagar, Bengaluru 560038");
+            m2.setMeetingInstructions("Please arrive 10 minutes prior to session commencement.");
+            m2.setStartDateTime(now.plusDays(6).withHour(18).withMinute(30));
+            m2.setEndDateTime(now.plusDays(6).withHour(21).withMinute(0));
+            m2.setRegistrationDeadline(now.plusDays(5).withHour(22).withMinute(0));
+            m2.setTotalCapacity(20);
+            m2.setRemainingCapacity(20);
+            m2.setStatus(com.amoria.entity.enums.MeetupStatus.PUBLISHED);
+            m2.setPublishedAt(now);
+            m2.setCreatedBy(admin);
+            m2.setAgenda("06:30 PM - Welcome herbal tea & greetings\n07:00 PM - Side A vinyl listening in silence\n07:45 PM - Literary reflections & open book exchange");
+            com.amoria.entity.Meetup saved2 = meetupRepository.save(m2);
+
+            createTicketType(saved2, "Complimentary Pass", "Complimentary community pass (Limited capacity)", BigDecimal.ZERO, 5);
+            createTicketType(saved2, "Standard Pass", "Includes vinyl studio access & artisanal beverages", new BigDecimal("650.00"), 15);
+
+            // 3. Business & Networking (GROW)
+            com.amoria.entity.Meetup m3 = new com.amoria.entity.Meetup();
+            m3.setTitle("Founders & Creative Directors Collaborative Roundtable");
+            m3.setSlug("founders-creative-directors-collaborative-roundtable");
+            m3.setCategoryCode("GROW");
+            m3.setSubcategory("Entrepreneurship & Design");
+            m3.setShortSummary("Curated small-group discussions on ethical scaling, product architecture, and leadership.");
+            m3.setDescription("A high-signal, zero-pitch gathering designed exclusively for tech founders, creative directors, and independent builders. Share genuine operational roadblocks, explore strategic collaborations, and exchange candid insights over dinner.");
+            m3.setCoverImageUrl("https://images.unsplash.com/photo-1515187029135-18ee286d815b?q=80&w=1200&auto=format&fit=crop");
+            m3.setCity("Delhi NCR");
+            m3.setVenueName("The Quorum Club");
+            m3.setVenueAddress("Level 1, Two Horizon Center, Golf Course Road, Gurugram 122002");
+            m3.setStartDateTime(now.plusDays(8).withHour(19).withMinute(0));
+            m3.setEndDateTime(now.plusDays(8).withHour(22).withMinute(0));
+            m3.setRegistrationDeadline(now.plusDays(7).withHour(20).withMinute(0));
+            m3.setTotalCapacity(18);
+            m3.setRemainingCapacity(18);
+            m3.setStatus(com.amoria.entity.enums.MeetupStatus.PUBLISHED);
+            m3.setPublishedAt(now);
+            m3.setCreatedBy(admin);
+            com.amoria.entity.Meetup saved3 = meetupRepository.save(m3);
+
+            createTicketType(saved3, "Executive Pass", "Includes private dining & curated attendee roster", new BigDecimal("1499.00"), 18);
+
+            // 4. Social & Friendship (BELONG)
+            com.amoria.entity.Meetup m4 = new com.amoria.entity.Meetup();
+            m4.setTitle("New-to-City Sunday Brunch & Community Social");
+            m4.setSlug("new-to-city-sunday-brunch-community-social");
+            m4.setCategoryCode("BELONG");
+            m4.setSubcategory("Brunch & Social Mixer");
+            m4.setShortSummary("Warm, welcoming Sunday brunch created specifically for recent transplants and thoughtful locals.");
+            m4.setDescription("Moving to a bustling metropolis can feel daunting. This relaxed Sunday gathering connects you with accomplished, warm-hearted professionals who also value authentic local friendships, shared dinners, and weekend plans.");
+            m4.setCoverImageUrl("https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=1200&auto=format&fit=crop");
+            m4.setCity("Mumbai");
+            m4.setVenueName("Toast & Tonic");
+            m4.setVenueAddress("Unit 1, Ground Floor, Jet Airways-Godrej BKC, Bandra Kurla Complex, Mumbai 400051");
+            m4.setStartDateTime(now.plusDays(10).withHour(11).withMinute(30));
+            m4.setEndDateTime(now.plusDays(10).withHour(14).withMinute(30));
+            m4.setRegistrationDeadline(now.plusDays(9).withHour(23).withMinute(0));
+            m4.setTotalCapacity(30);
+            m4.setRemainingCapacity(30);
+            m4.setStatus(com.amoria.entity.enums.MeetupStatus.PUBLISHED);
+            m4.setPublishedAt(now);
+            m4.setCreatedBy(admin);
+            com.amoria.entity.Meetup saved4 = meetupRepository.save(m4);
+
+            createTicketType(saved4, "Complimentary Community Pass", "First-time attendee welcome ticket", BigDecimal.ZERO, 10);
+            createTicketType(saved4, "Standard Brunch Pass", "Includes curated 3-course brunch & mocktails", new BigDecimal("999.00"), 20);
+
+            // 5. Learning & Skills (LEARN)
+            com.amoria.entity.Meetup m5 = new com.amoria.entity.Meetup();
+            m5.setTitle("The Art of Emotional Storytelling & Charisma Workshop");
+            m5.setSlug("art-of-emotional-storytelling-charisma-workshop");
+            m5.setCategoryCode("LEARN");
+            m5.setSubcategory("Public Speaking & Connection");
+            m5.setShortSummary("Hands-on interactive masterclass on articulating personal narrative, vulnerability, and presence.");
+            m5.setDescription("Master the subtle craft of communicating with authenticity and magnetic warmth. Led by experienced theatre directors and executive coaches, this workshop breaks down physical presence, vocal modulation, and vulnerable storytelling techniques.");
+            m5.setCoverImageUrl("https://images.unsplash.com/photo-1475721027785-f74eccf877e2?q=80&w=1200&auto=format&fit=crop");
+            m5.setCity("Pune");
+            m5.setVenueName("The Loft Cultural Hub");
+            m5.setVenueAddress("Lane 5, Koregaon Park, Pune 411001");
+            m5.setStartDateTime(now.plusDays(12).withHour(15).withMinute(0));
+            m5.setEndDateTime(now.plusDays(12).withHour(18).withMinute(30));
+            m5.setRegistrationDeadline(now.plusDays(11).withHour(22).withMinute(0));
+            m5.setTotalCapacity(20);
+            m5.setRemainingCapacity(20);
+            m5.setStatus(com.amoria.entity.enums.MeetupStatus.PUBLISHED);
+            m5.setPublishedAt(now);
+            m5.setCreatedBy(admin);
+            com.amoria.entity.Meetup saved5 = meetupRepository.save(m5);
+
+            createTicketType(saved5, "Workshop Admission", "Includes workshop materials, workbook & tea service", new BigDecimal("899.00"), 20);
+
+            log.info("Successfully seeded 5 initial official meetups across EXPLORE, CONNECT, GROW, BELONG, and LEARN!");
+        }
+    }
+
+    private void seedCategories() {
+        if (meetupCategoryRepository.count() == 0) {
+            meetupCategoryRepository.save(new com.amoria.entity.MeetupCategory("EXPLORE", "City Explorer", "City tours, café hopping, food trails, photography walks, and weekend outdoor exploration.", "Compass", 1));
+            meetupCategoryRepository.save(new com.amoria.entity.MeetupCategory("CONNECT", "Common Interests", "Books, fitness, music, photography, cinema, food tasting, and shared-interest hobby clubs.", "Heart", 2));
+            meetupCategoryRepository.save(new com.amoria.entity.MeetupCategory("GROW", "Business & Networking", "Entrepreneur and founder networking, freelancer circles, business collaborations, and career growth.", "Briefcase", 3));
+            meetupCategoryRepository.save(new com.amoria.entity.MeetupCategory("BELONG", "Social & Friendship", "New-to-city gatherings, weekend brunches, evening socials, and intentional small-group community connections.", "Users", 4));
+            meetupCategoryRepository.save(new com.amoria.entity.MeetupCategory("LEARN", "Learning & Skills", "Public speaking, communication workshops, creative labs, career roundtables, and expert-led masterclasses.", "BookOpen", 5));
+        }
+    }
+
+    private void createTicketType(com.amoria.entity.Meetup meetup, String name, String desc, BigDecimal price, int qty) {
+        com.amoria.entity.MeetupTicketType t = new com.amoria.entity.MeetupTicketType();
+        t.setMeetup(meetup);
+        t.setName(name);
+        t.setDescription(desc);
+        t.setPrice(price);
+        t.setCurrency("INR");
+        t.setTotalQuantity(qty);
+        t.setAvailableQuantity(qty);
+        t.setPerUserLimit(5);
+        t.setIsActive(true);
+        meetupTicketTypeRepository.save(t);
     }
 }

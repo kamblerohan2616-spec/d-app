@@ -36,6 +36,9 @@ import VisitorsPage from './pages/VisitorsPage';
 import QuestionnairePage from './pages/QuestionnairePage';
 import DatesPage from './pages/DatesPage';
 import MatchmakerPage from './pages/MatchmakerPage';
+import MeetupsPage from './pages/MeetupsPage';
+import MeetupDetailPage from './pages/MeetupDetailPage';
+import MyTicketsPage from './pages/MyTicketsPage';
 
 // Admin Console Pages
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -46,6 +49,11 @@ import AdminMatchmakerPage from './pages/admin/AdminMatchmakerPage';
 import AdminPaymentsPage from './pages/admin/AdminPaymentsPage';
 import AdminAuditLogsPage from './pages/admin/AdminAuditLogsPage';
 import AdminSettingsPage from './pages/admin/AdminSettingsPage';
+import AdminMeetupsPage from './pages/admin/AdminMeetupsPage';
+import AdminCreateMeetupPage from './pages/admin/AdminCreateMeetupPage';
+import AdminEditMeetupPage from './pages/admin/AdminEditMeetupPage';
+import AdminCheckInPage from './pages/admin/AdminCheckInPage';
+import AdminAttendeesPage from './pages/admin/AdminAttendeesPage';
 
 // Error Pages
 import NotFoundPage from './pages/NotFoundPage';
@@ -131,7 +139,10 @@ function App() {
               <Route path="/favorites" element={<FavoritesPage />} />
               <Route path="/visitors" element={<VisitorsPage />} />
               <Route path="/questionnaire" element={<QuestionnairePage />} />
-              <Route path="/dates" element={<DatesPage />} />
+              <Route path="/meetups" element={<MeetupsPage />} />
+              <Route path="/meetups/:slug" element={<MeetupDetailPage />} />
+              <Route path="/my-tickets" element={<MyTicketsPage />} />
+              <Route path="/dates" element={<Navigate to="/meetups" replace />} />
               <Route path="/matchmaker" element={<MatchmakerPage />} />
             </Route>
 
@@ -145,6 +156,11 @@ function App() {
               }
             >
               <Route index element={<AdminDashboardPage />} />
+              <Route path="meetups" element={<AdminMeetupsPage />} />
+              <Route path="meetups/new" element={<AdminCreateMeetupPage />} />
+              <Route path="meetups/:id/edit" element={<AdminEditMeetupPage />} />
+              <Route path="meetups/:id/checkin" element={<AdminCheckInPage />} />
+              <Route path="meetups/:id/attendees" element={<AdminAttendeesPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="verifications" element={<AdminVerificationsPage />} />
               <Route path="reports" element={<AdminReportsPage />} />

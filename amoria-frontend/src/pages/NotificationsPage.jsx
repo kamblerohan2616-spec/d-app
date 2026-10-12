@@ -11,7 +11,9 @@ import {
   Eye,
   Sparkles,
   AlertTriangle,
-  ChevronRight
+  ChevronRight,
+  Ticket,
+  Calendar,
 } from 'lucide-react';
 import notificationApi from '../api/notificationApi';
 import { useToast } from '../context/ToastContext';
@@ -26,6 +28,9 @@ const CATEGORY_MAP = {
   DATE_PROPOSAL: { label: 'Date Invitation', icon: CalendarHeart, color: '#B8324F', path: '/dates' },
   DATE_ACCEPTED: { label: 'Date Accepted', icon: CalendarHeart, color: '#2D8A66', path: '/dates' },
   DATE_CANCELLED: { label: 'Date Cancelled', icon: CalendarHeart, color: '#E03131', path: '/dates' },
+  MEETUP_BOOKING: { label: 'Ticket Confirmed', icon: Ticket, color: '#2D8A66', path: '/my-tickets' },
+  MEETUP_CANCELLED: { label: 'Meetup Update', icon: Calendar, color: '#E03131', path: '/my-tickets' },
+  MEETUP_REMINDER: { label: 'Meetup Reminder', icon: Calendar, color: '#C5A059', path: '/my-tickets' },
   PROFILE_VIEW: { label: 'Profile Visitor', icon: Eye, color: '#6A5ACD', path: '/visitors' },
   VERIFICATION_APPROVED: { label: 'Verification Approved', icon: ShieldCheck, color: '#2D8A66', path: '/verification' },
   VERIFICATION_REJECTED: { label: 'Verification Update', icon: AlertTriangle, color: '#E03131', path: '/verification' },

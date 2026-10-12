@@ -6,6 +6,7 @@ import com.amoria.security.JwtAuthenticationEntryPoint;
 import com.amoria.security.JwtAuthenticationFilter;
 import com.amoria.security.RateLimitingFilter;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -88,6 +89,7 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/error"
                         ).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/meetups", "/api/meetups/categories", "/api/meetups/featured", "/api/meetups/*").permitAll()
                         // Admin-only endpoints
                         .requestMatchers("/api/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_SUPER_ADMIN")
                         // All other APIs require authentication

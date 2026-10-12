@@ -1,4 +1,4 @@
-﻿export default {
+export default {
   common: {
     appName: 'Amoria',
     tagline: 'Intentional Dating & Committed Relationships',
@@ -32,6 +32,8 @@
     matches: 'Matches',
     messages: 'Messages',
     dates: 'Dates',
+    meetups: 'Meetups',
+    myTickets: 'My Tickets & Passes',
     visitors: 'Visitors',
     favorites: 'Favorites',
     matchmaker: 'Matchmaker',

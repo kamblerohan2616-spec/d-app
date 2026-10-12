@@ -17,6 +17,7 @@ import {
   ShieldAlert,
   Globe,
   Check,
+  Ticket,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../i18n/LanguageContext';
@@ -96,10 +97,9 @@ export const AppLayout = () => {
       badge: unreadMsgCount,
     },
     {
-      to: '/dates',
-      label: t('nav.dates', 'Dates'),
+      to: '/meetups',
+      label: t('nav.meetups', 'Meetups'),
       icon: Calendar,
-      badge: unreadDatesCount,
     },
     { to: '/visitors', label: t('nav.visitors', 'Visitors'), icon: Eye },
     { to: '/favorites', label: t('nav.favorites', 'Favorites'), icon: Bookmark },
@@ -116,10 +116,9 @@ export const AppLayout = () => {
       badge: unreadMsgCount,
     },
     {
-      to: '/dates',
-      label: t('nav.dates', 'Dates'),
+      to: '/meetups',
+      label: t('nav.meetups', 'Meetups'),
       icon: Calendar,
-      badge: unreadDatesCount,
     },
     { to: '/profile', label: t('nav.profile', 'Profile'), icon: User },
   ];
@@ -529,12 +528,24 @@ export const AppLayout = () => {
                       type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
-                        navigate('/dates');
+                        navigate('/meetups');
                       }}
                       className="menu-btn"
                     >
                       <Calendar size={16} />
-                      <span>{t('nav.dates', 'First Date Journey')}</span>
+                      <span>{t('nav.meetups', 'Meetups & Events')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        navigate('/my-tickets');
+                      }}
+                      className="menu-btn"
+                    >
+                      <Ticket size={16} />
+                      <span>{t('nav.myTickets', 'My Tickets & Passes')}</span>
                     </button>
 
                     <button

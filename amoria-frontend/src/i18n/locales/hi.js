@@ -1,4 +1,4 @@
-﻿export default {
+export default {
   common: {
     appName: 'अमोरिया',
     tagline: 'सच्चा और गंभीर रिश्तों का मंच',
@@ -32,6 +32,8 @@
     matches: 'मैचेस',
     messages: 'संदेश',
     dates: 'डेट्स',
+    meetups: 'मीटअप्स',
+    myTickets: 'मेरे टिकट्स',
     visitors: 'विज़िटर्स',
     favorites: 'पसंदीदा',
     questionnaire: 'प्रश्नावली',

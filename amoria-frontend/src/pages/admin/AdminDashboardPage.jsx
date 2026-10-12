@@ -8,6 +8,7 @@ import {
   ArrowRight,
   TrendingUp,
   Activity,
+  Calendar,
 } from 'lucide-react';
 import adminApi from '../../api/adminApi';
 import { useAuth } from '../../context/AuthContext';
@@ -75,6 +76,15 @@ export const AdminDashboardPage = () => {
       bg: 'var(--color-danger-soft)',
       link: '/admin/reports',
       linkLabel: 'Review reports',
+    },
+    {
+      title: 'Meetups & Ticketing',
+      value: 'Official',
+      icon: Calendar,
+      color: 'var(--color-primary)',
+      bg: 'var(--color-primary-soft)',
+      link: '/admin/meetups',
+      linkLabel: 'Manage events',
     },
   ];
 
