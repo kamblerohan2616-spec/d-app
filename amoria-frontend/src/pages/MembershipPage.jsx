@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Check,
@@ -84,7 +84,7 @@ export const MembershipPage = () => {
     openRazorpayCheckout({
       key,
       orderId,
-      amount: Math.round(Number(targetPlan.price || 0) * 100),
+      amount: Math.round(Number(targetPlan.monthlyPrice != null ? targetPlan.monthlyPrice : targetPlan.price || 0) * 100),
       currency,
       name: "Let's Meet Membership",
       description: `Elevated Intentional Membership — ${targetPlan.name}`,
@@ -271,7 +271,22 @@ export const MembershipPage = () => {
               ) : (
                 plans.map((plan, idx) => {
                   const isCurrent = currentSub && (currentSub.planId === plan.id || currentSub.planName === plan.name);
-                  const isPopular = idx === 1 || plan.isPopular;
+                  const isPopular = plan.isFeatured || plan.isPopular || idx === 1;
+
+                  const featureItems = (() => {
+                    if (plan.features) {
+                      try {
+                        const parsed = JSON.parse(plan.features);
+                        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                      } catch {
+                        const split = plan.features.split('\n').map((s) => s.trim()).filter(Boolean);
+                        if (split.length > 0) return split;
+                      }
+                    }
+                    return DEFAULT_BENEFITS;
+                  })();
+
+                  const planPrice = plan.monthlyPrice != null ? plan.monthlyPrice : plan.price;
 
                   return (
                     <div
@@ -323,7 +338,7 @@ export const MembershipPage = () => {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '24px', paddingBottom: '20px', borderBottom: '1px solid var(--color-border)' }}>
                           <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
                             <span style={{ fontSize: '34px', fontWeight: '800', color: 'var(--color-text-primary)', fontFamily: 'var(--font-brand)' }}>
-                              {formatCurrency(plan.price, plan.currency || 'INR')}
+                              {formatCurrency(planPrice, plan.currency || 'INR')}
                             </span>
                             <span style={{ fontSize: '13px', color: 'var(--color-text-tertiary)' }}>
                               / {plan.durationDays ? `${Math.round(plan.durationDays / 30)} mo` : 'tier'}
@@ -336,7 +351,7 @@ export const MembershipPage = () => {
 
                         {/* Features List */}
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
-                          {(plan.features || DEFAULT_BENEFITS).map((feature, fIdx) => (
+                          {featureItems.map((feature, fIdx) => (
                             <div key={fIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
                               <div style={{
                                 width: '18px',

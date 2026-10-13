@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Download } from 'lucide-react';
 import adminApi from '../../api/adminApi';
 import { useToast } from '../../context/ToastContext';
 import { PrimaryButton, SecondaryButton } from '../../components/ui/Buttons';
@@ -125,11 +126,20 @@ export const AdminPaymentsPage = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div>
-        <h1 style={{ fontSize: '24px', fontWeight: '800' }}>Payment Verification Desk</h1>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Super Administrator review required for payment verification and subscription activation.
-        </p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <h1 style={{ fontSize: '24px', fontWeight: '800' }}>Payment Verification Desk</h1>
+          <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+            Super Administrator review required for payment verification and subscription activation.
+          </p>
+        </div>
+        <SecondaryButton
+          onClick={() => adminApi.downloadExport('payments')}
+          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+        >
+          <Download size={15} />
+          <span>Export Payments CSV</span>
+        </SecondaryButton>
       </div>
 
       {loading ? (

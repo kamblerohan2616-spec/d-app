@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, CheckCircle } from 'lucide-react';
+import { Search, CheckCircle, Download } from 'lucide-react';
 import adminApi from '../../api/adminApi';
 import { useToast } from '../../context/ToastContext';
 import { SecondaryButton } from '../../components/ui/Buttons';
@@ -73,11 +73,20 @@ export const AdminUsersPage = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div>
-        <h1 style={{ fontSize: '24px', fontWeight: '800' }}>Member Directory</h1>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Inspect authenticated member accounts, identity status, and account suspension controls.
-        </p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <h1 style={{ fontSize: '24px', fontWeight: '800' }}>Member Directory</h1>
+          <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+            Inspect authenticated member accounts, identity status, and account suspension controls.
+          </p>
+        </div>
+        <SecondaryButton
+          onClick={() => adminApi.downloadExport('users')}
+          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+        >
+          <Download size={15} />
+          <span>Export Users CSV</span>
+        </SecondaryButton>
       </div>
 
       {/* Search Bar */}

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -14,6 +14,7 @@ import {
   Shield,
   HeartHandshake,
   Calendar,
+  Crown,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -34,6 +35,7 @@ export const AdminLayout = () => {
   const navItems = [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
     { to: '/admin/meetups', label: 'Meetups & Tickets', icon: Calendar },
+    { to: '/admin/plans', label: 'Plans & Pricing', icon: Crown },
     { to: '/admin/users', label: 'User Directory', icon: Users },
     { to: '/admin/verifications', label: 'Verification Queue', icon: ShieldCheck },
     { to: '/admin/reports', label: 'Safety Reports', icon: AlertTriangle },

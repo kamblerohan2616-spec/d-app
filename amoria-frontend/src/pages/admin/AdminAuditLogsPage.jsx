@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { FileText } from 'lucide-react';
+import { FileText, Download } from 'lucide-react';
 import api from '../../api/client';
+import adminApi from '../../api/adminApi';
+import { SecondaryButton } from '../../components/ui/Buttons';
 import { SkeletonLoader, ErrorState } from '../../components/ui/Feedback';
 
 export const AdminAuditLogsPage = () => {
@@ -31,11 +33,20 @@ export const AdminAuditLogsPage = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <div>
-        <h1 style={{ fontSize: '24px', fontWeight: '800' }}>Administrative Audit Trail</h1>
-        <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Immutable records of governance actions, role modifications, and payment verifications.
-        </p>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <div>
+          <h1 style={{ fontSize: '24px', fontWeight: '800' }}>Administrative Audit Trail</h1>
+          <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
+            Immutable records of governance actions, role modifications, and payment verifications.
+          </p>
+        </div>
+        <SecondaryButton
+          onClick={() => adminApi.downloadExport('audit-logs')}
+          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+        >
+          <Download size={15} />
+          <span>Export Audit CSV</span>
+        </SecondaryButton>
       </div>
 
       {loading ? (

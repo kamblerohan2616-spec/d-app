@@ -3,9 +3,13 @@ package com.letsmeet.controller;
 import com.letsmeet.dto.request.MatchmakerRecommendRequest;
 import com.letsmeet.dto.request.ModerationActionRequest;
 import com.letsmeet.dto.request.UpdateUserStatusRequest;
+import com.letsmeet.dto.request.CreateSubscriptionPlanRequest;
+import com.letsmeet.dto.request.UpdateSubscriptionPlanRequest;
+import com.letsmeet.dto.request.AdminGrantMembershipRequest;
 import com.letsmeet.dto.response.*;
 import com.letsmeet.entity.AuditLog;
 import com.letsmeet.entity.ModerationLog;
+import com.letsmeet.entity.SubscriptionPlan;
 import com.letsmeet.entity.User;
 import com.letsmeet.entity.enums.ReportStatus;
 import com.letsmeet.entity.enums.UserStatus;
@@ -365,5 +369,140 @@ public class AdminController {
         String status = body != null && body.containsKey("status") ? body.get("status") : "PROCESSED";
         com.letsmeet.dto.response.PrivacyRequestResponse res = legalService.processPrivacyRequest(requestNumber, notes, status);
         return ResponseEntity.ok(ApiResponse.success("Privacy request processed.", res));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // DYNAMIC PLANS & PRICING MANAGEMENT (ADMIN CONTROLS)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @GetMapping("/plans")
+    @Operation(summary = "Get all membership tiers and pricing structures for admin configuration")
+    public ResponseEntity<ApiResponse<List<SubscriptionPlan>>> getAllPlans() {
+        List<SubscriptionPlan> plans = adminService.getAllPlans();
+        return ResponseEntity.ok(ApiResponse.success(plans));
+    }
+
+    @GetMapping("/plans/{id}")
+    @Operation(summary = "Get single plan configuration")
+    public ResponseEntity<ApiResponse<SubscriptionPlan>> getPlanById(@PathVariable Long id) {
+        SubscriptionPlan plan = adminService.getPlanById(id);
+        return ResponseEntity.ok(ApiResponse.success(plan));
+    }
+
+    @PostMapping("/plans")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Create a new subscription plan and pricing tier")
+    public ResponseEntity<ApiResponse<SubscriptionPlan>> createPlan(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @Valid @RequestBody CreateSubscriptionPlanRequest request
+    ) {
+        SubscriptionPlan created = adminService.createPlan(adminDetails.getId(), request);
+        return ResponseEntity.ok(ApiResponse.success("Subscription plan created successfully", created));
+    }
+
+    @PutMapping("/plans/{id}")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Update an existing subscription plan and pricing. Protects historical transactions.")
+    public ResponseEntity<ApiResponse<SubscriptionPlan>> updatePlan(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateSubscriptionPlanRequest request
+    ) {
+        SubscriptionPlan updated = adminService.updatePlan(adminDetails.getId(), id, request);
+        return ResponseEntity.ok(ApiResponse.success("Subscription plan updated successfully", updated));
+    }
+
+    @PatchMapping("/plans/{id}/status")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Quick toggle for plan active, public visibility, or featured status")
+    public ResponseEntity<ApiResponse<SubscriptionPlan>> togglePlanStatus(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> body
+    ) {
+        SubscriptionPlan updated = adminService.togglePlanStatus(adminDetails.getId(), id, body);
+        return ResponseEntity.ok(ApiResponse.success("Plan status updated", updated));
+    }
+
+    @DeleteMapping("/plans/{id}")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Archive/Deactivate subscription plan to protect historical records")
+    public ResponseEntity<ApiResponse<Void>> deletePlan(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id
+    ) {
+        adminService.deletePlan(adminDetails.getId(), id);
+        return ResponseEntity.ok(ApiResponse.success("Subscription plan archived successfully"));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // MANUAL MEMBERSHIP OVERRIDE (ADMIN CONTROLS)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @PostMapping("/users/{userId}/membership/grant")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Manually grant complimentary or VIP membership tier to a user")
+    public ResponseEntity<ApiResponse<SubscriptionResponse>> grantUserMembership(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long userId,
+            @Valid @RequestBody AdminGrantMembershipRequest request
+    ) {
+        SubscriptionResponse response = adminService.grantUserMembership(adminDetails.getId(), userId, request);
+        return ResponseEntity.ok(ApiResponse.success("Membership successfully granted to user", response));
+    }
+
+    @PostMapping("/users/{userId}/membership/revoke")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Manually cancel or revoke an active membership for a user")
+    public ResponseEntity<ApiResponse<Void>> revokeUserMembership(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long userId,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        String reason = body != null && body.containsKey("reason") ? body.get("reason") : "Administrative cancellation";
+        adminService.revokeUserMembership(adminDetails.getId(), userId, reason);
+        return ResponseEntity.ok(ApiResponse.success("User membership successfully revoked"));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CSV EXPORT SUITE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @GetMapping(value = "/export/users", produces = "text/csv")
+    @Operation(summary = "Export users directory as CSV")
+    public ResponseEntity<String> exportUsersCsv() {
+        String csv = adminService.exportUsersCsv();
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"users.csv\"")
+                .body(csv);
+    }
+
+    @GetMapping(value = "/export/payments", produces = "text/csv")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Export financial payments audit log as CSV")
+    public ResponseEntity<String> exportPaymentsCsv() {
+        String csv = adminService.exportPaymentsCsv();
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"payments.csv\"")
+                .body(csv);
+    }
+
+    @GetMapping(value = "/export/audit-logs", produces = "text/csv")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Export administrative audit trail as CSV")
+    public ResponseEntity<String> exportAuditLogsCsv() {
+        String csv = adminService.exportAuditLogsCsv();
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"audit-logs.csv\"")
+                .body(csv);
+    }
+
+    @GetMapping(value = "/export/meetups", produces = "text/csv")
+    @Operation(summary = "Export meetups directory as CSV")
+    public ResponseEntity<String> exportMeetupsCsv() {
+        String csv = adminService.exportMeetupsCsv();
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"meetups.csv\"")
+                .body(csv);
     }
 }

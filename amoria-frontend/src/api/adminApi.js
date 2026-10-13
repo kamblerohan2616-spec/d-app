@@ -80,6 +80,52 @@ export const adminApi = {
   updateSettings: async (settings) => {
     return api.put('/admin/settings', settings);
   },
+
+  // Dynamic Plans & Pricing Administration
+  getPlans: async () => {
+    return api.get('/admin/plans');
+  },
+
+  getPlanById: async (id) => {
+    return api.get(`/admin/plans/${id}`);
+  },
+
+  createPlan: async (planData) => {
+    return api.post('/admin/plans', planData);
+  },
+
+  updatePlan: async (id, planData) => {
+    return api.put(`/admin/plans/${id}`, planData);
+  },
+
+  togglePlanStatus: async (id, updates) => {
+    return api.patch(`/admin/plans/${id}/status`, updates);
+  },
+
+  deletePlan: async (id) => {
+    return api.delete(`/admin/plans/${id}`);
+  },
+
+  // Manual Membership Overrides
+  grantUserMembership: async (userId, data) => {
+    return api.post(`/admin/users/${userId}/membership/grant`, data);
+  },
+
+  revokeUserMembership: async (userId, reason = '') => {
+    return api.post(`/admin/users/${userId}/membership/revoke`, { reason });
+  },
+
+  // CSV Export Downloads
+  downloadExport: async (type) => {
+    const res = await api.get(`/admin/export/${type}`, { responseType: 'blob' });
+    const url = window.URL.createObjectURL(new Blob([res]));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `${type}-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  },
 };
 
 export default adminApi;

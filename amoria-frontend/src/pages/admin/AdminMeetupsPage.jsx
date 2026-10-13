@@ -16,8 +16,10 @@ import {
   AlertTriangle,
   MapPin,
   Clock,
+  Download,
 } from 'lucide-react';
 import { meetupApi } from '../../api/meetupApi';
+import adminApi from '../../api/adminApi';
 import { useToast } from '../../context/ToastContext';
 import { PrimaryButton, SecondaryButton } from '../../components/ui/Buttons';
 import { Modal } from '../../components/ui/Overlays';
@@ -151,9 +153,18 @@ export const AdminMeetupsPage = () => {
           </p>
         </div>
 
-        <NavLink to="/admin/meetups/new">
-          <PrimaryButton icon={Plus}>Create New Meetup</PrimaryButton>
-        </NavLink>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <SecondaryButton
+            onClick={() => adminApi.downloadExport('meetups')}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <Download size={16} />
+            <span>Export Meetups CSV</span>
+          </SecondaryButton>
+          <NavLink to="/admin/meetups/new">
+            <PrimaryButton icon={Plus}>Create New Meetup</PrimaryButton>
+          </NavLink>
+        </div>
       </div>
 
       {/* KPI Overview Grid */}

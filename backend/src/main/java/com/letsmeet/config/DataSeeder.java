@@ -150,11 +150,39 @@ public class DataSeeder implements CommandLineRunner {
 
     private void seedPlans() {
         if (planRepository.count() == 0) {
-            planRepository.save(new SubscriptionPlan("Free Tier", "Essential intentional discover", BigDecimal.ZERO, "MONTHLY", 5, 2, false, false));
-            planRepository.save(new SubscriptionPlan("Let's Meet Plus", "Expanded daily dossiers & read receipts", new BigDecimal("29.00"), "MONTHLY", 15, 10, true, false));
-            planRepository.save(new SubscriptionPlan("Let's Meet Premium", "Unlimited dossiers, travel passport & priority concierge", new BigDecimal("49.00"), "MONTHLY", 9999, 9999, true, true));
-            planRepository.save(new SubscriptionPlan("Concierge Elite", "Bespoke human matchmaking & curated quarterly introductions", new BigDecimal("99.00"), "MONTHLY", 9999, 9999, true, true));
-            log.info("Seeded subscription plans");
+            SubscriptionPlan free = new SubscriptionPlan("Free Tier", "Essential intentional discovery & connection", BigDecimal.ZERO, "MONTHLY", 5, 2, false, false);
+            free.setCode("FREE");
+            free.setDisplayOrder(0);
+            free.setIsFeatured(false);
+            free.setDurationDays(3650);
+            free.setFeatures("[\"5 daily curated introductions\",\"Standard matching algorithm\",\"Community meetups browsing\"]");
+            planRepository.save(free);
+
+            SubscriptionPlan plus = new SubscriptionPlan("Let's Meet Plus", "Expanded daily dossiers, read receipts & priority filters", new BigDecimal("29.00"), "MONTHLY", 15, 10, true, false);
+            plus.setCode("PLUS");
+            plus.setDisplayOrder(1);
+            plus.setIsFeatured(false);
+            plus.setDurationDays(30);
+            plus.setFeatures("[\"15 daily curated introductions\",\"Read receipts on messages\",\"Photo Shield protection\",\"Priority customer support\"]");
+            planRepository.save(plus);
+
+            SubscriptionPlan premium = new SubscriptionPlan("Let's Meet Premium", "Unlimited dossiers, travel passport & priority concierge", new BigDecimal("49.00"), "MONTHLY", 9999, 9999, true, true);
+            premium.setCode("PREMIUM");
+            premium.setDisplayOrder(2);
+            premium.setIsFeatured(true);
+            premium.setDurationDays(30);
+            premium.setFeatures("[\"Unlimited daily introductions\",\"Direct Special Interest notes\",\"Priority compatibility engine\",\"Concierge support & travel pass\",\"Discounted meetup tickets\"]");
+            planRepository.save(premium);
+
+            SubscriptionPlan elite = new SubscriptionPlan("Concierge Elite", "Bespoke human matchmaking & curated quarterly introductions", new BigDecimal("99.00"), "MONTHLY", 9999, 9999, true, true);
+            elite.setCode("ELITE");
+            elite.setDisplayOrder(3);
+            elite.setIsFeatured(false);
+            elite.setDurationDays(30);
+            elite.setFeatures("[\"Bespoke human matchmaker\",\"Curated quarterly introductions\",\"VIP admission to flagship meetups\",\"Direct concierge hotline\"]");
+            planRepository.save(elite);
+
+            log.info("Seeded 4 comprehensive subscription plans");
         }
     }
 

@@ -54,6 +54,7 @@ import AdminCreateMeetupPage from './pages/admin/AdminCreateMeetupPage';
 import AdminEditMeetupPage from './pages/admin/AdminEditMeetupPage';
 import AdminCheckInPage from './pages/admin/AdminCheckInPage';
 import AdminAttendeesPage from './pages/admin/AdminAttendeesPage';
+import AdminPlansPage from './pages/admin/AdminPlansPage';
 
 // Error Pages
 import NotFoundPage from './pages/NotFoundPage';
@@ -181,6 +182,7 @@ function App() {
               <Route path="meetups/:id/edit" element={<AdminEditMeetupPage />} />
               <Route path="meetups/:id/checkin" element={<AdminCheckInPage />} />
               <Route path="meetups/:id/attendees" element={<AdminAttendeesPage />} />
+              <Route path="plans" element={<AdminPlansPage />} />
               <Route path="users" element={<AdminUsersPage />} />
               <Route path="verifications" element={<AdminVerificationsPage />} />
               <Route path="reports" element={<AdminReportsPage />} />

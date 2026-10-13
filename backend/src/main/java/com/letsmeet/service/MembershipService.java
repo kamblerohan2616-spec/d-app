@@ -53,6 +53,10 @@ public class MembershipService {
 
     @Transactional(readOnly = true)
     public List<SubscriptionPlan> getPlans() {
+        List<SubscriptionPlan> active = planRepository.findByIsActiveTrueAndIsPublicTrueOrderByDisplayOrderAsc();
+        if (active != null && !active.isEmpty()) {
+            return active;
+        }
         return planRepository.findAll();
     }
 
@@ -94,11 +98,16 @@ public class MembershipService {
         SubscriptionPlan plan = planRepository.findById(request.getPlanId())
                 .orElseThrow(() -> new ResourceNotFoundException("Subscription plan not found"));
 
+        if (Boolean.FALSE.equals(plan.getIsActive())) {
+            throw new com.letsmeet.exception.BadRequestException("This plan is currently archived or inactive.");
+        }
+
         boolean isAnnual = "ANNUAL".equalsIgnoreCase(request.getBillingCycle());
         BigDecimal price = isAnnual ? plan.getAnnualPrice() : plan.getMonthlyPrice();
 
         LocalDateTime start = LocalDateTime.now();
-        LocalDateTime end = isAnnual ? start.plusYears(1) : start.plusMonths(1);
+        int days = isAnnual ? 365 : (plan.getDurationDays() != null && plan.getDurationDays() > 0 ? plan.getDurationDays() : 30);
+        LocalDateTime end = start.plusDays(days);
 
         // If plan is completely free ($0), activate immediately
         if (price == null || price.compareTo(BigDecimal.ZERO) == 0) {
