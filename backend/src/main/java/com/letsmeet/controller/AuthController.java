@@ -9,6 +9,7 @@ import com.letsmeet.security.CustomUserDetails;
 import com.letsmeet.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,9 +38,12 @@ public class AuthController {
     @Operation(summary = "Register new Let's Meet member with dossier onboarding basics")
     public ResponseEntity<ApiResponse<AuthResponse>> register(
             @Valid @RequestBody RegisterRequest request,
+            HttpServletRequest httpRequest,
             HttpServletResponse response
     ) {
-        AuthResponse authResponse = authService.register(request);
+        String clientIp = httpRequest != null ? httpRequest.getRemoteAddr() : null;
+        String userAgent = httpRequest != null ? httpRequest.getHeader("User-Agent") : null;
+        AuthResponse authResponse = authService.register(request, clientIp, userAgent);
         setAuthCookies(response, authResponse);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Welcome to Let's Meet. Your intentional journey begins.", authResponse));

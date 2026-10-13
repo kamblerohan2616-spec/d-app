@@ -67,4 +67,32 @@ public class ProfileControllerPhotoSecurityTest {
         assertEquals("public, max-age=86400", response.getHeaders().getFirst(HttpHeaders.CACHE_CONTROL),
                 "Public photos can use safe public caching");
     }
+
+    @Test
+    @DisplayName("uploadPhoto: Unauthenticated upload throws UnauthorizedException")
+    void uploadPhoto_Unauthenticated_ThrowsUnauthorizedException() {
+        org.springframework.web.multipart.MultipartFile mockFile = mock(org.springframework.web.multipart.MultipartFile.class);
+
+        assertThrows(com.letsmeet.exception.UnauthorizedException.class, () ->
+                profileController.uploadPhoto(null, mockFile, true, false)
+        );
+        verifyNoInteractions(profileService);
+    }
+
+    @Test
+    @DisplayName("uploadPhoto: Authenticated upload delegates to profileService with caller user ID")
+    void uploadPhoto_Authenticated_DelegatesToService() {
+        org.springframework.web.multipart.MultipartFile mockFile = mock(org.springframework.web.multipart.MultipartFile.class);
+        com.letsmeet.entity.UserPhoto mockPhoto = new com.letsmeet.entity.UserPhoto();
+        mockPhoto.setPhotoUrl("/api/profile/photos/view/test.jpg");
+
+        when(profileService.uploadPhoto(10L, mockFile, true, false)).thenReturn(mockPhoto);
+
+        ResponseEntity<com.letsmeet.dto.response.ApiResponse<com.letsmeet.entity.UserPhoto>> response =
+                profileController.uploadPhoto(authenticatedUser, mockFile, true, false);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().isSuccess());
+        verify(profileService).uploadPhoto(10L, mockFile, true, false);
+    }
 }

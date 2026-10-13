@@ -100,6 +100,8 @@ public class AuthServiceTest {
         req.setGender(Gender.FEMALE);
         req.setRelationshipIntention(RelationshipIntention.COMMITTED_RELATIONSHIP);
         req.setTermsAccepted(true);
+        req.setPrivacyAccepted(true);
+        req.setAgeConfirmed(true);
 
         when(userRepository.existsByEmail("new.member@letsmeet.test")).thenReturn(false);
         when(roleRepository.findByName("ROLE_USER")).thenReturn(Optional.of(sampleRole));
@@ -128,9 +130,114 @@ public class AuthServiceTest {
         req.setPassword("Password123!");
         req.setFullName("Young Person");
         req.setDateOfBirth(LocalDate.now().minusYears(16)); // 16 years old
+        req.setGender(Gender.FEMALE);
+        req.setRelationshipIntention(RelationshipIntention.COMMITTED_RELATIONSHIP);
         req.setTermsAccepted(true);
+        req.setPrivacyAccepted(true);
+        req.setAgeConfirmed(true);
 
         assertThrows(BadRequestException.class, () -> authService.register(req));
+    }
+
+    @Test
+    void register_FutureDob_ThrowsBadRequest() {
+        RegisterRequest req = new RegisterRequest();
+        req.setEmail("future@letsmeet.test");
+        req.setPassword("Password123!");
+        req.setFullName("Time Traveler");
+        req.setDateOfBirth(LocalDate.now().plusDays(1)); // future date
+        req.setGender(Gender.FEMALE);
+        req.setRelationshipIntention(RelationshipIntention.COMMITTED_RELATIONSHIP);
+        req.setTermsAccepted(true);
+        req.setPrivacyAccepted(true);
+        req.setAgeConfirmed(true);
+
+        assertThrows(BadRequestException.class, () -> authService.register(req));
+    }
+
+    @Test
+    void register_MissingTerms_ThrowsBadRequest() {
+        RegisterRequest req = new RegisterRequest();
+        req.setEmail("noterms@letsmeet.test");
+        req.setPassword("Password123!");
+        req.setFullName("No Terms");
+        req.setDateOfBirth(LocalDate.of(1995, 1, 1));
+        req.setGender(Gender.FEMALE);
+        req.setRelationshipIntention(RelationshipIntention.COMMITTED_RELATIONSHIP);
+        req.setTermsAccepted(false);
+        req.setPrivacyAccepted(true);
+        req.setAgeConfirmed(true);
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> authService.register(req));
+        assertTrue(ex.getMessage().contains("Terms of Use"));
+    }
+
+    @Test
+    void register_MissingPrivacy_ThrowsBadRequest() {
+        RegisterRequest req = new RegisterRequest();
+        req.setEmail("noprivacy@letsmeet.test");
+        req.setPassword("Password123!");
+        req.setFullName("No Privacy");
+        req.setDateOfBirth(LocalDate.of(1995, 1, 1));
+        req.setGender(Gender.FEMALE);
+        req.setRelationshipIntention(RelationshipIntention.COMMITTED_RELATIONSHIP);
+        req.setTermsAccepted(true);
+        req.setPrivacyAccepted(false);
+        req.setAgeConfirmed(true);
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> authService.register(req));
+        assertTrue(ex.getMessage().contains("Privacy Policy"));
+    }
+
+    @Test
+    void register_MissingAgeConfirmation_ThrowsBadRequest() {
+        RegisterRequest req = new RegisterRequest();
+        req.setEmail("noage@letsmeet.test");
+        req.setPassword("Password123!");
+        req.setFullName("No Age Confirm");
+        req.setDateOfBirth(LocalDate.of(1995, 1, 1));
+        req.setGender(Gender.FEMALE);
+        req.setRelationshipIntention(RelationshipIntention.COMMITTED_RELATIONSHIP);
+        req.setTermsAccepted(true);
+        req.setPrivacyAccepted(true);
+        req.setAgeConfirmed(false);
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> authService.register(req));
+        assertTrue(ex.getMessage().contains("18 years of age"));
+    }
+
+    @Test
+    void register_MissingGender_ThrowsBadRequest() {
+        RegisterRequest req = new RegisterRequest();
+        req.setEmail("nogender@letsmeet.test");
+        req.setPassword("Password123!");
+        req.setFullName("No Gender");
+        req.setDateOfBirth(LocalDate.of(1995, 1, 1));
+        req.setGender(null);
+        req.setRelationshipIntention(RelationshipIntention.COMMITTED_RELATIONSHIP);
+        req.setTermsAccepted(true);
+        req.setPrivacyAccepted(true);
+        req.setAgeConfirmed(true);
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> authService.register(req));
+        assertTrue(ex.getMessage().contains("Gender is required"));
+    }
+
+    @Test
+    void register_MissingRelationshipIntention_ThrowsBadRequest() {
+        RegisterRequest req = new RegisterRequest();
+        req.setEmail("nointention@letsmeet.test");
+        req.setPassword("Password123!");
+        req.setFullName("No Intention");
+        req.setDateOfBirth(LocalDate.of(1995, 1, 1));
+        req.setGender(Gender.FEMALE);
+        req.setRelationshipIntention(null);
+        req.setTermsAccepted(true);
+        req.setPrivacyAccepted(true);
+        req.setAgeConfirmed(true);
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> authService.register(req));
+        assertTrue(ex.getMessage().contains("Relationship intention is required"));
     }
 
     @Test
@@ -140,7 +247,11 @@ public class AuthServiceTest {
         req.setPassword("Password123!");
         req.setFullName("Duplicate User");
         req.setDateOfBirth(LocalDate.of(1992, 1, 1));
+        req.setGender(Gender.FEMALE);
+        req.setRelationshipIntention(RelationshipIntention.COMMITTED_RELATIONSHIP);
         req.setTermsAccepted(true);
+        req.setPrivacyAccepted(true);
+        req.setAgeConfirmed(true);
 
         when(userRepository.existsByEmail("existing@letsmeet.test")).thenReturn(true);
 

@@ -60,6 +60,7 @@ class PaymentSecurityTest {
     private User customer;
     private User attacker;
     private User admin;
+    private User superAdmin;
     private SubscriptionPlan premiumPlan;
     private Subscription subscription;
     private Payment pendingPayment;
@@ -83,6 +84,12 @@ class PaymentSecurityTest {
         admin.setFullName("Admin Claire");
         admin.setEmail("claire.admin@letsmeet.test");
         admin.getRoles().add(new Role("ROLE_ADMIN", "System Administrator"));
+
+        superAdmin = new User();
+        superAdmin.setId(999L);
+        superAdmin.setFullName("Super Admin Sam");
+        superAdmin.setEmail("super.admin@letsmeet.test");
+        superAdmin.getRoles().add(new Role("ROLE_SUPER_ADMIN", "Super Administrator"));
 
         premiumPlan = new SubscriptionPlan("PREMIUM", "Concierge Match", new BigDecimal("59.00"), new BigDecimal("590.00"), 9999);
         premiumPlan.setId(2L);
@@ -363,5 +370,86 @@ class PaymentSecurityTest {
         assertThrows(AccessDeniedException.class, () ->
                 paymentService.refundPayment(1001L, "Unauthorized attempt", 100L)
         );
+    }
+
+    @Test
+    @DisplayName("refundPayment: Super Admin with ROLE_SUPER_ADMIN executes refund successfully")
+    void refundPayment_Succeeds_WhenSuperAdminExecutes() {
+        Payment completedPayment = new Payment(customer, subscription, new BigDecimal("59.00"), "INR", PaymentStatus.SUCCESS);
+        completedPayment.setId(1002L);
+        completedPayment.setProviderPaymentId("pay_rzp_888");
+
+        when(userRepository.findById(999L)).thenReturn(Optional.of(superAdmin));
+        when(paymentRepository.findById(1002L)).thenReturn(Optional.of(completedPayment));
+        when(razorpayClientService.isConfigured()).thenReturn(true);
+
+        RazorpayRefundResponse refundResponse = new RazorpayRefundResponse();
+        refundResponse.setId("rfnd_rzp_222");
+        refundResponse.setStatus("processed");
+        when(razorpayClientService.createRefund(eq("pay_rzp_888"), any(), any(), any()))
+                .thenReturn(refundResponse);
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PaymentResponse response = paymentService.refundPayment(1002L, "Super admin concession", 999L);
+
+        assertNotNull(response);
+        assertEquals("processed", response.getRefundStatus());
+        assertEquals("rfnd_rzp_222", response.getProviderRefundId());
+    }
+
+    @Test
+    @DisplayName("refundPayment: Never marks pending gateway refund as completed; preserves pending provider status")
+    void refundPayment_PreservesPendingStatus_WhenProviderReturnsPending() {
+        Payment completedPayment = new Payment(customer, subscription, new BigDecimal("59.00"), "INR", PaymentStatus.SUCCESS);
+        completedPayment.setId(1003L);
+        completedPayment.setProviderPaymentId("pay_rzp_999");
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(paymentRepository.findById(1003L)).thenReturn(Optional.of(completedPayment));
+        when(razorpayClientService.isConfigured()).thenReturn(true);
+
+        RazorpayRefundResponse refundResponse = new RazorpayRefundResponse();
+        refundResponse.setId("rfnd_rzp_pending");
+        refundResponse.setStatus("pending"); // Provider settlement is pending
+        when(razorpayClientService.createRefund(eq("pay_rzp_999"), any(), any(), any()))
+                .thenReturn(refundResponse);
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PaymentResponse response = paymentService.refundPayment(1003L, "Pending bank settlement", 1L);
+
+        assertNotNull(response);
+        assertEquals("pending", response.getRefundStatus(), "Must NOT mark pending gateway refund as completed or processed");
+        assertEquals("rfnd_rzp_pending", response.getProviderRefundId());
+    }
+
+    @Test
+    @DisplayName("rejectPayment: non-admin user is rejected with AccessDeniedException")
+    void rejectPayment_ThrowsAccessDenied_WhenNonAdminAttempts() {
+        Payment pending = new Payment(customer, subscription, new BigDecimal("59.00"), "INR", PaymentStatus.PENDING);
+        pending.setId(2001L);
+
+        when(paymentRepository.findById(2001L)).thenReturn(Optional.of(pending));
+        when(userRepository.findById(100L)).thenReturn(Optional.of(customer));
+
+        assertThrows(AccessDeniedException.class, () ->
+                paymentService.rejectPayment(2001L, "Unauthorized attempt", 100L)
+        );
+    }
+
+    @Test
+    @DisplayName("rejectPayment: Super Admin executes rejection successfully")
+    void rejectPayment_Succeeds_WhenSuperAdminExecutes() {
+        Payment pending = new Payment(customer, subscription, new BigDecimal("59.00"), "INR", PaymentStatus.PENDING);
+        pending.setId(2002L);
+
+        when(paymentRepository.findById(2002L)).thenReturn(Optional.of(pending));
+        when(userRepository.findById(999L)).thenReturn(Optional.of(superAdmin));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PaymentResponse response = paymentService.rejectPayment(2002L, "Invalid transaction proof", 999L);
+
+        assertNotNull(response);
+        assertEquals("FAILED", response.getStatus());
+        assertEquals("CANCELLED", subscription.getStatus());
     }
 }

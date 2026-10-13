@@ -180,7 +180,10 @@ export const RegisterPage = () => {
         city: formData.city.trim(),
         country: formData.country.trim() || 'India',
         relationshipIntention: formData.relationshipIntention,
-        termsAccepted: Boolean(formData.agreedToTerms && formData.agreedToPrivacy),
+        termsAccepted: Boolean(formData.agreedToTerms),
+        privacyAccepted: Boolean(formData.agreedToPrivacy),
+        ageConfirmed: Boolean(formData.agreedToTerms),
+        marketingConsent: Boolean(formData.optionalCommunications),
       });
 
       if (res.success) {

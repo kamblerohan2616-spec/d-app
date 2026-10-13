@@ -96,6 +96,11 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
+        return register(request, null, null);
+    }
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request, String clientIp, String userAgent) {
         String normalizedEmail = request.getEmail().toLowerCase().trim();
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new ConflictException("Email is already registered. Please log in or use a different email.");
@@ -105,14 +110,33 @@ public class AuthService {
         if (request.getDateOfBirth() == null) {
             throw new BadRequestException("Date of birth is required. Let's Meet is available only to members aged 18 and above.");
         }
-        int age = Period.between(request.getDateOfBirth(), LocalDate.now()).getYears();
+        LocalDate dob = request.getDateOfBirth();
+        LocalDate now = LocalDate.now();
+        if (dob.isAfter(now)) {
+            throw new BadRequestException("Date of birth cannot be in the future.");
+        }
+        int age = Period.between(dob, now).getYears();
         if (age < 18) {
             throw new BadRequestException("You must be at least 18 years old to join Let's Meet.");
         }
 
-        // Indian IT Rules 2021 & DPDP Act 2023: Affirmative legal consent is mandatory
+        // Indian IT Rules 2021 & DPDP Act 2023: Affirmative legal consents enforced independently
         if (!Boolean.TRUE.equals(request.getTermsAccepted())) {
-            throw new BadRequestException("You must affirmatively agree to Let's Meet's Terms of Use, Privacy Policy, and Community Guidelines.");
+            throw new BadRequestException("You must affirmatively agree to Let's Meet's Terms of Use and Community Guidelines.");
+        }
+        if (!Boolean.TRUE.equals(request.getPrivacyAccepted())) {
+            throw new BadRequestException("You must affirmatively agree to Let's Meet's Privacy Policy under the DPDP Act 2023.");
+        }
+        if (!Boolean.TRUE.equals(request.getAgeConfirmed())) {
+            throw new BadRequestException("You must confirm that you are at least 18 years of age.");
+        }
+
+        // Product requirements: Gender & Relationship Intention mandatory
+        if (request.getGender() == null) {
+            throw new BadRequestException("Gender is required.");
+        }
+        if (request.getRelationshipIntention() == null) {
+            throw new BadRequestException("Relationship intention is required.");
         }
 
         // Default role ROLE_USER
@@ -126,7 +150,15 @@ public class AuthService {
         User savedUser = userRepository.save(user);
 
         if (legalService != null) {
-            legalService.recordRegistrationConsents(savedUser, null, null);
+            legalService.recordRegistrationConsents(
+                    savedUser,
+                    clientIp,
+                    userAgent,
+                    Boolean.TRUE.equals(request.getTermsAccepted()),
+                    Boolean.TRUE.equals(request.getPrivacyAccepted()),
+                    Boolean.TRUE.equals(request.getAgeConfirmed()),
+                    request.getMarketingConsent()
+            );
         }
 
         // Auto-initialize profile

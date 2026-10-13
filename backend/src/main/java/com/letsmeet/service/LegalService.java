@@ -126,17 +126,32 @@ public class LegalService {
 
     @Transactional
     public void recordRegistrationConsents(User user, String ipAddress, String userAgent) {
+        recordRegistrationConsents(user, ipAddress, userAgent, true, true, true, false);
+    }
+
+    @Transactional
+    public void recordRegistrationConsents(User user, String ipAddress, String userAgent,
+                                           boolean termsAccepted, boolean privacyAccepted,
+                                           boolean ageConfirmed, Boolean marketingConsent) {
         LocalDateTime now = LocalDateTime.now();
         user.setPolicyVersion(this.policyVersion);
-        user.setTermsAcceptedAt(now);
-        user.setPrivacyAcceptedAt(now);
-        userRepository.save(user);
-
-        // Record individual audit entries
-        userConsentRepository.save(new UserConsent(user, "TERMS_OF_USE", this.policyVersion, true, ipAddress, userAgent));
-        userConsentRepository.save(new UserConsent(user, "PRIVACY_POLICY", this.policyVersion, true, ipAddress, userAgent));
+        if (termsAccepted) {
+            user.setTermsAcceptedAt(now);
+            userConsentRepository.save(new UserConsent(user, "TERMS_OF_USE", this.policyVersion, true, ipAddress, userAgent));
+        }
+        if (privacyAccepted) {
+            user.setPrivacyAcceptedAt(now);
+            userConsentRepository.save(new UserConsent(user, "PRIVACY_POLICY", this.policyVersion, true, ipAddress, userAgent));
+        }
+        if (ageConfirmed) {
+            userConsentRepository.save(new UserConsent(user, "AGE_CONFIRMATION", this.policyVersion, true, ipAddress, userAgent));
+        }
+        if (Boolean.TRUE.equals(marketingConsent)) {
+            userConsentRepository.save(new UserConsent(user, "MARKETING_COMMUNICATIONS", this.policyVersion, true, ipAddress, userAgent));
+        }
         userConsentRepository.save(new UserConsent(user, "COMMUNITY_GUIDELINES", this.policyVersion, true, ipAddress, userAgent));
-        log.info("Recorded affirmative registration legal consents for user {}", user.getId());
+        userRepository.save(user);
+        log.info("Recorded individual affirmative legal consents for user {}", user.getId());
     }
 
     @Transactional

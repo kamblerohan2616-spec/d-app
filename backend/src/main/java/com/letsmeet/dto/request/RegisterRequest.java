@@ -26,8 +26,10 @@ public class RegisterRequest {
     @NotNull(message = "Date of birth is required")
     private LocalDate dateOfBirth;
 
+    @NotNull(message = "Gender is required")
     private Gender gender;
 
+    @NotNull(message = "Relationship intention is required")
     private RelationshipIntention relationshipIntention;
 
     private String city;
@@ -38,8 +40,13 @@ public class RegisterRequest {
 
     private String profession;
 
+    @NotNull(message = "Terms acceptance is required")
     private Boolean termsAccepted = false;
 
+    @NotNull(message = "Privacy policy acceptance is required")
+    private Boolean privacyAccepted = false;
+
+    @NotNull(message = "Age confirmation is required")
     private Boolean ageConfirmed = false;
 
     private Boolean marketingConsent = false;
@@ -81,6 +88,9 @@ public class RegisterRequest {
 
     public Boolean getTermsAccepted() { return termsAccepted; }
     public void setTermsAccepted(Boolean termsAccepted) { this.termsAccepted = termsAccepted; }
+
+    public Boolean getPrivacyAccepted() { return privacyAccepted; }
+    public void setPrivacyAccepted(Boolean privacyAccepted) { this.privacyAccepted = privacyAccepted; }
 
     public Boolean getAgeConfirmed() { return ageConfirmed; }
     public void setAgeConfirmed(Boolean ageConfirmed) { this.ageConfirmed = ageConfirmed; }
