@@ -117,7 +117,7 @@ export const AuthProvider = ({ children }) => {
       setToken(accessToken);
       setUser(userData);
       wsService.connect(accessToken);
-      return { success: true, user: userData };
+      return { success: true, user: userData, token: accessToken };
     }
     return {
       success: false,

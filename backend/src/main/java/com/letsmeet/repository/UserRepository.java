@@ -25,4 +25,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("SELECT u FROM User u WHERE u.isDeleted = false AND (:status IS NULL OR u.status = :status)")
     Page<User> findUsersFiltered(@Param("status") UserStatus status, Pageable pageable);
+
+    @Query("SELECT u FROM User u LEFT JOIN u.profile p WHERE u.isDeleted = false AND (" +
+           ":search IS NULL OR :search = '' OR " +
+           "LOWER(u.email) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(p.firstName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "LOWER(p.lastName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
+           "u.phoneNumber LIKE CONCAT('%', :search, '%'))")
+    Page<User> searchUsers(@Param("search") String search, Pageable pageable);
 }

@@ -54,7 +54,7 @@ export const RegisterPage = () => {
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setPhotoError('Please upload a JPEG, PNG, or WebP image.');
+      setPhotoError('Please upload a valid JPEG, PNG, or WebP image.');
       return;
     }
 
@@ -63,13 +63,48 @@ export const RegisterPage = () => {
       return;
     }
 
-    setProfilePhoto(file);
-    const reader = new FileReader();
-    reader.onloadend = () => setPhotoPreview(reader.result);
-    reader.readAsDataURL(file);
+    // Inspect magic bytes to verify actual image signature
+    const slice = file.slice(0, 12);
+    const bufferReader = new FileReader();
+    bufferReader.onload = () => {
+      const arr = new Uint8Array(bufferReader.result);
+      const isJpeg = arr.length >= 3 && arr[0] === 0xFF && arr[1] === 0xD8 && arr[2] === 0xFF;
+      const isPng = arr.length >= 4 && arr[0] === 0x89 && arr[1] === 0x50 && arr[2] === 0x4E && arr[3] === 0x47;
+      const isWebp = arr.length >= 12 && arr[0] === 0x52 && arr[1] === 0x49 && arr[2] === 0x46 && arr[3] === 0x46 &&
+                     arr[8] === 0x57 && arr[9] === 0x45 && arr[10] === 0x42 && arr[11] === 0x50;
+
+      if (!isJpeg && !isPng && !isWebp) {
+        setPhotoError('Uploaded file signature does not match a valid image format.');
+        return;
+      }
+
+      // Verify dimensions via Image
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        if (img.naturalWidth < 100 || img.naturalHeight < 100) {
+          setPhotoError('Image resolution too low. Minimum dimensions are 100x100 pixels.');
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
+        setProfilePhoto(file);
+        setPhotoPreview(objectUrl);
+      };
+      img.onerror = () => {
+        setPhotoError('Unable to decode image file. File may be corrupted.');
+        URL.revokeObjectURL(objectUrl);
+      };
+    };
+    bufferReader.onerror = () => {
+      setPhotoError('Failed to read image file.');
+    };
+    bufferReader.readAsArrayBuffer(slice);
   };
 
   const removePhoto = () => {
+    if (photoPreview && photoPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(photoPreview);
+    }
     setProfilePhoto(null);
     setPhotoPreview(null);
     setPhotoError('');
@@ -152,13 +187,19 @@ export const RegisterPage = () => {
         // Upload profile photo after successful registration if one was selected
         if (profilePhoto) {
           try {
-            await profileApi.uploadPhoto(profilePhoto, true, false);
+            const photoRes = await profileApi.uploadPhoto(profilePhoto, true, false, res.token);
+            if (photoRes && (photoRes.success || photoRes.id || photoRes.status === 200)) {
+              toast.success("Account created and profile photo uploaded!");
+            } else {
+              const reason = photoRes?.message || "Storage error";
+              toast.warning(`Account created! Photo upload did not complete: ${reason}. You can add it anytime from your profile.`);
+            }
           } catch {
-            // Non-blocking: photo upload failure shouldn't prevent registration
-            console.warn('Profile photo upload failed; user can upload later.');
+            toast.warning("Account created! Photo upload encountered a network issue, but you can add it anytime from your profile.");
           }
+        } else {
+          toast.success("Account created! Welcome to Let's Meet.");
         }
-        toast.success("Account created! Welcome to Let's Meet.");
         navigate('/onboarding');
       } else {
         const fieldErrors = res.errors && typeof res.errors === 'object'

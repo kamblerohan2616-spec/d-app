@@ -21,22 +21,40 @@ export const profileApi = {
     return api.put('/profile/preferences', preferencesData);
   },
 
-  uploadPhoto: async (file, isPrimary = false, isPrivate = false) => {
+  uploadPhoto: async (file, isPrimary = false, isPrivate = false, explicitToken = null) => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('isPrimary', isPrimary);
     formData.append('isPrivate', isPrivate);
 
-    const token = api.getToken();
-    const res = await fetch(`${api.baseUrl}/profile/photos/upload`, {
-      method: 'POST',
-      headers: {
-        'ngrok-skip-browser-warning': 'true',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: formData,
-    });
-    return res.json();
+    const token = explicitToken || api.getToken();
+    try {
+      const res = await fetch(`${api.baseUrl}/profile/photos/upload`, {
+        method: 'POST',
+        headers: {
+          'ngrok-skip-browser-warning': 'true',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: formData,
+      });
+
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        return {
+          success: false,
+          status: res.status,
+          message: data?.message || `Upload failed with HTTP ${res.status}`,
+          errors: data?.errors || null,
+        };
+      }
+      return data || { success: true };
+    } catch (err) {
+      return {
+        success: false,
+        status: 0,
+        message: err.message || 'Network error during photo upload',
+      };
+    }
   },
 
   addPhoto: async (photoData) => {

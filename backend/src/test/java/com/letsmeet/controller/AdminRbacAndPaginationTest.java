@@ -111,4 +111,52 @@ public class AdminRbacAndPaginationTest {
         assertTrue(response.getBody().isSuccess());
         verify(paymentService).rejectPayment(100L, "Invalid transfer reference", 999L);
     }
+
+    @Test
+    @DisplayName("Financial controls: refundPayment delegates to paymentService with Super Admin ID")
+    void refundPayment_SuperAdmin_DelegatesSuccessfully() {
+        PaymentResponse mockResponse = new PaymentResponse();
+        mockResponse.setStatus("REFUNDED");
+        mockResponse.setRefundStatus("PROCESSED");
+
+        when(paymentService.refundPayment(100L, "Duplicate billing concession", 999L))
+                .thenReturn(mockResponse);
+
+        ResponseEntity<ApiResponse<PaymentResponse>> response = adminController.refundPayment(
+                superAdmin, 100L, Map.of("reason", "Duplicate billing concession")
+        );
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().isSuccess());
+        verify(paymentService).refundPayment(100L, "Duplicate billing concession", 999L);
+    }
+
+    @Test
+    @DisplayName("Platform settings: updateSettings delegates to adminService with Super Admin ID")
+    void updateSettings_SuperAdmin_DelegatesSuccessfully() {
+        Map<String, String> newSettings = Map.of("currency", "INR", "min_member_age", "21");
+        when(adminService.updatePlatformSettings(999L, newSettings)).thenReturn(newSettings);
+
+        ResponseEntity<ApiResponse<Map<String, String>>> response = adminController.updateSettings(
+                superAdmin, newSettings
+        );
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().isSuccess());
+        assertEquals("INR", response.getBody().getData().get("currency"));
+        verify(adminService).updatePlatformSettings(999L, newSettings);
+    }
+
+    @Test
+    @DisplayName("Admin search: getUsers with search query delegates to search-enabled adminService")
+    void getUsers_WithSearchQuery_DelegatesSuccessfully() {
+        when(adminService.getUsers(eq("rahul"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(Collections.emptyList()));
+
+        adminController.getUsers("rahul", 0, 20);
+
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(adminService).getUsers(eq("rahul"), pageableCaptor.capture());
+        assertEquals(0, pageableCaptor.getValue().getPageNumber());
+    }
 }

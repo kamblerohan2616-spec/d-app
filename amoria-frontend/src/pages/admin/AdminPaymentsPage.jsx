@@ -111,7 +111,16 @@ export const AdminPaymentsPage = () => {
     try {
       const res = await adminApi.refundPayment(paymentId, refundReason);
       if (res.success) {
-        toast.success('Genuine refund processed via Razorpay. Subscription cancelled.');
+        const refundStatus = (res.data?.refundStatus || '').toLowerCase();
+        if (refundStatus === 'processed' || refundStatus === 'success') {
+          toast.success('Genuine refund completed via Razorpay. Subscription cancelled.');
+        } else if (refundStatus === 'pending') {
+          toast.info('Refund submitted to Razorpay (pending bank processing).');
+        } else if (refundStatus === 'failed') {
+          toast.error('Provider reported refund failure.');
+        } else {
+          toast.success('Refund request submitted to Razorpay. Subscription cancelled.');
+        }
         setRefundModalOpen(false);
         fetchPayments(page);
       } else {
@@ -237,22 +246,38 @@ export const AdminPaymentsPage = () => {
                                   : isPending
                                   ? 'var(--color-warning-soft)'
                                   : isRefunded
-                                  ? 'rgba(180, 83, 9, 0.15)'
+                                  ? (p.refundStatus?.toLowerCase() === 'failed'
+                                      ? 'var(--color-danger-soft)'
+                                      : p.refundStatus?.toLowerCase() === 'pending'
+                                      ? 'var(--color-warning-soft)'
+                                      : 'rgba(180, 83, 9, 0.15)')
                                   : 'var(--color-danger-soft)',
                                 color: isSuccess
                                   ? 'var(--color-success)'
                                   : isPending
                                   ? 'var(--color-warning)'
                                   : isRefunded
-                                  ? '#b45309'
+                                  ? (p.refundStatus?.toLowerCase() === 'failed'
+                                      ? 'var(--color-danger)'
+                                      : p.refundStatus?.toLowerCase() === 'pending'
+                                      ? 'var(--color-warning)'
+                                      : '#b45309')
                                   : 'var(--color-danger)',
                               }}
                             >
-                              {p.status}
+                              {isRefunded
+                                ? (p.refundStatus?.toLowerCase() === 'processed' || p.refundStatus?.toUpperCase() === 'SUCCESS'
+                                    ? 'REFUND COMPLETED'
+                                    : p.refundStatus?.toLowerCase() === 'pending'
+                                    ? 'REFUND PENDING'
+                                    : p.refundStatus?.toLowerCase() === 'failed'
+                                    ? 'REFUND FAILED'
+                                    : 'REFUNDED')
+                                : p.status}
                             </span>
                             {isRefunded && (
                               <span style={{ fontSize: '10px', color: 'var(--color-text-tertiary)' }}>
-                                {p.providerRefundId ? `Ref: ${p.providerRefundId}` : 'Refunded'}
+                                {p.providerRefundId ? `Ref: ${p.providerRefundId}` : p.refundReason || 'Refund recorded'}
                               </span>
                             )}
                           </div>
@@ -353,18 +378,34 @@ export const AdminPaymentsPage = () => {
                             : isPending
                             ? 'var(--color-warning-soft)'
                             : isRefunded
-                            ? 'rgba(180, 83, 9, 0.15)'
+                            ? (p.refundStatus?.toLowerCase() === 'failed'
+                                ? 'var(--color-danger-soft)'
+                                : p.refundStatus?.toLowerCase() === 'pending'
+                                ? 'var(--color-warning-soft)'
+                                : 'rgba(180, 83, 9, 0.15)')
                             : 'var(--color-danger-soft)',
                           color: isSuccess
                             ? 'var(--color-success)'
                             : isPending
                             ? 'var(--color-warning)'
                             : isRefunded
-                            ? '#b45309'
+                            ? (p.refundStatus?.toLowerCase() === 'failed'
+                                ? 'var(--color-danger)'
+                                : p.refundStatus?.toLowerCase() === 'pending'
+                                ? 'var(--color-warning)'
+                                : '#b45309')
                             : 'var(--color-danger)',
                         }}
                       >
-                        {p.status}
+                        {isRefunded
+                          ? (p.refundStatus?.toLowerCase() === 'processed' || p.refundStatus?.toUpperCase() === 'SUCCESS'
+                              ? 'REFUND COMPLETED'
+                              : p.refundStatus?.toLowerCase() === 'pending'
+                              ? 'REFUND PENDING'
+                              : p.refundStatus?.toLowerCase() === 'failed'
+                              ? 'REFUND FAILED'
+                              : 'REFUNDED')
+                          : p.status}
                       </span>
                     </div>
 

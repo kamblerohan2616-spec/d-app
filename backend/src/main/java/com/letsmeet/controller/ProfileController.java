@@ -8,6 +8,7 @@ import com.letsmeet.entity.UserPhoto;
 import com.letsmeet.security.CustomUserDetails;
 import com.letsmeet.service.UserProfileService;
 import com.letsmeet.service.ProfileVisitService;
+import com.letsmeet.exception.UnauthorizedException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -107,6 +108,9 @@ public class ProfileController {
             @RequestParam(defaultValue = "false") boolean isPrimary,
             @RequestParam(defaultValue = "false") boolean isPrivate
     ) {
+        if (userDetails == null) {
+            throw new UnauthorizedException("Authentication required to upload photos.");
+        }
         UserPhoto photo = profileService.uploadPhoto(userDetails.getId(), file, isPrimary, isPrivate);
         return ResponseEntity.ok(ApiResponse.success("Photo uploaded to gallery", photo));
     }

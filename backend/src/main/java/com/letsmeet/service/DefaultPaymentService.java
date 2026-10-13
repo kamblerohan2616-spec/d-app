@@ -190,6 +190,10 @@ public class DefaultPaymentService implements PaymentService {
         }
 
         User admin = userRepository.findById(adminUserId).orElse(null);
+        if (admin == null || admin.getRoles().stream().noneMatch(r ->
+                "ROLE_ADMIN".equalsIgnoreCase(r.getName()) || "ROLE_SUPER_ADMIN".equalsIgnoreCase(r.getName()))) {
+            throw new AccessDeniedException("Only administrators can reject payments.");
+        }
         auditLogRepository.save(new AuditLog(admin, "PAYMENT_REJECTED", "Payment",
                 savedPayment.getId(), "Payment rejected. Reason: " + reason, Severity.MEDIUM));
 
@@ -389,7 +393,8 @@ public class DefaultPaymentService implements PaymentService {
     @Transactional
     public PaymentResponse refundPayment(Long paymentId, String reason, Long adminUserId) {
         User admin = userRepository.findById(adminUserId).orElse(null);
-        if (admin == null || admin.getRoles().stream().noneMatch(r -> "ROLE_ADMIN".equalsIgnoreCase(r.getName()))) {
+        if (admin == null || admin.getRoles().stream().noneMatch(r ->
+                "ROLE_ADMIN".equalsIgnoreCase(r.getName()) || "ROLE_SUPER_ADMIN".equalsIgnoreCase(r.getName()))) {
             throw new AccessDeniedException("Only administrators can process refunds.");
         }
 

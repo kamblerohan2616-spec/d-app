@@ -147,6 +147,19 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
+    public Page<UserProfileResponse> getUsers(String search, Pageable pageable) {
+        if (search == null || search.trim().isEmpty()) {
+            return getUsers(pageable);
+        }
+        Page<User> usersPage = userRepository.searchUsers(search.trim(), pageable);
+        return usersPage.map(user -> {
+            UserProfile profile = profileRepository.findByUserId(user.getId()).orElse(null);
+            UserPreference preference = preferenceRepository.findByUserId(user.getId()).orElse(null);
+            return authService.mapToUserProfileResponse(user, profile, preference);
+        });
+    }
+
+    @Transactional(readOnly = true)
     public UserProfileResponse getUserById(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));

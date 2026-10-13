@@ -83,13 +83,20 @@ public class AdminController {
     }
 
     @GetMapping("/users")
-    @Operation(summary = "Get paginated user directory")
+    @Operation(summary = "Get paginated user directory with search")
     public ResponseEntity<ApiResponse<Page<UserProfileResponse>>> getUsers(
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Page<UserProfileResponse> users = adminService.getUsers(safePage(page, size));
+        Page<UserProfileResponse> users = (search != null && !search.trim().isEmpty())
+                ? adminService.getUsers(search, safePage(page, size))
+                : adminService.getUsers(safePage(page, size));
         return ResponseEntity.ok(ApiResponse.success(users));
+    }
+
+    public ResponseEntity<ApiResponse<Page<UserProfileResponse>>> getUsers(int page, int size) {
+        return getUsers(null, page, size);
     }
 
     @GetMapping("/users/{id}")
@@ -311,6 +318,17 @@ public class AdminController {
     public ResponseEntity<ApiResponse<Map<String, String>>> getSettings() {
         Map<String, String> settings = adminService.getPlatformSettings();
         return ResponseEntity.ok(ApiResponse.success(settings));
+    }
+
+    @PutMapping("/settings")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Super Admin only: update platform operational configurations and system settings")
+    public ResponseEntity<ApiResponse<Map<String, String>>> updateSettings(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @RequestBody Map<String, String> settings
+    ) {
+        Map<String, String> updated = adminService.updatePlatformSettings(adminDetails.getId(), settings);
+        return ResponseEntity.ok(ApiResponse.success("Platform settings updated successfully.", updated));
     }
 
     @GetMapping("/grievances")
