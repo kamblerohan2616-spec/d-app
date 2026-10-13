@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { HeartHandshake, ShieldAlert, Ban, PhoneCall, AlertTriangle, Eye, CheckCircle2 } from 'lucide-react';
@@ -24,7 +24,7 @@ export const CommunityGuidelinesPage = () => {
         }}>
           <HeartHandshake size={24} style={{ color: 'var(--color-primary, #B8324F)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ fontSize: '14px', color: 'var(--color-text-primary, #1C2024)', lineHeight: 1.6 }}>
-            <strong>Our Philosophy: Emotional Safety & Respect:</strong> Amoria is not a gamified casual swipe app. It is a sanctuary for accomplished individuals seeking meaningful, committed partnerships. We maintain an uncompromising zero-tolerance policy against disrespect, fraud, coercion, and abuse.
+            <strong>Our Philosophy: Emotional Safety & Respect:</strong> Let's Meet is not a gamified casual swipe app. It is a sanctuary for accomplished individuals seeking meaningful, committed partnerships. We maintain an uncompromising zero-tolerance policy against disrespect, fraud, coercion, and abuse.
           </div>
         </div>
 
@@ -36,7 +36,7 @@ export const CommunityGuidelinesPage = () => {
           <ul style={{ paddingLeft: '24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <li><strong>Be Genuine:</strong> Use your real name, accurate age, current city, and truthful relationship intentions.</li>
             <li><strong>Authentic Photographs:</strong> Upload recent photos clearly depicting you. The use of celebrities, stock photos, minors, AI deepfakes, or photos belonging to other people is strictly prohibited and results in immediate account suspension.</li>
-            <li><strong>Single Identity:</strong> Each member may maintain only one active Amoria profile. Duplicate, shadow, or shared accounts will be terminated.</li>
+            <li><strong>Single Identity:</strong> Each member may maintain only one active Let's Meet profile. Duplicate, shadow, or shared accounts will be terminated.</li>
           </ul>
         </section>
 
@@ -102,7 +102,7 @@ export const CommunityGuidelinesPage = () => {
             5. In-App Safety Tools: Report & Discreet Block
           </h2>
           <p>
-            You have full control over your experience on Amoria:
+            You have full control over your experience on Let's Meet:
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <li><strong>Discreet Block:</strong> Block any user directly from their profile or chat. They are not notified; they simply can no longer see your profile, chat, or connect with you. Manage blocked accounts in <NavLink to="/safety" style={{ color: 'var(--color-primary)' }}>Safety Hub</NavLink>.</li>

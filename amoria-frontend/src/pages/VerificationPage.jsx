@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -102,7 +102,7 @@ export const VerificationPage = () => {
           Community Verification
         </h1>
         <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: 1.6 }}>
-          {t('verification.subtitle', 'Amoria provides trust-focused member verification to cultivate an authentic, intentional community. Submit your identity details for confidential review by our safety team.')}
+          {t('verification.subtitle', 'Let's Meet provides trust-focused member verification to cultivate an authentic, intentional community. Submit your identity details for confidential review by our safety team.')}
         </p>
       </div>
 

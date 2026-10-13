@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useParams, NavLink } from 'react-router-dom';
 import jsQR from 'jsqr';
 import {
@@ -295,7 +295,7 @@ export const AdminCheckInPage = () => {
               Click to Activate Camera
             </div>
             <div style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', marginTop: '4px' }}>
-              Position attendee's Amoria QR Pass inside the viewfinder to verify entrance.
+              Position attendee's Let's Meet QR Pass inside the viewfinder to verify entrance.
             </div>
           </div>
         )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { legalApi } from '../../api';
@@ -234,7 +234,7 @@ export const AccountDeletionPage = () => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label style={{ fontSize: '13px', fontWeight: '600' }}>
-                    Registered Amoria Account Email *
+                    Registered Let's Meet Account Email *
                   </label>
                   <input
                     type="email"
@@ -317,7 +317,7 @@ export const AccountDeletionPage = () => {
                   style={{ marginTop: '3px' }}
                 />
                 <span style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-                  I understand that fulfilling an erasure or consent withdrawal request will result in permanent deactivation of my Amoria profile and forfeiture of any remaining membership benefits without refund.
+                  I understand that fulfilling an erasure or consent withdrawal request will result in permanent deactivation of my Let's Meet profile and forfeiture of any remaining membership benefits without refund.
                 </span>
               </label>
 

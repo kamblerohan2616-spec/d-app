@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, AlertCircle, Phone, KeyRound } from 'lucide-react';
 import authApi from '../api/authApi';
@@ -94,7 +94,7 @@ export const LoginPage = () => {
     try {
       const res = await login(email.trim(), password);
       if (res.success) {
-        toast.success('Welcome back to Amoria.');
+        toast.success('Welcome back to Let's Meet.');
         const userRoles = Array.isArray(res.user?.roles)
           ? res.user.roles
           : (typeof res.user?.role === 'string' ? [res.user.role] : []);

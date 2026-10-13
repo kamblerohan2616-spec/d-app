@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -63,7 +63,7 @@ export const AdminLayout = () => {
               color: 'var(--color-text-primary)',
             }}
           >
-            Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
+            Let's Meet<span style={{ color: 'var(--color-primary)' }}>.</span>
           </span>
           <span
             style={{
@@ -242,7 +242,7 @@ export const AdminLayout = () => {
             <Menu size={22} color="var(--color-text-primary)" />
           </button>
           <div style={{ fontFamily: 'var(--font-family-brand)', fontWeight: '700', fontSize: '16px' }}>
-            Amoria Admin
+            Let's Meet Admin
           </div>
           <NavLink
             to="/discover"

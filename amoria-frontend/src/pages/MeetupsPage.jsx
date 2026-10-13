@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useTransition } from 'react';
+﻿import React, { useState, useEffect, useTransition } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Compass,
@@ -109,7 +109,7 @@ export const MeetupsPage = () => {
       <section className="meetups-hero">
         <div style={{ maxWidth: '800px', margin: '0 auto' }}>
           <div className="meetups-hero-tag">
-            <Sparkles size={14} color="var(--color-primary)" /> Official Amoria Gatherings
+            <Sparkles size={14} color="var(--color-primary)" /> Official Let's Meet Gatherings
           </div>
           <h1 className="meetups-hero-title">
             Real-World Connections, Curated with Intention
@@ -204,7 +204,7 @@ export const MeetupsPage = () => {
           <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '60px 20px' }}>
             <div className="spinner-romantic" style={{ margin: '0 auto 16px' }} />
             <p style={{ color: 'var(--color-text-secondary)', fontSize: '15px' }}>
-              Curating official Amoria gatherings...
+              Curating official Let's Meet Gatherings...
             </p>
           </div>
         ) : error ? (

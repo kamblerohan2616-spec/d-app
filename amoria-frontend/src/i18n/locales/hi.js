@@ -1,4 +1,4 @@
-export default {
+﻿export default {
   common: {
     appName: 'अमोरिया',
     tagline: 'सच्चा और गंभीर रिश्तों का मंच',
@@ -280,7 +280,7 @@ export default {
     declined: 'Introduction Passed',
   },
   profileCoach: {
-    title: 'Amoria Profile Coach',
+    title: 'Let's Meet Profile Coach',
     subtitle: 'Objective completeness analysis & alignment recommendations',
     improveBtn: 'Improve My Profile',
     nextSteps: 'Priority Next Steps',

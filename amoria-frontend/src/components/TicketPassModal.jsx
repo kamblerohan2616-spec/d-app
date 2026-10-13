@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { X, Calendar, MapPin, Clock, ShieldCheck, Download, Share2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
@@ -106,7 +106,7 @@ export const TicketPassModal = ({ isOpen, onClose, ticket }) => {
           </div>
 
           <h3 style={{ fontSize: '18px', fontWeight: '800', margin: '0 0 6px', color: '#FFFFFF', lineHeight: 1.3 }}>
-            {ticket.meetupTitle || 'Amoria Meetup'}
+            {ticket.meetupTitle || 'Let's Meet Meetup'}
           </h3>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', fontSize: '12px', color: '#B6B9BD' }}>

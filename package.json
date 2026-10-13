@@ -1,8 +1,8 @@
 {
-  "name": "amoria-dating-app",
+  "name": "lets-meet-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Amoria — Intentional Dating & Committed Relationships Web Application",
+  "description": "Let's Meet — Meet People. More Connection. Web Application",
   "scripts": {
     "dev": "npm --prefix amoria-frontend run dev",
     "build": "npm --prefix amoria-frontend run build",
@@ -10,13 +10,13 @@
   },
   "keywords": [
     "dating-app",
-    "intentional-dating",
-    "relationships",
+    "meet-people",
+    "connections",
     "design-system",
     "stitch",
     "react",
     "vite"
   ],
-  "author": "Amoria Team",
+  "author": "Let's Meet Team",
   "license": "MIT"
 }

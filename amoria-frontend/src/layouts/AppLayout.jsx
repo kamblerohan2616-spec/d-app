@@ -152,35 +152,22 @@ export const AppLayout = () => {
           className="header-inner"
         >
           {/* Brand Logo */}
-          <NavLink to="/discover" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, minWidth: 0 }}>
+          <NavLink to="/discover" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, minWidth: 0, textDecoration: 'none' }}>
+            <img src="/favicon.svg" alt="Let's Meet" style={{ height: '32px', width: '32px', flexShrink: 0 }} />
             <span
               style={{
                 fontFamily: 'var(--font-family-brand)',
-                fontSize: '23px',
+                fontSize: '21px',
                 fontWeight: '800',
                 letterSpacing: '-0.02em',
-                color: 'var(--color-text-primary)',
+                background: 'linear-gradient(135deg, #FF6B35, #FF3CAC, #A855F7)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                backgroundClip: 'text',
               }}
               className="brand-title"
             >
-              Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
-            </span>
-            <span
-              style={{
-                fontSize: '10px',
-                fontFamily: 'var(--font-family-brand)',
-                fontWeight: '700',
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                color: 'var(--color-accent-gold-text)',
-                backgroundColor: 'var(--color-accent-gold-soft)',
-                padding: '2px 8px',
-                borderRadius: 'var(--radius-full)',
-                border: '1px solid var(--color-accent-gold-border)',
-              }}
-              className="brand-pill"
-            >
-              Intentional
+              Let's Meet
             </span>
           </NavLink>
 

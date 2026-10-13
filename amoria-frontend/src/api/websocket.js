@@ -1,5 +1,5 @@
-/**
- * Amoria WebSocket Service (STOMP over SockJS)
+﻿/**
+ * Let's Meet WebSocket Service (STOMP over SockJS)
  */
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';

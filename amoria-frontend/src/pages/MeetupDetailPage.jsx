@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, NavLink } from 'react-router-dom';
 import {
   Calendar,
@@ -147,7 +147,7 @@ export const MeetupDetailPage = () => {
           orderId: bookingData.payment.providerOrderId,
           amount: Math.round(Number(bookingData.totalAmount || 0) * 100),
           currency: bookingData.currency || 'INR',
-          name: 'Amoria Gatherings',
+          name: 'Let's Meet Gatherings',
           description: `${meetup.title} — ${selectedTier.name} (${quantity} pass${quantity > 1 ? 'es' : ''})`,
           prefill: {
             name: attendeeName.trim(),

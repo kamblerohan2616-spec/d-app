@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   User,
   Camera,
@@ -292,7 +292,7 @@ export const ProfilePage = () => {
                 </div>
                 <div>
                   <h3 style={{ fontSize: "16px", fontWeight: "700", color: "var(--color-text-primary)" }}>
-                    Amoria Profile Coach
+                    Let's Meet Profile Coach
                   </h3>
                   <p style={{ fontSize: "12px", color: "var(--color-text-secondary)" }}>
                     Objective completeness analysis & alignment recommendations

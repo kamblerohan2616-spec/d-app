@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { NavLink, useSearchParams, useNavigate } from 'react-router-dom';
 import { Lock, Eye, EyeOff, CheckCircle2, AlertCircle } from 'lucide-react';
 import authApi from '../api/authApi';
@@ -88,7 +88,7 @@ export const ResetPasswordPage = () => {
           Create New Password
         </h2>
         <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-          Enter a secure password for your Amoria member account.
+          Enter a secure password for your Let's Meet Member account.
         </p>
       </div>
 

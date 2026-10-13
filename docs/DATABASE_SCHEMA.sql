@@ -1,5 +1,5 @@
--- ============================================================================
--- AMORIA — INTENTIONAL DATING & COMMITTED RELATIONSHIPS
+﻿-- ============================================================================
+-- Let's Meet — INTENTIONAL DATING & COMMITTED RELATIONSHIPS
 -- Normalized Relational Database Schema for MySQL 8.0
 -- ============================================================================
 
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS roles (
 ) ENGINE=InnoDB;
 
 INSERT IGNORE INTO roles (name, description) VALUES
-('ROLE_USER', 'Standard Amoria platform member'),
+('ROLE_USER', 'Standard Let's Meet platform member'),
 ('ROLE_ADMIN', 'Platform moderator with access to verification and safety queues'),
 ('ROLE_SUPER_ADMIN', 'Platform architect with system audit and financial controls');
 

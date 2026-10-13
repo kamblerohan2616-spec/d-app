@@ -1,6 +1,6 @@
-export default {
+﻿export default {
   common: {
-    appName: 'Amoria',
+    appName: 'Let's Meet',
     tagline: 'Intentional Discover & Committed Relationships',
     loading: 'Loading...',
     error: 'Something went wrong',
@@ -53,7 +53,7 @@ export default {
     heroBadge: 'Curated for Intentional Discover & Committed Relationships',
     heroTitle1: 'Discover Re-engineered for',
     heroTitle2: 'Enduring Commitment',
-    heroSubtitle: 'Amoria moves beyond endless swiping. Trust-focused member verification, introductions thoughtfully curated through 5-pillar compatibility, and privacy protected by default.',
+    heroSubtitle: 'Let's Meet moves beyond endless swiping. Trust-focused member verification, introductions thoughtfully curated through 5-pillar compatibility, and privacy protected by default.',
     ctaApply: 'Begin Intentional Journey',
     ctaSignIn: 'Member Sign In',
     trustVerified: 'Trust-Focused Verification',
@@ -65,7 +65,7 @@ export default {
     pillar2Desc: 'Deep psychological resonance across Relationship Intentions (30%), Values & Family (25%), Lifestyle Rhythms (20%), Interests (15%), and Proximity (10%).',
     pillar3Title: 'Relationship-First Date Journey',
     pillar3Desc: 'From thoughtful conversation to structured first-date proposals, completed dates, and confidential private reflections.',
-    howItWorksTitle: 'How Amoria Operates',
+    howItWorksTitle: 'How Let's Meet Operates',
     howItWorksSubtitle: 'A structured, high-trust environment built for individuals ready for committed love.',
     step1Title: '01. Intentional Application',
     step1Desc: 'Complete identity verification and our comprehensive 5-pillar questionnaire defining your core values.',
@@ -193,7 +193,7 @@ export default {
   },
   questionnaire: {
     title: '5-Pillar Compatibility Questionnaire',
-    subtitle: 'Your answers power Amoria’s multi-dimensional compatibility engine across all 5 relationship pillars.',
+    subtitle: 'Your answers power Let's Meet’s multi-dimensional compatibility engine across all 5 relationship pillars.',
     savedSuccess: 'Compatibility Questionnaire saved successfully! Your matching scores have been recalculated.',
     saveBtn: 'Save Questionnaire & Update Profile',
     tabIntention: 'Intentions (30%)',
@@ -203,18 +203,18 @@ export default {
     tabInterests: 'Passions (10%)',
   },
   membership: {
-    title: 'Amoria Membership & Plans',
+    title: 'Let's Meet Membership & Plans',
     subtitle: 'Invest in meaningful discover with curated introductions, photo shields, and unlimited date journeys.',
     currentPlan: 'Current Plan',
     popular: 'Most Intentional',
     freePlan: 'Standard Member',
-    goldPlan: 'Amoria Curated',
-    platinumPlan: 'Amoria Bespoke',
+    goldPlan: 'Let's Meet Curated',
+    platinumPlan: 'Let's Meet Bespoke',
     upgradeBtn: 'Select Membership',
   },
   verification: {
     title: 'Trust & Identity Verification',
-    subtitle: 'Amoria provides trust-focused member verification. Submit your identity details for confidential manual review by our safety team.',
+    subtitle: 'Let's Meet provides trust-focused member verification. Submit your identity details for confidential manual review by our safety team.',
     step1: '1. Identity Submission',
     step2: '2. Document Review',
     step3: '3. Trust Safety Check',
@@ -250,9 +250,9 @@ export default {
     saveBtn: 'Save Preferences',
   },
   auth: {
-    signInTitle: 'Welcome Back to Amoria',
+    signInTitle: 'Welcome back to Let's Meet',
     signInSubtitle: 'Enter your credentials to continue your intentional relationship journey.',
-    registerTitle: 'Apply for Amoria Membership',
+    registerTitle: 'Apply for Let's Meet Membership',
     registerSubtitle: 'Join an authentic community designed for enduring commitment and emotional safety.',
     emailLabel: 'Email Address',
     passwordLabel: 'Password',
@@ -261,7 +261,7 @@ export default {
     forgotPasswordLink: 'Forgot your password?',
     noAccount: "Don't have an account yet?",
     haveAccount: 'Already a verified member?',
-    submitSignIn: 'Sign In to Amoria',
+    submitSignIn: 'Sign In to Let's Meet',
     submitRegister: 'Create Intentional Account',
   },
 
@@ -281,7 +281,7 @@ export default {
     declined: 'Introduction Passed',
   },
   profileCoach: {
-    title: 'Amoria Profile Coach',
+    title: 'Let's Meet Profile Coach',
     subtitle: 'Objective completeness analysis & alignment recommendations',
     improveBtn: 'Improve My Profile',
     nextSteps: 'Priority Next Steps',

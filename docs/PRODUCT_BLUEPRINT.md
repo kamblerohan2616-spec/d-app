@@ -1,13 +1,13 @@
-# Amoria — Intentional Dating & Committed Relationships
+﻿# Let's Meet — Intentional Dating & Committed Relationships
 ## Comprehensive Product Blueprint & Architecture
 
 ### 1. Executive Product Positioning
-Amoria is a modern, high-trust relationship web application designed for emotionally intelligent singles seeking serious, committed partnerships and marriage. Eliminating the gamified, superficial swipe mechanics of legacy dating apps, Amoria is modeled after an editorial private members' club with verified identities, comprehensive compatibility dossiers, and high-signal communication.
+Let's Meet is a modern, high-trust relationship web application designed for emotionally intelligent singles seeking serious, committed partnerships and marriage. Eliminating the gamified, superficial swipe mechanics of legacy dating apps, Let's Meet is modeled after an editorial private members' club with verified identities, comprehensive compatibility dossiers, and high-signal communication.
 
 ### 2. Core Pillars & Value Proposition
 1. **Meaningful Relationships:** Focus on shared life goals, family planning horizons, and emotional maturity.
 2. **5-Pillar Compatibility Engine:** Weighted algorithmic matchmaking across Intentions (30%), Core Values (25%), Lifestyle Rhythms (20%), Shared Passions (15%), and Proximity (10%).
-3. **Manual Identity Verification:** Identity details are reviewed manually by Amoria's Trust & Safety team to protect member authenticity.
+3. **Manual Identity Verification:** Identity details are reviewed manually by Let's Meet's Trust & Safety team to protect member authenticity.
 4. **Photo Shield Privacy:** Members can keep high-resolution photos shielded until a mutual connection is established.
 5. **Editorial Presentation:** Profiles presented as curated dossiers with *"Why You May Connect"* narrative alignment points.
 6. **Conversational Messaging:** Guided icebreakers, rich media attachments, typing states, and read receipts.

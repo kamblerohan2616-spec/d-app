@@ -121,10 +121,10 @@ export const OnboardingPage = () => {
       {/* Brand Header */}
       <div style={{ marginBottom: '28px', textAlign: 'center' }}>
         <h1 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '28px', fontWeight: '800' }}>
-          Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
+          Let's Meet<span style={{ color: 'var(--color-primary)' }}>.</span>
         </h1>
         <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Profile Curation • {step <= 3 ? `Step ${step} of 3` : 'Welcome to Amoria'}
+          Profile Curation • {step <= 3 ? `Step ${step} of 3` : 'Welcome to Let's Meet'}
         </p>
       </div>
 
@@ -160,7 +160,7 @@ export const OnboardingPage = () => {
                 Your Intentional Direction
               </h2>
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-                Amoria prioritizes members who are aligned on relationship goals and emotional readiness.
+                Let's Meet prioritizes members who are aligned on relationship goals and emotional readiness.
               </p>
             </div>
 
@@ -447,7 +447,7 @@ export const OnboardingPage = () => {
             </div>
 
             <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text-primary)' }}>
-              Welcome to Amoria
+              Welcome to Let's Meet
             </h2>
 
             <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6', maxWidth: '420px' }}>

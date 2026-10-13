@@ -1,4 +1,4 @@
-name: Amoria CI
+﻿name: Let's Meet CI
 
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: amoria-frontend
+        working-directory: lets-meet-frontend
     steps:
       - uses: actions/checkout@v4
       - name: Set up Node 20
@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: '20'
           cache: npm
-          cache-dependency-path: amoria-frontend/package-lock.json
+          cache-dependency-path: lets-meet-frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
       - name: Lint

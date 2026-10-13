@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Razorpay Standard Checkout Utility
  * Dynamically loads the official Razorpay v1 checkout script and handles the popup lifecycle.
  */
@@ -42,7 +42,7 @@ export const loadRazorpayScript = () => {
  * @param {string} options.orderId - Razorpay Order ID (order_xxx)
  * @param {number} options.amount - Amount in currency subunits (e.g. paise)
  * @param {string} [options.currency='INR'] - 3-letter currency code
- * @param {string} [options.name='Amoria'] - Business or application name
+ * @param {string} [options.name='Let's Meet'] - Business or application name
  * @param {string} [options.description] - Product or event description
  * @param {string} [options.image] - Brand logo URL
  * @param {Object} [options.prefill] - Customer prefill info: { name, email, contact }
@@ -57,7 +57,7 @@ export const openRazorpayCheckout = async ({
   orderId,
   amount,
   currency = 'INR',
-  name = 'Amoria',
+  name = 'Let's Meet',
   description = 'Intentional Relationships & Events',
   image = '/logo.png',
   prefill = {},

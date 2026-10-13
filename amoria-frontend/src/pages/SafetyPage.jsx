@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ShieldAlert,
@@ -80,7 +80,7 @@ export const SafetyPage = () => {
           Your Safety, Privacy & Control
         </h1>
         <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: 1.6 }}>
-          Amoria was built on mutual respect and genuine emotional safety. We empower you with complete privacy controls, discreet blocking, and strict member verification.
+          Let's Meet was built on mutual respect and genuine emotional safety. We empower you with complete privacy controls, discreet blocking, and strict member verification.
         </p>
       </div>
 

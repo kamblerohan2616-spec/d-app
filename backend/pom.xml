@@ -9,11 +9,11 @@
         <version>3.3.4</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com.amoria</groupId>
-    <artifactId>amoria-backend</artifactId>
+    <groupId>com.letsmeet</groupId>
+    <artifactId>lets-meet-backend</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <name>amoria-backend</name>
-    <description>Production Spring Boot Backend for Amoria Intentional Dating &amp; Committed Relationships</description>
+    <name>lets-meet-backend</name>
+    <description>Production Spring Boot Backend for Let's Meet — Meet People. More Connection.</description>
 
     <properties>
         <java.version>17</java.version>
@@ -126,6 +126,9 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.letsmeet.LetsMeetApplication</mainClass>
+                </configuration>
             </plugin>
         </plugins>
     </build>

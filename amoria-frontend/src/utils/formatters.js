@@ -1,5 +1,5 @@
-/**
- * Currency & Text Formatters for Amoria Platform
+﻿/**
+ * Currency & Text Formatters for Let's Meet Platform
  */
 
 /**

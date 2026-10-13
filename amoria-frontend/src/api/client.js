@@ -1,5 +1,5 @@
-/**
- * Amoria Centralized API Client
+﻿/**
+ * Let's Meet Centralized API Client
  * Connects to Spring Boot backend at http://localhost:8081/api
  */
 
@@ -82,7 +82,7 @@ class ApiClient {
       console.error(`API Error [${options.method || 'GET'} ${endpoint}]:`, err);
       return {
         success: false,
-        message: err.message || 'Connection to Amoria secure network failed.',
+        message: err.message || 'Connection to Let's Meet secure network failed.',
         error: err,
       };
     }

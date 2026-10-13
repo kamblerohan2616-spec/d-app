@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import LegalLayout from './LegalLayout';
 import { legalApi } from '../../api';
 import { useToast } from '../../context/ToastContext';
@@ -144,7 +144,7 @@ export const GrievancePage = () => {
                 <Building size={14} /> Entity & Registered Seat
               </div>
               <div style={{ fontWeight: '700', color: 'var(--color-text-primary)' }}>
-                {metadata?.operatorLegalName || 'Amoria Technologies LLP / Private Limited'}
+                {metadata?.operatorLegalName || 'Let's Meet Technologies LLP / Private Limited'}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
                 {metadata?.registeredAddress || 'Registered Office, Corporate Hub, Maharashtra, India'}
@@ -156,10 +156,10 @@ export const GrievancePage = () => {
                 <Mail size={14} /> Contact & Portal
               </div>
               <div style={{ fontWeight: '700', color: 'var(--color-primary)' }}>
-                {metadata?.grievanceOfficerEmail || 'grievance@amoria.in'}
+                {metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                Support Desk: {metadata?.supportEmail || 'support@amoria.in'}
+                Support Desk: {metadata?.supportEmail || 'support@letsmeet.in'}
               </div>
             </div>
           </div>

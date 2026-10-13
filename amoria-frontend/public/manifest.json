@@ -1,11 +1,11 @@
 {
-  "name": "Amoria — Intentional Discover & Committed Relationships",
-  "short_name": "Amoria",
-  "description": "Premium, verified relationship platform for intentional discover and lifelong partnership",
+  "name": "Let's Meet — Meet People. More Connection.",
+  "short_name": "Let's Meet",
+  "description": "Premium, verified platform for meeting people and building meaningful connections",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",
-  "theme_color": "#B8324F",
+  "theme_color": "#3D0070",
   "icons": [
     {
       "src": "/favicon.svg",

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -885,7 +885,7 @@ export const ChatPage = () => {
       >
         <form onSubmit={handleProposeDate} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
-            Invite {partnerName} to meet in the real world. Amoria encourages meeting in comfortable, public, verified spaces.
+            Invite {partnerName} to meet in the real world. Let's Meet encourages meeting in comfortable, public, verified spaces.
           </p>
 
           <div>

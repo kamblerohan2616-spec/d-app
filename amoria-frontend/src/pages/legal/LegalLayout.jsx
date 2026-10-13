@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   FileText,
@@ -107,7 +107,7 @@ export const LegalLayout = ({ children, title, subtitle, badgeText = 'Statutory 
                 color: 'var(--color-text-primary, #1C2024)',
                 letterSpacing: '-0.02em',
               }}>
-                Amoria<span style={{ color: 'var(--color-primary, #B8324F)' }}>.</span>
+                Let's Meet<span style={{ color: 'var(--color-primary, #B8324F)' }}>.</span>
               </span>
               <span style={{
                 fontSize: '11px',
@@ -299,7 +299,7 @@ export const LegalLayout = ({ children, title, subtitle, badgeText = 'Statutory 
             color: 'var(--color-text-secondary, #525B6A)',
           }}>
             <div>
-              <strong>Platform Operator:</strong> {metadata?.operatorLegalName || 'Amoria Technology Technologies LLP / Private Limited'}
+              <strong>Platform Operator:</strong> {metadata?.operatorLegalName || 'Let's Meet Technology Technologies LLP / Private Limited'}
             </div>
             <div>•</div>
             <div>
@@ -307,7 +307,7 @@ export const LegalLayout = ({ children, title, subtitle, badgeText = 'Statutory 
             </div>
             <div>•</div>
             <div>
-              <strong>Grievance Email:</strong> <a href={`mailto:${metadata?.grievanceOfficerEmail || 'grievance@amoria.in'}`} style={{ color: 'var(--color-primary, #B8324F)', textDecoration: 'none', fontWeight: '600' }}>{metadata?.grievanceOfficerEmail || 'grievance@amoria.in'}</a>
+              <strong>Grievance Email:</strong> <a href={`mailto:${metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}`} style={{ color: 'var(--color-primary, #B8324F)', textDecoration: 'none', fontWeight: '600' }}>{metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}</a>
             </div>
           </div>
         </div>
@@ -361,7 +361,7 @@ export const LegalLayout = ({ children, title, subtitle, badgeText = 'Statutory 
             ))}
           </div>
           <p style={{ margin: 0, color: 'var(--color-text-muted, #9BA4B2)', fontSize: '12px' }}>
-            © {new Date().getFullYear()} {metadata?.operatorLegalName || 'Amoria Technologies'}. All rights reserved. Registered under the laws of the Republic of India.
+            © {new Date().getFullYear()} {metadata?.operatorLegalName || 'Let's Meet Technologies'}. All rights reserved. Registered under the laws of the Republic of India.
           </p>
         </div>
       </footer>

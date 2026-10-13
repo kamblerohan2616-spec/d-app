@@ -163,7 +163,7 @@ export const Sidebar = ({
   items = [], // { id, label, icon: Icon, badge, active }
   activeId,
   onSelect,
-  adminTitle = 'Amoria Operations',
+  adminTitle = 'Let's Meet Operations',
   role = 'SUPER_ADMIN',
   onLogout,
 }) => (
@@ -184,7 +184,7 @@ export const Sidebar = ({
     {/* Admin Brand */}
     <div style={{ marginBottom: '28px', paddingLeft: '8px' }}>
       <h2 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '20px', fontWeight: '800' }}>
-        Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
+        Let's Meet<span style={{ color: 'var(--color-primary)' }}>.</span>
       </h2>
       <span style={{
         fontSize: '11px',

@@ -61,11 +61,11 @@ export const LandingPage = () => {
       <header className="landing-header glass-header">
         <div className="landing-header-inner">
           {/* Brand Logo */}
-          <NavLink to="/" className="landing-logo">
-            <span className="landing-logo-text">
-              Amoria<span className="landing-logo-dot">.</span>
+          <NavLink to="/" className="landing-logo" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}>
+            <img src="/favicon.svg" alt="Let's Meet" style={{ height: '36px', width: '36px' }} />
+            <span className="landing-logo-text" style={{ fontWeight: '800', fontSize: '1.3rem', background: 'linear-gradient(135deg, #FF6B35, #FF3CAC, #A855F7)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+              Let's Meet
             </span>
-            <span className="landing-logo-badge">Intentional</span>
           </NavLink>
 
           {/* Desktop Navigation CTAs & Language Selector */}
@@ -263,7 +263,7 @@ export const LandingPage = () => {
           </h1>
 
           <p className="landing-hero-subtitle">
-            {t('landing.heroSubtitle', 'Amoria moves beyond endless swiping. Trust-focused member verification, introductions thoughtfully curated through 5-pillar compatibility, and privacy protected by default.')}
+            {t('landing.heroSubtitle', 'Let's Meet moves beyond endless swiping. Trust-focused member verification, introductions thoughtfully curated through 5-pillar compatibility, and privacy protected by default.')}
           </p>
 
           <div className="landing-hero-ctas">
@@ -303,7 +303,7 @@ export const LandingPage = () => {
             <div className="landing-product-image-wrap">
               <img
                 src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800"
-                alt="Amoria Member Showcase"
+                alt="Let's Meet Member Showcase"
                 className="landing-product-img"
               />
               <div className="landing-badge-top-right">
@@ -356,7 +356,7 @@ export const LandingPage = () => {
         <div className="landing-pillars-inner">
           <div className="landing-section-header">
             <h2 className="landing-section-title">
-              Why Meaningful Connections Start on Amoria
+              Why Meaningful Connections Start on Let's Meet
             </h2>
             <p className="landing-section-subtitle">
               Designed specifically for individuals who value emotional resonance, intentionality, and long-term partnership.
@@ -456,7 +456,7 @@ export const LandingPage = () => {
             <ShieldAlert size={26} color="var(--color-success)" className="landing-safety-card-icon" />
             <h4 className="landing-safety-card-title">Intentional, Transparent Introductions</h4>
             <p className="landing-safety-card-desc">
-              No gamified swipes, no casino algorithms designed to keep you single. Amoria's sole objective is helping you graduate into a committed relationship.
+              No gamified swipes, no casino algorithms designed to keep you single. Let's Meet's sole objective is helping you graduate into a committed relationship.
             </p>
           </div>
         </div>
@@ -492,7 +492,7 @@ export const LandingPage = () => {
             {/* Column 1: Brand & Identity */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <span className="landing-footer-logo" style={{ fontSize: '24px', fontWeight: '800', fontFamily: 'var(--font-brand)' }}>
-                Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
+                Let's Meet<span style={{ color: 'var(--color-primary)' }}>.</span>
               </span>
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.6, margin: 0 }}>
                 India's premier intentional discover & committed relationship platform. Built for accomplished adults seeking values alignment and enduring partnerships.
@@ -535,7 +535,7 @@ export const LandingPage = () => {
               <NavLink to="/community-guidelines" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Community Guidelines & Safety</NavLink>
               <div style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', marginTop: '4px', lineHeight: 1.4 }}>
                 Grievance Officer Email:<br />
-                <a href="mailto:grievance@amoria.in" style={{ color: 'var(--color-primary)', textDecoration: 'none', fontWeight: '600' }}>grievance@amoria.in</a>
+                <a href="mailto:grievance@letsmeet.in" style={{ color: 'var(--color-primary)', textDecoration: 'none', fontWeight: '600' }}>grievance@letsmeet.in</a>
               </div>
             </div>
           </div>
@@ -553,7 +553,7 @@ export const LandingPage = () => {
             color: 'var(--color-text-muted, #9BA4B2)',
           }}>
             <p style={{ margin: 0 }}>
-              © {new Date().getFullYear()} Amoria Technologies. All rights reserved. Registered under the laws of the Republic of India.
+              © {new Date().getFullYear()} Let's Meet Technologies. All rights reserved. Registered under the laws of the Republic of India.
             </p>
             <p style={{ margin: 0 }}>
               Governed under Information Technology Act, 2000, IT Rules 2021 & DPDP Act, 2023. Payments powered by Razorpay.

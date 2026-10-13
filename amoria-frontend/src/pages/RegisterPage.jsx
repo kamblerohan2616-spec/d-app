@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, User, Calendar, AlertCircle, MapPin, Heart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -70,7 +70,7 @@ export const RegisterPage = () => {
       age--;
     }
     if (age < 18) {
-      return 'Amoria membership requires you to be at least 18 years of age.';
+      return 'Let's Meet Membership requires you to be at least 18 years of age.';
     }
 
     if (!formData.agreedToTerms) {
@@ -108,7 +108,7 @@ export const RegisterPage = () => {
       });
 
       if (res.success) {
-        toast.success('Account created! Welcome to Amoria.');
+        toast.success('Account created! Welcome to Let's Meet.');
         navigate('/onboarding');
       } else {
         const fieldErrors = res.errors && typeof res.errors === 'object'
@@ -456,7 +456,7 @@ export const RegisterPage = () => {
               style={{ marginTop: '3px', accentColor: 'var(--color-primary)' }}
             />
             <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: '1.45' }}>
-              I confirm that I am at least 18 years of age and affirmatively agree to Amoria’s{' '}
+              I confirm that I am at least 18 years of age and affirmatively agree to Let's Meet’s{' '}
               <NavLink to="/terms" target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'underline' }}>
                 Terms & Conditions
               </NavLink>{' '}

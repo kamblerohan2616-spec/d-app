@@ -1,0 +1,505 @@
+﻿package com.letsmeet.service;
+
+import com.letsmeet.dto.response.DiscoveryProfileResponse;
+import com.letsmeet.entity.*;
+import com.letsmeet.entity.enums.Gender;
+import com.letsmeet.entity.enums.ProfileVisibility;
+import com.letsmeet.entity.enums.RelationshipIntention;
+import com.letsmeet.entity.enums.SectionPrivacy;
+import com.letsmeet.entity.enums.UserStatus;
+import com.letsmeet.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+public class DiscoveryService {
+
+    private final UserRepository userRepository;
+    private final UserProfileRepository profileRepository;
+    private final UserPreferenceRepository preferenceRepository;
+    private final UserPhotoRepository photoRepository;
+    private final LikeRepository likeRepository;
+    private final BlockRepository blockRepository;
+    private final ProfileBoostRepository profileBoostRepository;
+    private final CompatibilityService compatibilityService;
+    private final MatchmakerRecommendationRepository matchmakerRecommendationRepository;
+    private final MatchRepository matchRepository;
+
+    @Autowired
+    public DiscoveryService(UserRepository userRepository,
+                            UserProfileRepository profileRepository,
+                            UserPreferenceRepository preferenceRepository,
+                            UserPhotoRepository photoRepository,
+                            LikeRepository likeRepository,
+                            BlockRepository blockRepository,
+                            ProfileBoostRepository profileBoostRepository,
+                            CompatibilityService compatibilityService,
+                            MatchmakerRecommendationRepository matchmakerRecommendationRepository,
+                            MatchRepository matchRepository) {
+        this.userRepository = userRepository;
+        this.profileRepository = profileRepository;
+        this.preferenceRepository = preferenceRepository;
+        this.photoRepository = photoRepository;
+        this.likeRepository = likeRepository;
+        this.blockRepository = blockRepository;
+        this.profileBoostRepository = profileBoostRepository;
+        this.compatibilityService = compatibilityService;
+        this.matchmakerRecommendationRepository = matchmakerRecommendationRepository;
+        this.matchRepository = matchRepository;
+    }
+
+    public DiscoveryService(UserRepository userRepository,
+                            UserProfileRepository profileRepository,
+                            UserPreferenceRepository preferenceRepository,
+                            UserPhotoRepository photoRepository,
+                            LikeRepository likeRepository,
+                            BlockRepository blockRepository,
+                            ProfileBoostRepository profileBoostRepository,
+                            CompatibilityService compatibilityService) {
+        this(userRepository, profileRepository, preferenceRepository, photoRepository,
+             likeRepository, blockRepository, profileBoostRepository, compatibilityService, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DiscoveryProfileResponse> getDiscoveryCandidates(Long currentUserId, Integer minAge, Integer maxAge, String genderStr, String intentionStr) {
+        return getDiscoveryCandidatesFiltered(currentUserId, minAge, maxAge, genderStr, intentionStr,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DiscoveryProfileResponse> getDiscoveryCandidatesFiltered(
+            Long currentUserId,
+            Integer minAge,
+            Integer maxAge,
+            String genderStr,
+            String intentionStr,
+            String maritalStatusStr,
+            String childrenStatusStr,
+            String wantsChildrenStr,
+            String remarriageTimelineStr,
+            String cityStr,
+            String stateStr,
+            String countryStr,
+            Integer distanceKm,
+            String smokingStr,
+            String drinkingStr,
+            String religionStr,
+            String communityStr,
+            String motherTongueStr,
+            String educationStr,
+            String sectionStr
+    ) {
+        UserProfile currentProfile = profileRepository.findByUserId(currentUserId).orElse(null);
+        UserPreference currentPreference = preferenceRepository.findByUserId(currentUserId).orElse(null);
+
+        // 1. Gather all excluded IDs
+        Set<Long> excludedIds = new HashSet<>();
+        excludedIds.add(currentUserId);
+
+        List<Like> interactions = likeRepository.findByUserId(currentUserId);
+        for (Like l : interactions) {
+            if (l.getTargetUser() != null) {
+                excludedIds.add(l.getTargetUser().getId());
+            }
+        }
+
+        excludedIds.addAll(blockRepository.findAllBlockedUserIdsForUser(currentUserId));
+
+        // 2. Determine filter criteria
+        Gender targetGender = null;
+        if (genderStr != null && !genderStr.trim().isEmpty()) {
+            try { targetGender = Gender.valueOf(genderStr.toUpperCase()); } catch (Exception ignored) {}
+        } else if (currentPreference != null && currentPreference.getPreferredGender() != null) {
+            targetGender = currentPreference.getPreferredGender();
+        }
+
+        int filterMinAge = minAge != null ? minAge : (currentPreference != null ? currentPreference.getPreferredMinAge() : 18);
+        int filterMaxAge = maxAge != null ? maxAge : (currentPreference != null ? currentPreference.getPreferredMaxAge() : 99);
+
+        RelationshipIntention intentionFilter = null;
+        if (intentionStr != null && !intentionStr.trim().isEmpty()) {
+            try { intentionFilter = RelationshipIntention.valueOf(intentionStr.toUpperCase()); } catch (Exception ignored) {}
+        } else if (currentPreference != null && currentPreference.getRelationshipIntention() != null) {
+            intentionFilter = currentPreference.getRelationshipIntention();
+        }
+
+        int maxDistKm = distanceKm != null ? distanceKm : (currentPreference != null && currentPreference.getMaxDistanceKm() != null
+                ? currentPreference.getMaxDistanceKm() : 100);
+
+        // 3. Query candidate profiles
+        List<UserProfile> allCandidates = profileRepository.findAll();
+        List<UserProfile> validCandidates = new ArrayList<>();
+        List<Long> validUserIds = new ArrayList<>();
+
+        for (UserProfile candidateProfile : allCandidates) {
+            User candidateUser = candidateProfile.getUser();
+            if (candidateUser == null || excludedIds.contains(candidateUser.getId())) {
+                continue;
+            }
+            if (blockRepository.isBlocked(candidateUser.getId(), currentUserId)) {
+                continue;
+            }
+
+            if (Boolean.TRUE.equals(candidateUser.getIsIncognito())) {
+                continue;
+            }
+
+            if (candidateUser.getStatus() != UserStatus.ACTIVE || !candidateUser.isVerified()) {
+                continue;
+            }
+
+            UserPreference candPref = candidateUser.getPreference();
+            if (candPref != null) {
+                if (candPref.getProfileVisibility() == ProfileVisibility.HIDDEN) {
+                    continue;
+                }
+                if (candPref.getProfileVisibility() == ProfileVisibility.MATCHES_ONLY
+                        && !isMutualMatch(currentUserId, candidateUser.getId())) {
+                    continue;
+                }
+            }
+
+            if (targetGender != null && targetGender != Gender.OTHER && candidateProfile.getGender() != targetGender) {
+                continue;
+            }
+
+            Integer age = candidateProfile.getAge();
+            if (age != null && (age < filterMinAge || age > filterMaxAge)) {
+                continue;
+            }
+
+            if (intentionFilter != null && candidateProfile.getRelationshipIntention() != null
+                    && candidateProfile.getRelationshipIntention() != intentionFilter) {
+                continue;
+            }
+
+            // Marital status filter
+            if (maritalStatusStr != null && !maritalStatusStr.isBlank()) {
+                if (candidateProfile.getMaritalStatus() == null ||
+                    !candidateProfile.getMaritalStatus().name().equalsIgnoreCase(maritalStatusStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Children status filter
+            if (childrenStatusStr != null && !childrenStatusStr.isBlank()) {
+                if (candidateProfile.getChildrenStatus() == null ||
+                    !candidateProfile.getChildrenStatus().name().equalsIgnoreCase(childrenStatusStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Future children filter
+            if (wantsChildrenStr != null && !wantsChildrenStr.isBlank()) {
+                if (candidateProfile.getFutureChildrenPreference() == null ||
+                    !candidateProfile.getFutureChildrenPreference().name().equalsIgnoreCase(wantsChildrenStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Remarriage timeline filter
+            if (remarriageTimelineStr != null && !remarriageTimelineStr.isBlank()) {
+                if (candidateProfile.getRemarriageTimeline() == null ||
+                    !candidateProfile.getRemarriageTimeline().name().equalsIgnoreCase(remarriageTimelineStr.trim())) {
+                    continue;
+                }
+            }
+
+            // City filter
+            if (cityStr != null && !cityStr.isBlank()) {
+                if (candidateProfile.getCity() == null ||
+                    !candidateProfile.getCity().equalsIgnoreCase(cityStr.trim())) {
+                    continue;
+                }
+            }
+
+            // State filter
+            if (stateStr != null && !stateStr.isBlank()) {
+                if (candidateProfile.getState() == null ||
+                    !candidateProfile.getState().equalsIgnoreCase(stateStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Country filter
+            if (countryStr != null && !countryStr.isBlank()) {
+                if (candidateProfile.getCountry() == null ||
+                    !candidateProfile.getCountry().equalsIgnoreCase(countryStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Lifestyle Smoking filter
+            if (smokingStr != null && !smokingStr.isBlank()) {
+                if (candidateProfile.getLifestyleSmoking() == null ||
+                    !candidateProfile.getLifestyleSmoking().equalsIgnoreCase(smokingStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Lifestyle Drinking filter
+            if (drinkingStr != null && !drinkingStr.isBlank()) {
+                if (candidateProfile.getLifestyleDrinking() == null ||
+                    !candidateProfile.getLifestyleDrinking().equalsIgnoreCase(drinkingStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Religion filter
+            if (religionStr != null && !religionStr.isBlank()) {
+                if (candidateProfile.getReligion() == null ||
+                    !candidateProfile.getReligion().equalsIgnoreCase(religionStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Community filter
+            if (communityStr != null && !communityStr.isBlank()) {
+                if (candidateProfile.getCommunity() == null ||
+                    !candidateProfile.getCommunity().equalsIgnoreCase(communityStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Mother tongue filter
+            if (motherTongueStr != null && !motherTongueStr.isBlank()) {
+                if (candidateProfile.getMotherTongue() == null ||
+                    !candidateProfile.getMotherTongue().equalsIgnoreCase(motherTongueStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Education filter
+            if (educationStr != null && !educationStr.isBlank()) {
+                if (candidateProfile.getEducation() == null ||
+                    !candidateProfile.getEducation().equalsIgnoreCase(educationStr.trim())) {
+                    continue;
+                }
+            }
+
+            // Dealbreaker check
+            if (isDealbreakerViolated(currentPreference, candidateProfile)) {
+                continue;
+            }
+
+            // Distance filter
+            if (CompatibilityService.isValidCoordinate(currentProfile != null ? currentProfile.getLatitude() : null, currentProfile != null ? currentProfile.getLongitude() : null)
+                    && CompatibilityService.isValidCoordinate(candidateProfile.getLatitude(), candidateProfile.getLongitude())) {
+                double dist = CompatibilityService.calculateHaversineDistanceKm(
+                        currentProfile.getLatitude(), currentProfile.getLongitude(),
+                        candidateProfile.getLatitude(), candidateProfile.getLongitude());
+                if (dist > maxDistKm) {
+                    continue;
+                }
+            }
+
+            validCandidates.add(candidateProfile);
+            validUserIds.add(candidateUser.getId());
+        }
+
+        // 4. Batch fetch photos
+        Map<Long, List<UserPhoto>> photosByUser = new HashMap<>();
+        if (!validUserIds.isEmpty()) {
+            List<UserPhoto> allCandidatePhotos = photoRepository.findByUserIdIn(validUserIds);
+            for (UserPhoto p : allCandidatePhotos) {
+                if (p.getUser() != null) {
+                    photosByUser.computeIfAbsent(p.getUser().getId(), k -> new ArrayList<>()).add(p);
+                }
+            }
+        }
+
+        List<DiscoveryProfileResponse> rankedCandidates = new ArrayList<>();
+        Instant now = Instant.now();
+
+        for (UserProfile candidateProfile : validCandidates) {
+            User candidateUser = candidateProfile.getUser();
+
+            CompatibilityService.CompatibilityResult result = compatibilityService.calculateCompatibility(currentProfile, candidateProfile);
+            Integer organicScore = result != null ? result.getScore() : null;
+
+            boolean isBoosted = profileBoostRepository.hasActiveBoost(candidateUser.getId(), now);
+            double rankingScore = organicScore != null
+                    ? organicScore + (isBoosted ? 15.0 : 0.0)
+                    : -1.0;
+
+            DiscoveryProfileResponse item = new DiscoveryProfileResponse();
+            item.setId(candidateUser.getId());
+            item.setFullName(candidateUser.getFullName());
+            item.setName(candidateUser.getFullName());
+            UserPreference candidatePreference = candidateUser.getPreference();
+            boolean isOwner = currentUserId.equals(candidateUser.getId());
+            boolean isMatched = isMutualMatch(currentUserId, candidateUser.getId());
+
+            item.setAge(candidatePreference != null && Boolean.TRUE.equals(candidatePreference.getHideAge()) && !isOwner ? 0 : candidateProfile.getAge());
+            item.setGender(candidateProfile.getGender() != null ? candidateProfile.getGender().name() : null);
+            item.setOccupation(candidatePreference != null && Boolean.TRUE.equals(candidatePreference.getHideProfession()) && !isOwner
+                    ? null : candidateProfile.getOccupation());
+            item.setCity(candidateProfile.getCity());
+            item.setState(candidateProfile.getState());
+            item.setCountry(candidateProfile.getCountry());
+            item.setBio(candidateProfile.getBio());
+            item.setRelationshipIntention(candidateProfile.getRelationshipIntention() != null ? candidateProfile.getRelationshipIntention().name() : null);
+            item.setCoreValues(candidateProfile.getCoreValues());
+            item.setFamilyPlans(candidateProfile.getFamilyPlans());
+            item.setLifestyle(candidateProfile.getLifestyle());
+            item.setInterests(candidateProfile.getInterests());
+            item.setVerified(candidateUser.isVerified());
+            item.setCompatibilityScore(organicScore);
+            item.setDiscoveryRankingScore(rankingScore);
+            if (result != null) {
+                item.setDistanceKm(result.getDistanceKm());
+                item.setWhyConnect(result.getWhyConnect());
+                item.setRelationshipIntentions(result.getRelationshipIntentions());
+                item.setCoreValuesFamily(result.getCoreValuesFamily());
+                item.setLifestylePillar(result.getLifestyle());
+                item.setInterestsScore(result.getInterests());
+                item.setProximityScore(result.getProximity());
+            }
+
+            // Second-Chance / Remarriage Profile Fields
+            boolean familyPrivate = !isOwner && !isMatched && (candidateProfile.getFamilyChildrenPrivacy() == SectionPrivacy.PRIVATE
+                    || candidateProfile.getFamilyChildrenPrivacy() == SectionPrivacy.MATCHES_ONLY);
+            boolean remarriagePrivate = !isOwner && !isMatched && (candidateProfile.getRemarriagePrivacy() == SectionPrivacy.PRIVATE
+                    || candidateProfile.getRemarriagePrivacy() == SectionPrivacy.MATCHES_ONLY);
+            item.setMaritalStatus(remarriagePrivate ? null : (candidateProfile.getMaritalStatus() != null ? candidateProfile.getMaritalStatus().name() : null));
+            item.setChildrenStatus(familyPrivate ? null : (candidateProfile.getChildrenStatus() != null ? candidateProfile.getChildrenStatus().name() : null));
+            item.setChildrenCount(familyPrivate ? null : candidateProfile.getChildrenCount());
+            item.setFutureChildrenPreference(familyPrivate ? null : (candidateProfile.getFutureChildrenPreference() != null ? candidateProfile.getFutureChildrenPreference().name() : null));
+            item.setRemarriageTimeline(remarriagePrivate ? null : (candidateProfile.getRemarriageTimeline() != null ? candidateProfile.getRemarriageTimeline().name() : null));
+            item.setReligion(candidateProfile.getReligion());
+            item.setCommunity(candidateProfile.getCommunity());
+            item.setMotherTongue(candidateProfile.getMotherTongue());
+
+            List<UserPhoto> candPhotos = photosByUser.getOrDefault(candidateUser.getId(), Collections.emptyList());
+            candPhotos.sort(Comparator.comparingInt(UserPhoto::getDisplayOrder));
+
+            String primaryUrl = candPhotos.stream()
+                    .filter(p -> Boolean.TRUE.equals(p.getIsPrimary()) && !p.isPrivate() && p.isApproved())
+                    .map(UserPhoto::getPhotoUrl)
+                    .findFirst()
+                    .orElseGet(() -> candPhotos.stream()
+                            .filter(p -> !p.isPrivate() && p.isApproved())
+                            .map(UserPhoto::getPhotoUrl)
+                            .findFirst()
+                            .orElse(null));
+            item.setPrimaryPhotoUrl(primaryUrl);
+
+            List<String> photoUrls = candPhotos.stream()
+                    .filter(p -> !p.isPrivate() && p.isApproved())
+                    .map(UserPhoto::getPhotoUrl)
+                    .collect(Collectors.toList());
+
+            if (candidatePreference != null && Boolean.TRUE.equals(candidatePreference.getHideDistance()) && !isOwner) {
+                item.setDistanceKm(null);
+            }
+            item.setPhotos(photoUrls);
+
+            rankedCandidates.add(item);
+        }
+
+        // Section filtering & sorting
+        if (sectionStr != null && !sectionStr.isBlank()) {
+            switch (sectionStr.toLowerCase()) {
+                case "highest_compatibility":
+                    rankedCandidates.sort(Comparator.comparing(
+                            DiscoveryProfileResponse::getCompatibilityScore,
+                            Comparator.nullsLast(Comparator.reverseOrder())));
+                    break;
+                case "nearby":
+                    rankedCandidates = rankedCandidates.stream()
+                            .filter(c -> c.getDistanceKm() != null)
+                            .sorted(Comparator.comparingInt(DiscoveryProfileResponse::getDistanceKm))
+                            .collect(Collectors.toList());
+                    break;
+                case "same_intent":
+                    if (currentProfile != null && currentProfile.getRelationshipIntention() != null) {
+                        String myIntent = currentProfile.getRelationshipIntention().name();
+                        rankedCandidates = rankedCandidates.stream()
+                                .filter(c -> myIntent.equalsIgnoreCase(c.getRelationshipIntention()))
+                                .collect(Collectors.toList());
+                    }
+                    break;
+                case "shared_values":
+                    rankedCandidates = rankedCandidates.stream()
+                            .filter(c -> c.getCoreValuesFamily() != null && c.getCoreValuesFamily() >= 65)
+                            .sorted((a, b) -> Integer.compare(b.getCoreValuesFamily(), a.getCoreValuesFamily()))
+                            .collect(Collectors.toList());
+                    break;
+                case "similar_lifestyle":
+                    rankedCandidates = rankedCandidates.stream()
+                            .filter(c -> c.getLifestylePillar() != null && c.getLifestylePillar() >= 65)
+                            .sorted((a, b) -> Integer.compare(b.getLifestylePillar(), a.getLifestylePillar()))
+                            .collect(Collectors.toList());
+                    break;
+                case "shared_interests":
+                    rankedCandidates = rankedCandidates.stream()
+                            .filter(c -> c.getInterestsScore() != null && c.getInterestsScore() >= 60)
+                            .sorted((a, b) -> Integer.compare(b.getInterestsScore(), a.getInterestsScore()))
+                            .collect(Collectors.toList());
+                    break;
+                default:
+                    rankedCandidates.sort((a, b) -> Double.compare(b.getDiscoveryRankingScore(), a.getDiscoveryRankingScore()));
+                    break;
+            }
+        } else {
+            rankedCandidates.sort((a, b) -> Double.compare(b.getDiscoveryRankingScore(), a.getDiscoveryRankingScore()));
+        }
+
+        return rankedCandidates;
+    }
+
+    private boolean isMutualMatch(Long viewerId, Long candidateId) {
+        return matchRepository != null
+                && matchRepository.findActiveMatchBetweenUsers(viewerId, candidateId).isPresent();
+    }
+
+    private boolean isDealbreakerViolated(UserPreference preference, UserProfile candidate) {
+        if (preference == null || preference.getDealbreakers() == null || preference.getDealbreakers().trim().isEmpty()) {
+            return false;
+        }
+
+        String dealbreakersLower = preference.getDealbreakers().toLowerCase();
+
+        // 1. Smoking dealbreaker
+        if ((dealbreakersLower.contains("smoking") || dealbreakersLower.contains("no_smoking") || dealbreakersLower.contains("non_smoker"))
+                && candidate.getLifestyleSmoking() != null) {
+            String smoking = candidate.getLifestyleSmoking().toUpperCase();
+            if (!smoking.equals("NEVER") && !smoking.equals("NO")) {
+                return true;
+            }
+        }
+
+        // 2. Heavy drinking dealbreaker
+        if ((dealbreakersLower.contains("drinking") || dealbreakersLower.contains("no_drinking") || dealbreakersLower.contains("sober"))
+                && candidate.getLifestyleDrinking() != null) {
+            String drinking = candidate.getLifestyleDrinking().toUpperCase();
+            if (drinking.contains("HEAVY") || drinking.contains("FREQUENTLY") || drinking.contains("DAILY")) {
+                return true;
+            }
+        }
+
+        // 3. Family plans / children dealbreaker
+        if (dealbreakersLower.contains("no_children") || dealbreakersLower.contains("does_not_want_children")) {
+            if (candidate.getFamilyPlans() != null) {
+                String plans = candidate.getFamilyPlans().toUpperCase();
+                if (plans.contains("WANTS") || plans.contains("DEFINITELY") || plans.contains("HAVE_AND_WANT_MORE")) {
+                    return true;
+                }
+            }
+        } else if (dealbreakersLower.contains("wants_children") || dealbreakersLower.contains("must_want_children")) {
+            if (candidate.getFamilyPlans() != null) {
+                String plans = candidate.getFamilyPlans().toUpperCase();
+                if (plans.contains("NEVER") || plans.contains("DOES_NOT_WANT") || plans.contains("NO_CHILDREN")) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+}

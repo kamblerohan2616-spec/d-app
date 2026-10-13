@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Check,
@@ -86,7 +86,7 @@ export const MembershipPage = () => {
       orderId,
       amount: Math.round(Number(targetPlan.price || 0) * 100),
       currency,
-      name: 'Amoria Membership',
+      name: 'Let's Meet Membership',
       description: `Elevated Intentional Membership — ${targetPlan.name}`,
       prefill: {
         name: user?.fullName || '',
@@ -94,7 +94,7 @@ export const MembershipPage = () => {
       },
       onSuccess: async (rzpResponse) => {
         try {
-          toast.info('Verifying secure checkout with Amoria...');
+          toast.info('Verifying secure checkout with Let's Meet...');
           const verifyRes = await subscriptionApi.verifyPayment(paymentId, {
             providerOrderId: rzpResponse.razorpay_order_id,
             providerPaymentId: rzpResponse.razorpay_payment_id,
@@ -189,7 +189,7 @@ export const MembershipPage = () => {
           Invest in Meaningful Connection
         </h1>
         <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: 1.6 }}>
-          Amoria memberships are designed for individuals committed to long-term partnership. Transparent pricing, deliberate introductions, and absolute privacy.
+          Let's Meet Memberships are designed for individuals committed to long-term partnership. Transparent pricing, deliberate introductions, and absolute privacy.
         </p>
       </div>
 
@@ -428,7 +428,7 @@ export const MembershipPage = () => {
                   <tr style={{ borderBottom: '2px solid var(--color-border)', color: 'var(--color-text-primary)' }}>
                     <th style={{ padding: '12px 14px', fontWeight: '700' }}>Privilege</th>
                     <th style={{ padding: '12px 14px', fontWeight: '700', textAlign: 'center', color: 'var(--color-text-secondary)' }}>Complimentary</th>
-                    <th style={{ padding: '12px 14px', fontWeight: '700', textAlign: 'center', color: 'var(--color-primary)' }}>Amoria Premium</th>
+                    <th style={{ padding: '12px 14px', fontWeight: '700', textAlign: 'center', color: 'var(--color-primary)' }}>Let's Meet Premium</th>
                   </tr>
                 </thead>
                 <tbody>

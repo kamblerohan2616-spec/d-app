@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { ShieldCheck, AlertTriangle, Scale, Lock, Heart, FileText, CheckCircle2 } from 'lucide-react';
@@ -7,7 +7,7 @@ export const TermsPage = () => {
   return (
     <LegalLayout
       title="Terms & Conditions of Service"
-      subtitle="The binding contractual agreement governing your membership, discover journeys, community interactions, and commercial transactions on Amoria."
+      subtitle="The binding contractual agreement governing your membership, discover journeys, community interactions, and commercial transactions on Let's Meet."
       badgeText="Contractual Agreement"
       effectiveDate="October 2026"
     >
@@ -24,7 +24,7 @@ export const TermsPage = () => {
         }}>
           <Scale size={24} style={{ color: 'var(--color-primary, #B8324F)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ fontSize: '14px', color: 'var(--color-text-primary, #1C2024)', lineHeight: 1.6 }}>
-            <strong>Mandatory Legal Notice:</strong> By accessing, browsing, registering for an account, or purchasing memberships or event tickets on Amoria ("Platform"), you acknowledge that you have read, understood, and agreed to be legally bound by these Terms & Conditions ("Terms"), our <NavLink to="/privacy" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Privacy Policy</NavLink>, and our <NavLink to="/community-guidelines" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Community Guidelines</NavLink>. If you do not agree, you must not access or use the Platform.
+            <strong>Mandatory Legal Notice:</strong> By accessing, browsing, registering for an account, or purchasing memberships or event tickets on Let's Meet ("Platform"), you acknowledge that you have read, understood, and agreed to be legally bound by these Terms & Conditions ("Terms"), our <NavLink to="/privacy" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Privacy Policy</NavLink>, and our <NavLink to="/community-guidelines" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Community Guidelines</NavLink>. If you do not agree, you must not access or use the Platform.
           </div>
         </div>
 
@@ -34,7 +34,7 @@ export const TermsPage = () => {
             1. Platform Operator & Legal Identity
           </h2>
           <p>
-            The Platform "Amoria" (including its web application, mobile interfaces, and associated cloud services) is owned, managed, and operated by the platform operating entity (hereinafter referred to as <strong>"Amoria"</strong>, <strong>"Company"</strong>, <strong>"we"</strong>, <strong>"us"</strong>, or <strong>"our"</strong>). Amoria operates as an intermediary as defined under Section 2(1)(w) of the Information Technology Act, 2000 ("IT Act").
+            The Platform "Let's Meet" (including its web application, mobile interfaces, and associated cloud services) is owned, managed, and operated by the platform operating entity (hereinafter referred to as <strong>"Let's Meet"</strong>, <strong>"Company"</strong>, <strong>"we"</strong>, <strong>"us"</strong>, or <strong>"our"</strong>). Let's Meet operates as an intermediary as defined under Section 2(1)(w) of the Information Technology Act, 2000 ("IT Act").
           </p>
           <p style={{ marginTop: '10px' }}>
             Our registered offices, grievance redressal officers, and corporate communication channels are maintained in India and detailed in our <NavLink to="/grievance" style={{ color: 'var(--color-primary, #B8324F)' }}>Grievance Redressal section</NavLink>.
@@ -47,14 +47,14 @@ export const TermsPage = () => {
             2. Eligibility & Strict 18+ Age Restriction
           </h2>
           <p>
-            Amoria is exclusively designed for adults seeking intentional relationships, personal companionship, and purposeful social discovery. You must satisfy all of the following statutory eligibility criteria:
+            Let's Meet is exclusively designed for adults seeking intentional relationships, personal companionship, and purposeful social discovery. You must satisfy all of the following statutory eligibility criteria:
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li>You are at least <strong>18 (eighteen) years of age</strong> as on the date of account registration. Minors are strictly prohibited from creating accounts, accessing profiles, or attending Amoria events.</li>
+            <li>You are at least <strong>18 (eighteen) years of age</strong> as on the date of account registration. Minors are strictly prohibited from creating accounts, accessing profiles, or attending Let's Meet events.</li>
             <li>You have full legal capacity and competence to enter into a binding contract under the Indian Contract Act, 1872.</li>
             <li>You are not prohibited, disqualified, or legally barred from using internet platforms or relationship services under any applicable laws of India or any other jurisdiction.</li>
             <li>You have never been convicted of, or formally charged with, any criminal offence involving violence, sexual assault, harassment, fraud, financial swindling, or moral turpitude.</li>
-            <li>You have not previously had an Amoria account permanently suspended or terminated for violating community standards.</li>
+            <li>You have not previously had an Let's Meet account permanently suspended or terminated for violating community standards.</li>
           </ul>
         </section>
 
@@ -82,8 +82,8 @@ export const TermsPage = () => {
             You are exclusively responsible for maintaining the confidentiality of your login credentials (email and password) and any session authentication tokens. You agree to:
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li>Never disclose your account password or one-time verification passcode (OTP) to any other person, including anyone claiming to represent Amoria customer support.</li>
-            <li>Immediately notify Amoria of any suspected unauthorized access, breach of security, or compromised credentials.</li>
+            <li>Never disclose your account password or one-time verification passcode (OTP) to any other person, including anyone claiming to represent Let's Meet customer support.</li>
+            <li>Immediately notify Let's Meet of any suspected unauthorized access, breach of security, or compromised credentials.</li>
             <li>Accept sole responsibility for all activities, messages, bookings, and payments executed through your account prior to formal notification of account compromise.</li>
           </ul>
         </section>
@@ -94,12 +94,12 @@ export const TermsPage = () => {
             5. Intentional Discover, Messaging & Audio/Video Calling
           </h2>
           <p>
-            Amoria provides curated introductions, direct chat messaging, and WebRTC-based secure audio/video calling.
+            Let's Meet provides curated introductions, direct chat messaging, and WebRTC-based secure audio/video calling.
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Peer-to-Peer Calls:</strong> Real-time audio/video calls are established via encrypted WebRTC signaling. Amoria does not record, intercept, or store the audio or video content of your personal calls.</li>
+            <li><strong>Peer-to-Peer Calls:</strong> Real-time audio/video calls are established via encrypted WebRTC signaling. Let's Meet does not record, intercept, or store the audio or video content of your personal calls.</li>
             <li><strong>Private Photo Shield:</strong> Photos marked as private remain blurred and inaccessible to other members until you grant explicit, individual permission. You may revoke gallery access at any time from your settings.</li>
-            <li><strong>No Guarantee of Matches or Relationships:</strong> Amoria facilitates compatibility-based introductions based on user-supplied preferences, but does not guarantee matches, marriage, romantic outcomes, or relationship longevity.</li>
+            <li><strong>No Guarantee of Matches or Relationships:</strong> Let's Meet facilitates compatibility-based introductions based on user-supplied preferences, but does not guarantee matches, marriage, romantic outcomes, or relationship longevity.</li>
           </ul>
         </section>
 
@@ -131,7 +131,7 @@ export const TermsPage = () => {
             7. Reporting, Blocking, Suspension & Moderation
           </h2>
           <p>
-            Amoria maintains in-app reporting and discreet blocking mechanisms to safeguard members.
+            Let's Meet maintains in-app reporting and discreet blocking mechanisms to safeguard members.
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <li><strong>Immediate User Block:</strong> You may instantly block any user. A blocked user is immediately prevented from viewing your profile, sending messages, or initiating audio/video calls.</li>
@@ -146,7 +146,7 @@ export const TermsPage = () => {
             8. Premium Memberships, Profile Boosts & Commercial Terms
           </h2>
           <p>
-            Amoria offers optional paid services, including premium membership tiers and profile visibility boosts.
+            Let's Meet offers optional paid services, including premium membership tiers and profile visibility boosts.
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <li><strong>Transparent Pricing:</strong> The complete price, billing duration (e.g. 1 month, 3 months, 6 months), included benefits, and applicable statutory taxes (such as GST at 18%) are displayed prior to payment confirmation.</li>
@@ -162,10 +162,10 @@ export const TermsPage = () => {
             9. Payment Processing & Razorpay Gateway
           </h2>
           <p>
-            All electronic payment transactions on Amoria are processed securely through <strong>Razorpay Software Private Limited</strong>, an RBI-authorized Payment Aggregator.
+            All electronic payment transactions on Let's Meet are processed securely through <strong>Razorpay Software Private Limited</strong>, an RBI-authorized Payment Aggregator.
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li>Amoria does not store or process your sensitive debit/credit card numbers, CVVs, UPI PINs, or net banking credentials. All payment data is handled under PCI-DSS Level 1 compliance by Razorpay.</li>
+            <li>Let's Meet does not store or process your sensitive debit/credit card numbers, CVVs, UPI PINs, or net banking credentials. All payment data is handled under PCI-DSS Level 1 compliance by Razorpay.</li>
             <li>A frontend callback or browser redirect alone does not constitute proof of payment. Paid features are activated only after our backend server verifies the cryptographic payment signature generated by Razorpay.</li>
             <li>In the event of duplicate debits or gateway timeouts, reconciliations are handled in accordance with RBI guidelines and our Refund Policy.</li>
           </ul>
@@ -177,10 +177,10 @@ export const TermsPage = () => {
             10. Admin-Managed Meetups, Admission & QR Passes
           </h2>
           <p>
-            Amoria curates and hosts verified community events ("Meetups") across defined categories (City Explorer, Common Interest, Business & Networking, Social & Friendship, Learning & Skill).
+            Let's Meet curates and hosts verified community events ("Meetups") across defined categories (City Explorer, Common Interest, Business & Networking, Social & Friendship, Learning & Skill).
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Admin Curation:</strong> All public meetups are exclusively created, verified, and administered by Amoria. Individual members cannot publish public commercial events.</li>
+            <li><strong>Admin Curation:</strong> All public meetups are exclusively created, verified, and administered by Let's Meet. Individual members cannot publish public commercial events.</li>
             <li><strong>Digital QR Admission:</strong> Each confirmed ticket generates a unique, cryptographically verifiable QR admission pass. Each QR code is single-entry only; duplicate scans are automatically rejected.</li>
             <li><strong>Right of Admission Reserved:</strong> Event organizers reserve the right to verify attendee credentials and refuse entry or remove individuals who display intoxicated, disrespectful, or harassing behavior.</li>
             <li><strong>Event Policies:</strong> Complete booking, postponement, and ticket cancellation terms are governed by our <NavLink to="/ticket-policy" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Meetups & Ticket Policy</NavLink>.</li>
@@ -193,7 +193,7 @@ export const TermsPage = () => {
             11. Offline Meeting Safety & Limitations of Verification
           </h2>
           <p>
-            While Amoria implements rigorous community screening, photo verification, and moderation tools, <strong>we do not conduct background criminal investigations or guarantee the character, integrity, or physical safety of any member.</strong>
+            While Let's Meet implements rigorous community screening, photo verification, and moderation tools, <strong>we do not conduct background criminal investigations or guarantee the character, integrity, or physical safety of any member.</strong>
           </p>
           <div style={{
             margin: '14px 0',
@@ -214,10 +214,10 @@ export const TermsPage = () => {
             12. Intellectual Property & Content License
           </h2>
           <p>
-            You retain copyright and ownership of any profile text, reflections, and photographs you upload. However, by posting content on Amoria, you grant us a non-exclusive, royalty-free, worldwide license to host, display, adapt, and process such content solely for operating, promoting, and maintaining the Platform.
+            You retain copyright and ownership of any profile text, reflections, and photographs you upload. However, by posting content on Let's Meet, you grant us a non-exclusive, royalty-free, worldwide license to host, display, adapt, and process such content solely for operating, promoting, and maintaining the Platform.
           </p>
           <p style={{ marginTop: '10px' }}>
-            All trademarks, logos, visual graphics, algorithms, UI designs, code, and compilations of Amoria are the exclusive intellectual property of the Company and protected under Indian and international copyright and trademark laws.
+            All trademarks, logos, visual graphics, algorithms, UI designs, code, and compilations of Let's Meet are the exclusive intellectual property of the Company and protected under Indian and international copyright and trademark laws.
           </p>
         </section>
 
@@ -227,12 +227,12 @@ export const TermsPage = () => {
             13. Reasonable Security & Limitation of Liability
           </h2>
           <p>
-            Amoria implements reasonable security practices and procedures in compliance with Section 43A of the Information Technology Act, 2000, and the SPDI Rules. However, to the maximum extent permitted under applicable law:
+            Let's Meet implements reasonable security practices and procedures in compliance with Section 43A of the Information Technology Act, 2000, and the SPDI Rules. However, to the maximum extent permitted under applicable law:
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <li>The Platform is provided on an "as is" and "as available" basis without warranties of uninterrupted, bug-free, or fully secure operation.</li>
-            <li>Amoria shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including loss of profits, emotional distress, or damage arising from offline conduct of other members.</li>
-            <li>Our aggregate liability for any claims arising out of or related to these Terms shall not exceed the amount actually paid by you to Amoria in the preceding six (6) months, or INR 1,000, whichever is greater.</li>
+            <li>Let's Meet shall not be liable for any indirect, incidental, special, consequential, or punitive damages, including loss of profits, emotional distress, or damage arising from offline conduct of other members.</li>
+            <li>Our aggregate liability for any claims arising out of or related to these Terms shall not exceed the amount actually paid by you to Let's Meet in the preceding six (6) months, or INR 1,000, whichever is greater.</li>
             <li>Nothing in these Terms limits or excludes any mandatory consumer rights that cannot be waived under the Consumer Protection Act, 2019.</li>
           </ul>
         </section>

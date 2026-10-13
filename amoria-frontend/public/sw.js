@@ -1,5 +1,5 @@
-// Amoria Progressive Web App Service Worker
-const CACHE_NAME = 'amoria-shell-v2';
+﻿// Let's Meet Progressive Web App Service Worker
+const CACHE_NAME = 'letsmeet-shell-v1';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

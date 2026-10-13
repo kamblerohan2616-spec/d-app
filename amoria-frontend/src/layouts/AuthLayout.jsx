@@ -34,32 +34,20 @@ export const AuthLayout = () => {
             textDecoration: 'none',
           }}
         >
+          <img src="/favicon.svg" alt="Let's Meet" style={{ height: '34px', width: '34px' }} />
           <span
             style={{
               fontFamily: 'var(--font-family-brand)',
-              fontSize: '26px',
+              fontSize: '24px',
               fontWeight: '800',
               letterSpacing: '-0.02em',
-              color: 'var(--color-text-primary)',
+              background: 'linear-gradient(135deg, #FF6B35, #FF3CAC, #A855F7)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
             }}
           >
-            Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
-          </span>
-          <span
-            style={{
-              fontSize: '11px',
-              fontFamily: 'var(--font-family-brand)',
-              fontWeight: '700',
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-              color: 'var(--color-accent-gold-text)',
-              backgroundColor: 'var(--color-accent-gold-soft)',
-              padding: '3px 10px',
-              borderRadius: 'var(--radius-full)',
-              border: '1px solid var(--color-accent-gold-border)',
-            }}
-          >
-            Intentional
+            Let's Meet
           </span>
         </NavLink>
       </header>
@@ -112,7 +100,7 @@ export const AuthLayout = () => {
           color: 'var(--color-text-tertiary)',
         }}
       >
-        <span>&copy; {new Date().getFullYear()} Amoria Platform. Dedicated to intentional relationships & emotional integrity.</span>
+        <span>&copy; {new Date().getFullYear()} Let's Meet Platform. Dedicated to intentional relationships & emotional integrity.</span>
       </footer>
     </div>
   );

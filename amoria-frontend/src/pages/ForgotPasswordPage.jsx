@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Mail, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
 import authApi from '../api/authApi';
@@ -69,7 +69,7 @@ export const ForgotPasswordPage = () => {
           Reset Password
         </h2>
         <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-          Enter the email associated with your Amoria membership to receive a secure recovery link.
+          Enter the email associated with your Let's Meet Membership to receive a secure recovery link.
         </p>
       </div>
 

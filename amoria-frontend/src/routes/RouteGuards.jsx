@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Loader2 } from 'lucide-react';
 
-export const LoadingScreen = ({ message = 'Loading Amoria...' }) => (
+export const LoadingScreen = ({ message = 'Loading Let's Meet...' }) => (
   <div
     style={{
       minHeight: '100vh',
@@ -19,15 +19,17 @@ export const LoadingScreen = ({ message = 'Loading Amoria...' }) => (
       style={{
         display: 'flex',
         alignItems: 'center',
-        gap: '8px',
+        gap: '10px',
         fontFamily: 'var(--font-family-brand)',
         fontSize: '26px',
         fontWeight: '800',
-        color: 'var(--color-text-primary)',
         letterSpacing: '-0.02em',
       }}
     >
-      Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
+      <img src="/favicon.svg" alt="Let's Meet" style={{ height: '38px', width: '38px' }} />
+      <span style={{ background: 'linear-gradient(135deg, #FF6B35, #FF3CAC, #A855F7)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
+        Let's Meet
+      </span>
     </div>
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-primary)' }}>
       <Loader2 size={24} className="animate-spin" />

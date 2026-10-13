@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { AlertCircle, RefreshCw, Home } from 'lucide-react';
 import { PrimaryButton, SecondaryButton } from './ui/Buttons';
 
@@ -13,7 +13,7 @@ export class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('Amoria UI ErrorBoundary caught error:', error, errorInfo);
+    console.error('Let's Meet UI ErrorBoundary caught error:', error, errorInfo);
   }
 
   handleReload = () => {

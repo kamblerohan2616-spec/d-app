@@ -1,0 +1,190 @@
+﻿package com.letsmeet.service;
+
+import com.letsmeet.dto.response.MatchResponse;
+import com.letsmeet.entity.Like;
+import com.letsmeet.entity.Match;
+import com.letsmeet.entity.Notification;
+import com.letsmeet.entity.User;
+import com.letsmeet.entity.UserProfile;
+import com.letsmeet.entity.enums.ActionType;
+import com.letsmeet.exception.BadRequestException;
+import com.letsmeet.exception.ConflictException;
+import com.letsmeet.exception.ResourceNotFoundException;
+import com.letsmeet.repository.BlockRepository;
+import com.letsmeet.repository.LikeRepository;
+import com.letsmeet.repository.MatchRepository;
+import com.letsmeet.repository.NotificationRepository;
+import com.letsmeet.repository.UserProfileRepository;
+import com.letsmeet.repository.UserRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+
+@Service
+public class InteractionService {
+
+    private final UserRepository userRepository;
+    private final UserProfileRepository profileRepository;
+    private final LikeRepository likeRepository;
+    private final MatchRepository matchRepository;
+    private final BlockRepository blockRepository;
+    private final NotificationRepository notificationRepository;
+    private final CompatibilityService compatibilityService;
+    private final MembershipEntitlementService entitlementService;
+
+    public InteractionService(UserRepository userRepository,
+                              UserProfileRepository profileRepository,
+                              LikeRepository likeRepository,
+                              MatchRepository matchRepository,
+                              BlockRepository blockRepository,
+                              NotificationRepository notificationRepository,
+                              CompatibilityService compatibilityService,
+                              MembershipEntitlementService entitlementService) {
+        this.userRepository = userRepository;
+        this.profileRepository = profileRepository;
+        this.likeRepository = likeRepository;
+        this.matchRepository = matchRepository;
+        this.blockRepository = blockRepository;
+        this.notificationRepository = notificationRepository;
+        this.compatibilityService = compatibilityService;
+        this.entitlementService = entitlementService;
+    }
+
+    public static class InteractionResult {
+        private final boolean match;
+        private final MatchResponse matchDetails;
+
+        public InteractionResult(boolean match, MatchResponse matchDetails) {
+            this.match = match;
+            this.matchDetails = matchDetails;
+        }
+
+        public boolean isMatch() { return match; }
+        public MatchResponse getMatchDetails() { return matchDetails; }
+    }
+
+    @Transactional
+    public InteractionResult likeUser(Long currentUserId, Long targetUserId, String note) {
+        if (currentUserId.equals(targetUserId)) {
+            throw new BadRequestException("You cannot like your own profile.");
+        }
+
+        User currentUser = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User targetUser = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Target profile not found"));
+
+        if (blockRepository.isBlocked(currentUserId, targetUserId)) {
+            throw new BadRequestException("Interaction is unavailable with this profile.");
+        }
+
+        // Server-side daily like entitlement enforcement
+        entitlementService.checkAndConsumeDailyLike(currentUserId, targetUserId);
+
+        Optional<Like> existingLike = likeRepository.findByUserIdAndTargetUserId(currentUserId, targetUserId);
+        if (existingLike.isPresent()) {
+            if (existingLike.get().getAction() == ActionType.LIKE) {
+                // Already liked; return status
+                Optional<Match> existingMatch = matchRepository.findBetweenUsers(currentUserId, targetUserId);
+                return new InteractionResult(existingMatch.isPresent(), existingMatch.map(m -> mapToMatchResponse(m, currentUserId)).orElse(null));
+            } else {
+                // If previously passed, update to LIKE
+                existingLike.get().setAction(ActionType.LIKE);
+                likeRepository.save(existingLike.get());
+            }
+        } else {
+            Like like = new Like(currentUser, targetUser, ActionType.LIKE);
+            likeRepository.save(like);
+        }
+
+        // Check if target user has liked current user
+        boolean targetLikesCurrent = likeRepository.existsLikeBetween(targetUserId, currentUserId, ActionType.LIKE);
+
+        if (targetLikesCurrent) {
+            // Mutual match!
+            User user1 = currentUserId < targetUserId ? currentUser : targetUser;
+            User user2 = currentUserId < targetUserId ? targetUser : currentUser;
+
+            Optional<Match> existingMatch = matchRepository.findBetweenUsers(currentUserId, targetUserId);
+            Match match;
+            if (existingMatch.isPresent()) {
+                match = existingMatch.get();
+                match.setActive(true);
+            } else {
+                UserProfile profileA = profileRepository.findByUserId(currentUserId).orElse(null);
+                UserProfile profileB = profileRepository.findByUserId(targetUserId).orElse(null);
+                int score = compatibilityService.calculateCompatibility(profileA, profileB).getScore();
+
+                match = new Match(user1, user2, score);
+            }
+            Match savedMatch = matchRepository.save(match);
+
+            // Notify both users
+            createNotification(targetUser, "MATCH", "It's a Mutual Match!",
+                    currentUser.getFullName() + " also expressed intentional interest in you.", "/matches");
+            createNotification(currentUser, "MATCH", "It's a Mutual Match!",
+                    "You and " + targetUser.getFullName() + " are now connected!", "/matches");
+
+            return new InteractionResult(true, mapToMatchResponse(savedMatch, currentUserId));
+        } else {
+            // Unilateral like - notify target user discreetly
+            createNotification(targetUser, "LIKE", "New Intentional Admirer",
+                    "A member with high compatibility expressed intentional interest in your profile.", "/discover");
+            return new InteractionResult(false, null);
+        }
+    }
+
+    @Transactional
+    public void passUser(Long currentUserId, Long targetUserId) {
+        if (currentUserId.equals(targetUserId)) {
+            throw new BadRequestException("Invalid operation.");
+        }
+
+        if (blockRepository.isBlocked(currentUserId, targetUserId)) {
+            throw new BadRequestException("Interaction is unavailable with this profile.");
+        }
+
+        User currentUser = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User targetUser = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("Target user not found"));
+
+        Optional<Like> existing = likeRepository.findByUserIdAndTargetUserId(currentUserId, targetUserId);
+        if (existing.isPresent()) {
+            existing.get().setAction(ActionType.PASS);
+            likeRepository.save(existing.get());
+        } else {
+            Like pass = new Like(currentUser, targetUser, ActionType.PASS);
+            likeRepository.save(pass);
+        }
+    }
+
+    @Transactional
+    public void unlikeUser(Long currentUserId, Long targetUserId) {
+        likeRepository.deleteByUserIdAndTargetUserId(currentUserId, targetUserId);
+    }
+
+    private void createNotification(User recipient, String type, String title, String message, String link) {
+        Notification notification = new Notification(recipient, type, title, message, link);
+        notificationRepository.save(notification);
+    }
+
+    private MatchResponse mapToMatchResponse(Match match, Long currentUserId) {
+        User otherUser = match.getUser1().getId().equals(currentUserId) ? match.getUser2() : match.getUser1();
+        UserProfile otherProfile = profileRepository.findByUserId(otherUser.getId()).orElse(null);
+
+        MatchResponse res = new MatchResponse();
+        res.setMatchId(match.getId());
+        res.setUserId(otherUser.getId());
+        res.setName(otherUser.getFullName());
+        res.setPhotoUrl(otherProfile != null ? otherProfile.getPrimaryPhotoUrl() : null);
+        res.setProfession(otherProfile != null ? otherProfile.getOccupation() : null);
+        res.setAge(otherProfile != null && otherProfile.getAge() > 0 ? otherProfile.getAge() : 28);
+        res.setVerified(otherUser.isVerified());
+        res.setCompatibilityScore(match.getCompatibilityScore());
+        res.setCompatibilityTier(match.getCompatibilityScore() >= 90 ? "Exceptional Alignment" : match.getCompatibilityScore() >= 80 ? "Strong Affinity" : "Compatible Foundation");
+        res.setMatchedAt(match.getCreatedAt() != null ? match.getCreatedAt().toString() : null);
+        return res;
+    }
+}

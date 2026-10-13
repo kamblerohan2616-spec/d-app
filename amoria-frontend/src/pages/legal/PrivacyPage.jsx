@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { Shield, Lock, Eye, EyeOff, FileCheck, Database, UserCheck, AlertTriangle } from 'lucide-react';
@@ -7,7 +7,7 @@ export const PrivacyPage = () => {
   return (
     <LegalLayout
       title="Privacy Policy & Data Notice"
-      subtitle="How Amoria collects, safeguards, processes, and respects your personal data in accordance with the Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology Act, 2000."
+      subtitle="How Let's Meet collects, safeguards, processes, and respects your personal data in accordance with the Digital Personal Data Protection Act, 2023 (DPDP Act) and the Information Technology Act, 2000."
       badgeText="DPDP Act 2023 Compliance"
       effectiveDate="October 2026"
     >
@@ -24,7 +24,7 @@ export const PrivacyPage = () => {
         }}>
           <Shield size={24} style={{ color: 'var(--color-accent-gold-text, #8A6822)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ fontSize: '14px', color: 'var(--color-text-primary, #1C2024)', lineHeight: 1.6 }}>
-            <strong>Our Commitment to Data Privacy:</strong> Amoria operates as a <strong>Data Fiduciary</strong> under the Digital Personal Data Protection Act, 2023. We practice strict data minimization: we collect only what is strictly necessary to introduce you to compatible partners, safeguard your interactions, and process event bookings. We never sell your personal data, and we do not record your private audio or video calls.
+            <strong>Our Commitment to Data Privacy:</strong> Let's Meet operates as a <strong>Data Fiduciary</strong> under the Digital Personal Data Protection Act, 2023. We practice strict data minimization: we collect only what is strictly necessary to introduce you to compatible partners, safeguard your interactions, and process event bookings. We never sell your personal data, and we do not record your private audio or video calls.
           </div>
         </div>
 
@@ -34,7 +34,7 @@ export const PrivacyPage = () => {
             1. Data Fiduciary Identity & Scope
           </h2>
           <p>
-            This Privacy Policy governs the processing of digital personal data by Amoria ("Company", "we", "us", "our") through our intentional discovery web application, mobile interfaces, and curated meetups.
+            This Privacy Policy governs the processing of digital personal data by Let's Meet ("Company", "we", "us", "our") through our intentional discovery web application, mobile interfaces, and curated meetups.
           </p>
           <p style={{ marginTop: '10px' }}>
             For queries or data principal rights under Section 12 of the DPDP Act 2023, you may contact our designated Grievance Officer and Data Protection Coordinator via our <NavLink to="/grievance" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Grievance Redressal Portal</NavLink> or submit an erasure request via our <NavLink to="/account-deletion" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Data Rights Portal</NavLink>.
@@ -47,7 +47,7 @@ export const PrivacyPage = () => {
             2. Personal Data We Actually Collect
           </h2>
           <p>
-            Based on our technical architecture, Amoria collects and processes only the following categories of information:
+            Based on our technical architecture, Let's Meet collects and processes only the following categories of information:
           </p>
 
           <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -85,7 +85,7 @@ export const PrivacyPage = () => {
               <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
                 Direct text messages exchanged with accepted matches, structured date invitations, read receipts, and online status.
                 <br /><br />
-                <strong>Audio/Video Calls:</strong> Our audio and video calling utilizes secure peer-to-peer WebRTC signaling. <strong>Amoria does NOT record, listen to, or store the audio or video content of your personal calls.</strong> Only technical session signaling metadata (call timestamps, participant IDs, duration) is logged for security and diagnostic purposes.
+                <strong>Audio/Video Calls:</strong> Our audio and video calling utilizes secure peer-to-peer WebRTC signaling. <strong>Let's Meet does NOT record, listen to, or store the audio or video content of your personal calls.</strong> Only technical session signaling metadata (call timestamps, participant IDs, duration) is logged for security and diagnostic purposes.
               </p>
             </div>
 
@@ -94,7 +94,7 @@ export const PrivacyPage = () => {
                 E. Payment & Transaction References
               </h4>
               <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-                When purchasing memberships, boosts, or meetup tickets, transactions are processed by Razorpay. We receive and store only the transaction reference ID, Razorpay order ID, payment status, amount, and timestamp. <strong>Amoria NEVER receives, processes, or stores your credit/debit card numbers, CVVs, or UPI PINs.</strong>
+                When purchasing memberships, boosts, or meetup tickets, transactions are processed by Razorpay. We receive and store only the transaction reference ID, Razorpay order ID, payment status, amount, and timestamp. <strong>Let's Meet NEVER receives, processes, or stores your credit/debit card numbers, CVVs, or UPI PINs.</strong>
               </p>
             </div>
 
@@ -215,7 +215,7 @@ export const PrivacyPage = () => {
             As a Data Principal under Section 11, 12, and 13 of the Digital Personal Data Protection Act, 2023, you enjoy statutory rights:
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Right to Access Information:</strong> Request a summary of personal data processed by Amoria and identity of third parties with whom data has been shared;</li>
+            <li><strong>Right to Access Information:</strong> Request a summary of personal data processed by Let's Meet and identity of third parties with whom data has been shared;</li>
             <li><strong>Right to Correction & Erasure:</strong> Correct inaccurate information or request erasure of your personal data;</li>
             <li><strong>Right of Grievance Redressal:</strong> Submit a complaint to our Grievance Officer, and if unsatisfied, escalate to the Data Protection Board of India;</li>
             <li><strong>Right to Nominate:</strong> Nominate another individual to exercise your rights in the event of death or incapacity;</li>
@@ -232,7 +232,7 @@ export const PrivacyPage = () => {
             9. Incident Response & Security Breaches
           </h2>
           <p>
-            In the event of any security incident affecting personal data, Amoria maintains an incident response protocol aligned with CERT-In directions and Section 8(6) of the DPDP Act 2023. We shall notify the Data Protection Board of India and affected Data Principals in the prescribed form and manner.
+            In the event of any security incident affecting personal data, Let's Meet maintains an incident response protocol aligned with CERT-In directions and Section 8(6) of the DPDP Act 2023. We shall notify the Data Protection Board of India and affected Data Principals in the prescribed form and manner.
           </p>
         </section>
 
@@ -242,7 +242,7 @@ export const PrivacyPage = () => {
             10. Children's Data & Age Prohibition
           </h2>
           <p>
-            In strict compliance with Section 9 of the DPDP Act 2023, Amoria does not process personal data of children (defined under Indian law as individuals under 18 years of age) and prohibits tracking, behavioral monitoring, or targeted advertising directed at children. If we discover an account has been registered by a minor, it is permanently purged immediately.
+            In strict compliance with Section 9 of the DPDP Act 2023, Let's Meet does not process personal data of children (defined under Indian law as individuals under 18 years of age) and prohibits tracking, behavioral monitoring, or targeted advertising directed at children. If we discover an account has been registered by a minor, it is permanently purged immediately.
           </p>
         </section>
 
@@ -264,8 +264,8 @@ export const PrivacyPage = () => {
             lineHeight: 1.6,
           }}>
             <strong>Grievance Officer:</strong> Designate Grievance Officer<br />
-            <strong>Company:</strong> Amoria Technologies<br />
-            <strong>Email:</strong> <a href="mailto:grievance@amoria.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>grievance@amoria.in</a><br />
+            <strong>Company:</strong> Let's Meet Technologies<br />
+            <strong>Email:</strong> <a href="mailto:grievance@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>grievance@letsmeet.in</a><br />
             <strong>Direct Portal:</strong> <NavLink to="/grievance" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Submit Grievance Ticket</NavLink><br />
             <strong>Statutory SLA:</strong> Acknowledged within 24 hours; resolved within 15 calendar days under Rule 3(2) of the IT Rules 2021.
           </div>

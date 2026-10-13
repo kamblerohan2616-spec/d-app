@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { adminApi } from '../../api/adminApi';
 import { useToast } from '../../context/ToastContext';
 import { PrimaryButton } from '../../components/ui/Buttons';
@@ -7,14 +7,14 @@ import { Settings, Shield, Globe, Sliders } from 'lucide-react';
 export const AdminSettingsPage = () => {
   const toast = useToast();
   const [settings, setSettings] = useState({
-    platform_name: 'Amoria',
+    platform_name: 'Let's Meet',
     currency: 'INR',
     currency_symbol: '₹',
     min_member_age: '21',
     daily_free_likes: '10',
     require_identity_verification: 'false',
     maintenance_mode: 'false',
-    concierge_email: 'concierge@amoria.com',
+    concierge_email: 'concierge@Let's Meet.com',
     safety_auto_moderation: 'ACTIVE',
   });
   const [loading, setLoading] = useState(true);

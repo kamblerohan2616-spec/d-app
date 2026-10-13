@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { legalApi } from '../../api';
@@ -92,8 +92,8 @@ export const LegalHubPage = () => {
 
   return (
     <LegalLayout
-      title="Amoria Legal & Compliance Centre"
-      subtitle="Complete, transparent regulatory documentation, commercial policies, and consumer safeguards governing the Amoria intentional discover ecosystem."
+      title="Let's Meet Legal & Compliance Centre"
+      subtitle="Complete, transparent regulatory documentation, commercial policies, and consumer safeguards governing the Let's Meet intentional discover ecosystem."
       badgeText="Legal Architecture"
       effectiveDate="October 2026"
     >
@@ -112,7 +112,7 @@ export const LegalHubPage = () => {
             Governing Legal Framework
           </h3>
           <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.6, margin: 0 }}>
-            Amoria is designed and operated in adherence to the laws of the Republic of India, specifically the <strong>Information Technology Act, 2000</strong>, the <strong>Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021</strong>, the <strong>Digital Personal Data Protection Act, 2023</strong>, and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>.
+            Let's Meet is designed and operated in adherence to the laws of the Republic of India, specifically the <strong>Information Technology Act, 2000</strong>, the <strong>Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021</strong>, the <strong>Digital Personal Data Protection Act, 2023</strong>, and the <strong>Consumer Protection (E-Commerce) Rules, 2020</strong>.
           </p>
         </div>
 
@@ -224,7 +224,7 @@ export const LegalHubPage = () => {
               <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>Platform Operator:</strong>
             </div>
             <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-              {metadata?.operatorLegalName || 'Amoria Technologies LLP / Private Limited'}<br />
+              {metadata?.operatorLegalName || 'Let's Meet Technologies LLP / Private Limited'}<br />
               {metadata?.registeredAddress || 'Registered Office, Corporate Hub, Maharashtra, India'}
             </div>
           </div>
@@ -235,8 +235,8 @@ export const LegalHubPage = () => {
               <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>Statutory Contacts:</strong>
             </div>
             <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-              Grievance Officer: <strong>{metadata?.grievanceOfficerEmail || 'grievance@amoria.in'}</strong><br />
-              Customer Support: <strong>{metadata?.supportEmail || 'support@amoria.in'}</strong>
+              Grievance Officer: <strong>{metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}</strong><br />
+              Customer Support: <strong>{metadata?.supportEmail || 'support@letsmeet.in'}</strong>
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-# Amoria Design System Specification
+﻿# Let's Meet Design System Specification
 ## Stitch MCP Visual Identity & Design Tokens
 
 ### 1. Aesthetic Direction

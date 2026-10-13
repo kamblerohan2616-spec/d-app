@@ -1,4 +1,4 @@
-# Amoria — Intentional Dating & Committed Relationships
+﻿# Let's Meet — Intentional Dating & Committed Relationships
 > **A premium, dignified, modern web platform engineered for serious relationships, multi-dimensional compatibility, and verified trust.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -11,7 +11,7 @@
 
 ## 🌟 Vision & Product Identity
 
-**Amoria** is **not** a swipe-based clone of Tinder, Bumble, or Rebounce. It is an intentional, editorial-style relationship web application designed for emotionally intelligent individuals seeking enduring partnerships, life partners, and marriage.
+**Let's Meet** is **not** a swipe-based clone of Tinder, Bumble, or Rebounce. It is an intentional, editorial-style relationship web application designed for emotionally intelligent individuals seeking enduring partnerships, life partners, and marriage.
 
 ### Key Value Pillars
 * **Curated Compatibility Dossiers:** Rather than frivolous swiping, profiles are rich, dignified dossiers highlighting values, communication styles, life rhythms, and partner preferences.
@@ -21,7 +21,7 @@
   3. *Lifestyle & Habits (20%)*
   4. *Shared Passions (15%)*
   5. *Proximity & Roots (10%)*
-* **Manual Identity Verification:** Identity details are reviewed manually by Amoria's Trust & Safety team to protect member authenticity.
+* **Manual Identity Verification:** Identity details are reviewed manually by Let's Meet's Trust & Safety team to protect member authenticity.
 * **Photo Shield Privacy:** Members control high-resolution photo visibility; photos remain discreetly blurred until a mutual connection is established.
 * **Conversational Messaging:** High-signal chat enriched with curated icebreaker prompts, architectural/lifestyle photo sharing, read receipts, and safety action triggers.
 
@@ -51,7 +51,7 @@ Built strictly with a **Light-First Editorial Theme** (no dark-mode defaults):
 
 ## 📱 The 30 Core Reusable Components
 
-All 30 components are located in [`amoria-frontend/src/components/ui/`](file:///C:/Users/lenovo/.gemini/antigravity-ide/scratch/amoria-frontend/src/components/ui) supporting default, hover, active, focus, disabled, loading, and error states:
+All 30 components are located in [`Let's Meet-frontend/src/components/ui/`](file:///C:/Users/lenovo/.gemini/antigravity-ide/scratch/Let's Meet-frontend/src/components/ui) supporting default, hover, active, focus, disabled, loading, and error states:
 
 1. `PrimaryButton`
 2. `SecondaryButton`
@@ -97,7 +97,7 @@ All 30 components are located in [`amoria-frontend/src/components/ui/`](file:///
 ```bash
 # Clone the repository
 git clone https://github.com/sagotpagarprem-spec/Dating-app.git
-cd Dating-app/amoria-frontend
+cd Dating-app/Let's Meet-frontend
 
 # Install dependencies
 npm install
@@ -111,7 +111,7 @@ Open [http://localhost:5173/](http://localhost:5173/) to explore the application
 ### Production Build
 
 ```bash
-cd amoria-frontend
+cd Let's Meet-frontend
 npm run build
 ```
 
@@ -127,7 +127,7 @@ Dating-app/
 │   ├── PRODUCT_BLUEPRINT.md           # Product positioning & requirements
 │   ├── DESIGN_SYSTEM.md               # Stitch design tokens & specs
 │   └── DATABASE_SCHEMA.sql            # Normalized MySQL 8.0 schema (20+ entities)
-└── amoria-frontend/                   # React + Vite frontend application
+└── Let's Meet-frontend/                   # React + Vite frontend application
     ├── index.html                     # Entry HTML with Poppins & Inter fonts
     ├── package.json                   # Dependencies (React 19, Lucide React)
     ├── vite.config.js                 # Vite build configuration
