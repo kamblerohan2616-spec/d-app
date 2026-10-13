@@ -91,6 +91,17 @@ public class AuthResponse {
 
     public List<String> getRoles() { return roles; }
     public void setRoles(List<String> roles) { this.roles = roles; }
+    public String getRole() {
+        if (roles != null && !roles.isEmpty()) {
+            if (roles.contains("ROLE_SUPER_ADMIN")) return "ROLE_SUPER_ADMIN";
+            if (roles.contains("ROLE_ADMIN")) return "ROLE_ADMIN";
+            return roles.get(0);
+        }
+        if (user != null && user.getRole() != null) {
+            return user.getRole();
+        }
+        return "ROLE_USER";
+    }
 
     public UserProfileResponse getUser() { return user; }
     public void setUser(UserProfileResponse user) { this.user = user; }

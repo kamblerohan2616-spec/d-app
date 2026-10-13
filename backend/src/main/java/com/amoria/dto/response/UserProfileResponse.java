@@ -270,6 +270,14 @@ public class UserProfileResponse {
     public void setPreferences(PreferenceResponse preferences) { this.preferences = preferences; }
     public List<String> getRoles() { return roles; }
     public void setRoles(List<String> roles) { this.roles = roles; }
+    public String getRole() {
+        if (roles != null && !roles.isEmpty()) {
+            if (roles.contains("ROLE_SUPER_ADMIN")) return "ROLE_SUPER_ADMIN";
+            if (roles.contains("ROLE_ADMIN")) return "ROLE_ADMIN";
+            return roles.get(0);
+        }
+        return "ROLE_USER";
+    }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 

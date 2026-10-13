@@ -95,8 +95,16 @@ export const LoginPage = () => {
       const res = await login(email.trim(), password);
       if (res.success) {
         toast.success('Welcome back to Amoria.');
-        // Redirect to admin if user is admin and navigating from an admin path
-        if (res.user?.role === 'ROLE_ADMIN' || res.user?.role === 'ROLE_SUPER_ADMIN') {
+        const userRoles = Array.isArray(res.user?.roles)
+          ? res.user.roles
+          : (typeof res.user?.role === 'string' ? [res.user.role] : []);
+        const isUserAdmin =
+          userRoles.includes('ROLE_ADMIN') ||
+          userRoles.includes('ROLE_SUPER_ADMIN') ||
+          res.user?.role === 'ROLE_ADMIN' ||
+          res.user?.role === 'ROLE_SUPER_ADMIN';
+
+        if (isUserAdmin) {
           navigate(from.startsWith('/admin') ? from : '/admin');
         } else {
           navigate(from);

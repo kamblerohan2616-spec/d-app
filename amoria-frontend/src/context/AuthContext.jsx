@@ -157,12 +157,24 @@ export const AuthProvider = ({ children }) => {
     return null;
   }, []);
 
+  const userRoles = Array.isArray(user?.roles)
+    ? user.roles
+    : (typeof user?.role === 'string' ? [user.role] : []);
+  const isAdmin =
+    userRoles.includes('ROLE_ADMIN') ||
+    userRoles.includes('ROLE_SUPER_ADMIN') ||
+    user?.role === 'ROLE_ADMIN' ||
+    user?.role === 'ROLE_SUPER_ADMIN';
+  const isSuperAdmin =
+    userRoles.includes('ROLE_SUPER_ADMIN') ||
+    user?.role === 'ROLE_SUPER_ADMIN';
+
   const value = {
     user,
     token,
     isAuthenticated: Boolean(token && user),
-    isAdmin: user?.role === 'ROLE_ADMIN' || user?.role === 'ROLE_SUPER_ADMIN',
-    isSuperAdmin: user?.role === 'ROLE_SUPER_ADMIN',
+    isAdmin,
+    isSuperAdmin,
     isLoading,
     login,
     loginWithOtp,

@@ -104,6 +104,7 @@ export const AppLayout = () => {
     { to: '/visitors', label: t('nav.visitors', 'Visitors'), icon: Eye },
     { to: '/favorites', label: t('nav.favorites', 'Favorites'), icon: Bookmark },
     { to: '/matchmaker', label: t('nav.matchmaker', 'Matchmaker'), icon: Sparkles },
+    ...(isAdmin ? [{ to: '/admin', label: 'Admin Console', icon: Shield }] : []),
   ];
 
   const mobileNavTabs = [
