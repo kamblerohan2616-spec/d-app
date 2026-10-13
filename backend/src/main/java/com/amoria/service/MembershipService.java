@@ -36,24 +36,13 @@ public class MembershipService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.amoria.service.payment.RazorpayClientService razorpayClientService;
 
-    public MembershipService(SubscriptionPlanRepository planRepository,
-                             SubscriptionRepository subscriptionRepository,
-                             UserRepository userRepository,
-                             PaymentRepository paymentRepository,
-                             PaymentService paymentService) {
-        this.planRepository = planRepository;
-        this.subscriptionRepository = subscriptionRepository;
-        this.userRepository = userRepository;
-        this.paymentRepository = paymentRepository;
-        this.paymentService = paymentService;
-    }
-
+    @org.springframework.beans.factory.annotation.Autowired
     public MembershipService(SubscriptionPlanRepository planRepository,
                              SubscriptionRepository subscriptionRepository,
                              UserRepository userRepository,
                              PaymentRepository paymentRepository,
                              PaymentService paymentService,
-                             com.amoria.service.payment.RazorpayClientService razorpayClientService) {
+                             @org.springframework.beans.factory.annotation.Autowired(required = false) com.amoria.service.payment.RazorpayClientService razorpayClientService) {
         this.planRepository = planRepository;
         this.subscriptionRepository = subscriptionRepository;
         this.userRepository = userRepository;

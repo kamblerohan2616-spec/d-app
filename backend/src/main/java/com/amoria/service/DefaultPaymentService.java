@@ -39,16 +39,6 @@ public class DefaultPaymentService implements PaymentService {
     @Autowired(required = false)
     private com.amoria.service.payment.RazorpayClientService razorpayClientService;
 
-    public DefaultPaymentService(PaymentRepository paymentRepository,
-                                 SubscriptionRepository subscriptionRepository,
-                                 UserRepository userRepository,
-                                 AuditLogRepository auditLogRepository) {
-        this.paymentRepository = paymentRepository;
-        this.subscriptionRepository = subscriptionRepository;
-        this.userRepository = userRepository;
-        this.auditLogRepository = auditLogRepository;
-    }
-
     @Autowired
     public DefaultPaymentService(PaymentRepository paymentRepository,
                                  SubscriptionRepository subscriptionRepository,
