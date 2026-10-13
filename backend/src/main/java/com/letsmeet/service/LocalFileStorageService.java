@@ -177,8 +177,13 @@ public class LocalFileStorageService implements FileStorageService {
     private void validateWebpDimensions(MultipartFile file) throws IOException {
         try (InputStream is = file.getInputStream()) {
             byte[] header = new byte[32];
-            int read = is.read(header);
-            if (read < 30) {
+            int totalRead = 0;
+            while (totalRead < 32) {
+                int read = is.read(header, totalRead, 32 - totalRead);
+                if (read == -1) break;
+                totalRead += read;
+            }
+            if (totalRead < 30) {
                 throw new BadRequestException("Invalid WebP image file: Header too short.");
             }
             if (header[0] != 'R' || header[1] != 'I' || header[2] != 'F' || header[3] != 'F' ||
@@ -189,29 +194,33 @@ public class LocalFileStorageService implements FileStorageService {
             int width = 0;
             int height = 0;
             if ("VP8X".equals(chunkType)) {
-                width = 1 + (header[24] & 0xFF) | ((header[25] & 0xFF) << 8) | ((header[26] & 0xFF) << 16);
-                height = 1 + (header[27] & 0xFF) | ((header[28] & 0xFF) << 8) | ((header[29] & 0xFF) << 16);
+                width = 1 + ((header[24] & 0xFF) | ((header[25] & 0xFF) << 8) | ((header[26] & 0xFF) << 16));
+                height = 1 + ((header[27] & 0xFF) | ((header[28] & 0xFF) << 8) | ((header[29] & 0xFF) << 16));
             } else if ("VP8L".equals(chunkType)) {
-                if ((header[20] & 0xFF) == 0x2F) {
-                    int b0 = header[21] & 0xFF;
-                    int b1 = header[22] & 0xFF;
-                    int b2 = header[23] & 0xFF;
-                    int b3 = header[24] & 0xFF;
-                    width = 1 + (((b1 & 0x3F) << 8) | b0);
-                    height = 1 + (((b3 & 0x0F) << 10) | (b2 << 2) | ((b1 & 0xC0) >> 6));
+                if ((header[20] & 0xFF) != 0x2F) {
+                    throw new BadRequestException("Invalid VP8L lossless signature byte.");
                 }
+                int b0 = header[21] & 0xFF;
+                int b1 = header[22] & 0xFF;
+                int b2 = header[23] & 0xFF;
+                int b3 = header[24] & 0xFF;
+                width = 1 + (((b1 & 0x3F) << 8) | b0);
+                height = 1 + (((b3 & 0x0F) << 10) | (b2 << 2) | ((b1 & 0xC0) >> 6));
             } else if ("VP8 ".equals(chunkType)) {
-                if ((header[23] & 0xFF) == 0x9D && (header[24] & 0xFF) == 0x01 && (header[25] & 0xFF) == 0x2A) {
-                    width = (header[26] & 0xFF) | ((header[27] & 0x3F) << 8);
-                    height = (header[28] & 0xFF) | ((header[29] & 0x3F) << 8);
+                if ((header[23] & 0xFF) != 0x9D || (header[24] & 0xFF) != 0x01 || (header[25] & 0xFF) != 0x2A) {
+                    throw new BadRequestException("Invalid VP8 lossy frame sync code.");
                 }
+                width = (header[26] & 0xFF) | ((header[27] & 0x3F) << 8);
+                height = (header[28] & 0xFF) | ((header[29] & 0x3F) << 8);
+            } else {
+                throw new BadRequestException("Uploaded WebP chunk type is unsupported or corrupted: " + chunkType);
             }
-            if (width > 0 && height > 0) {
-                if (width < 100 || height < 100) {
-                    throw new BadRequestException("Image dimensions too small. Minimum resolution is 100x100 pixels.");
-                }
-            } else if (!"VP8X".equals(chunkType) && !"VP8L".equals(chunkType) && !"VP8 ".equals(chunkType)) {
-                throw new BadRequestException("Uploaded WebP chunk type is unsupported or corrupted.");
+
+            if (width <= 0 || height <= 0) {
+                throw new BadRequestException("Invalid or undecodable WebP image dimensions.");
+            }
+            if (width < 100 || height < 100) {
+                throw new BadRequestException("Image dimensions too small. Minimum resolution is 100x100 pixels.");
             }
         }
     }

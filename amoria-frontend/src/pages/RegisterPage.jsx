@@ -28,6 +28,7 @@ export const RegisterPage = () => {
     city: '',
     country: 'India',
     relationshipIntention: '',
+    ageConfirmed: false,
     agreedToTerms: false,
     agreedToPrivacy: false,
     optionalCommunications: false,
@@ -149,8 +150,11 @@ export const RegisterPage = () => {
       return "Let's Meet requires you to be at least 18 years of age.";
     }
 
+    if (!formData.ageConfirmed) {
+      return 'Please confirm you are at least 18 years of age.';
+    }
     if (!formData.agreedToTerms) {
-      return 'Please confirm you are at least 18 years old and agree to the Terms & Conditions.';
+      return 'Please accept the Terms & Conditions and Community Guidelines to proceed.';
     }
     if (!formData.agreedToPrivacy) {
       return 'Please acknowledge and agree to the Privacy Policy to proceed.';
@@ -182,7 +186,7 @@ export const RegisterPage = () => {
         relationshipIntention: formData.relationshipIntention,
         termsAccepted: Boolean(formData.agreedToTerms),
         privacyAccepted: Boolean(formData.agreedToPrivacy),
-        ageConfirmed: Boolean(formData.agreedToTerms),
+        ageConfirmed: Boolean(formData.ageConfirmed),
         marketingConsent: Boolean(formData.optionalCommunications),
       });
 
@@ -724,7 +728,22 @@ export const RegisterPage = () => {
 
         {/* Affirmative Statutory Consents (Un-ticked by default) */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '6px' }}>
-          {/* 1. Terms & 18+ Mandatory Affirmation */}
+          {/* 1. Age Confirmation (Mandatory) */}
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              name="ageConfirmed"
+              checked={formData.ageConfirmed}
+              onChange={handleChange}
+              disabled={loading}
+              style={{ marginTop: '3px', accentColor: 'var(--color-primary)' }}
+            />
+            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: '1.45' }}>
+              I confirm that I am at least 18 years of age.
+            </span>
+          </label>
+
+          {/* 2. Terms & Conditions Mandatory Consent */}
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
             <input
               type="checkbox"
@@ -735,7 +754,7 @@ export const RegisterPage = () => {
               style={{ marginTop: '3px', accentColor: 'var(--color-primary)' }}
             />
             <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: '1.45' }}>
-              I confirm that I am at least 18 years of age and affirmatively agree to Let's Meet's{' '}
+              I affirmatively agree to Let's Meet's{' '}
               <NavLink to="/terms" target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'underline' }}>
                 Terms & Conditions
               </NavLink>{' '}
