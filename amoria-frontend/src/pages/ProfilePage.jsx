@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   User,
   Camera,
@@ -30,6 +30,7 @@ import { VerificationBadge, Badge } from '../components/ui/Badges';
 import { SkeletonLoader } from '../components/ui/Feedback';
 import { ConfirmationDialog, Modal } from '../components/ui/Overlays';
 import { Input, Textarea, Toggle, ChipSelector } from '../components/ui/FormControls';
+import { CONNECTION_CATEGORIES, getIntentionLabel, getIntentionIcon } from '../utils/connectionCategories';
 
 export const ProfilePage = () => {
   const { user, refreshUser } = useAuth();
@@ -88,7 +89,7 @@ export const ProfilePage = () => {
           firstName: res.data.firstName || '',
           lastName: res.data.lastName || '',
           gender: res.data.gender || '',
-          relationshipIntention: res.data.relationshipIntention || 'COMMITTED_RELATIONSHIP',
+          relationshipIntention: res.data.relationshipIntention || 'FRIENDSHIP_SOCIAL',
           city: res.data.city || '',
           country: res.data.country || '',
           profession: res.data.profession || '',
@@ -742,37 +743,39 @@ export const ProfilePage = () => {
               />
             </div>
 
-            {/* Relationship Intention */}
+            {/* Relationship / Connection Intention */}
             <div>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '8px' }}>
                 Relationship Intention
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
-                {[
-                  { value: 'COMMITTED_RELATIONSHIP', label: 'Committed Relationship' },
-                  { value: 'MARRIAGE', label: 'Marriage Minded' },
-                  { value: 'LIFE_PARTNER', label: 'Lifelong Partnership' },
-                  { value: 'OPEN_TO_RELATIONSHIP', label: 'Open to Relationship' },
-                ].map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setEditForm((p) => ({ ...p, relationshipIntention: item.value }))}
-                    style={{
-                      padding: '10px 14px',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1.5px solid ' + (editForm.relationshipIntention === item.value ? 'var(--color-primary)' : 'var(--color-border)'),
-                      backgroundColor: editForm.relationshipIntention === item.value ? 'var(--color-primary-soft)' : '#FFFFFF',
-                      color: editForm.relationshipIntention === item.value ? 'var(--color-primary)' : 'var(--color-text-primary)',
-                      fontSize: '13px',
-                      fontWeight: editForm.relationshipIntention === item.value ? '600' : '400',
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px' }}>
+                {CONNECTION_CATEGORIES.map((item) => {
+                  const isSelected = editForm.relationshipIntention === item.value;
+                  return (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => setEditForm((p) => ({ ...p, relationshipIntention: item.value }))}
+                      style={{
+                        padding: '10px 14px',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1.5px solid ' + (isSelected ? 'var(--color-primary)' : 'var(--color-border)'),
+                        backgroundColor: isSelected ? 'var(--color-primary-soft)' : '#FFFFFF',
+                        color: isSelected ? 'var(--color-primary)' : 'var(--color-text-primary)',
+                        fontSize: '13px',
+                        fontWeight: isSelected ? '600' : '400',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <span style={{ fontSize: '16px' }}>{item.icon}</span>
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

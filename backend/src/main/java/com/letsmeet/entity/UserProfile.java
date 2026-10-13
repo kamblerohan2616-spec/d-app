@@ -66,7 +66,7 @@ public class UserProfile {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "relationship_intention", nullable = false, length = 50)
-    private RelationshipIntention relationshipIntention = RelationshipIntention.COMMITTED_RELATIONSHIP;
+    private RelationshipIntention relationshipIntention = RelationshipIntention.FRIENDSHIP_SOCIAL;
 
     @Column(name = "about_me", columnDefinition = "TEXT")
     private String aboutMe;

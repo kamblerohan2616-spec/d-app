@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Compass,
@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { ProgressBar } from '../components/ui/Feedback';
+import { CONNECTION_CATEGORIES } from '../utils/connectionCategories';
 
 export const OnboardingPage = () => {
   const { user, refreshUser } = useAuth();
@@ -28,7 +29,7 @@ export const OnboardingPage = () => {
   // Clean empty initial form state for new members
   const [form, setForm] = useState({
     gender: user?.gender || '',
-    relationshipIntention: user?.relationshipIntention || 'MARRIAGE',
+    relationshipIntention: user?.relationshipIntention || 'FRIENDSHIP_SOCIAL',
     city: user?.city || '',
     country: user?.country || '',
     profession: user?.profession || '',
@@ -196,22 +197,18 @@ export const OnboardingPage = () => {
               <label style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
                 Relationship Intention *
               </label>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {[
-                  { id: 'MARRIAGE', label: 'Committed Partnership leading to Marriage', desc: 'Seeking a lifelong spouse with shared family values.' },
-                  { id: 'COMMITTED_RELATIONSHIP', label: 'Long-term Committed Relationship', desc: 'Devoted partnership leading naturally into a future together.' },
-                  { id: 'LIFE_PARTNER', label: 'Deep Emotional Companionship & Life Partnership', desc: 'Prioritizing mutual support, shared adventures, and intimacy.' },
-                ].map((item) => (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {CONNECTION_CATEGORIES.map((item) => (
                   <button
-                    key={item.id}
+                    key={item.value}
                     type="button"
-                    onClick={() => setForm((p) => ({ ...p, relationshipIntention: item.id }))}
+                    onClick={() => setForm((p) => ({ ...p, relationshipIntention: item.value }))}
                     style={{
-                      padding: '14px 16px',
+                      padding: '12px 14px',
                       borderRadius: 'var(--radius-lg)',
-                      border: `1.5px solid ${form.relationshipIntention === item.id ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                      backgroundColor: form.relationshipIntention === item.id ? 'var(--color-primary-soft)' : '#FFFFFF',
-                      color: form.relationshipIntention === item.id ? 'var(--color-primary)' : 'var(--color-text-primary)',
+                      border: `1.5px solid ${form.relationshipIntention === item.value ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                      backgroundColor: form.relationshipIntention === item.value ? 'var(--color-primary-soft)' : '#FFFFFF',
+                      color: form.relationshipIntention === item.value ? 'var(--color-primary)' : 'var(--color-text-primary)',
                       fontSize: '13px',
                       textAlign: 'left',
                       cursor: 'pointer',
@@ -222,11 +219,14 @@ export const OnboardingPage = () => {
                       transition: 'all var(--transition-fast)',
                     }}
                   >
-                    <div>
-                      <strong style={{ display: 'block', fontSize: '13.5px', marginBottom: '2px' }}>{item.label}</strong>
-                      <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>{item.desc}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontSize: '18px' }}>{item.icon}</span>
+                      <div>
+                        <strong style={{ display: 'block', fontSize: '13px', marginBottom: '2px' }}>{item.label}</strong>
+                        <span style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>{item.description}</span>
+                      </div>
                     </div>
-                    {form.relationshipIntention === item.id && <Check size={18} strokeWidth={2.5} />}
+                    {form.relationshipIntention === item.value && <Check size={18} strokeWidth={2.5} />}
                   </button>
                 ))}
               </div>

@@ -27,6 +27,7 @@ import { VerificationBadge, CompatibilityBadge, Badge } from '../components/ui/B
 import { EmptyState, ErrorState, SkeletonLoader } from '../components/ui/Feedback';
 import { SegmentedControl } from '../components/ui/FormControls';
 import { MatchCelebration } from '../components/ui/MatchCelebration';
+import { getIntentionLabel, getIntentionIcon } from '../utils/connectionCategories';
 
 export const DiscoverPage = () => {
   const { user } = useAuth();
@@ -650,15 +651,15 @@ export const DiscoverPage = () => {
                   boxShadow: '0 2px 8px rgba(184, 50, 79, 0.04)',
                 }}
               >
-                <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Heart size={18} fill="var(--color-primary)" color="var(--color-primary)" />
+                <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '18px' }}>
+                  {getIntentionIcon(currentCandidate.relationshipIntention)}
                 </div>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <span style={{ fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: '700', color: 'var(--color-primary)', display: 'block', fontFamily: 'var(--font-family-brand)' }}>
-                    Intentional Direction
+                    Connection Purpose
                   </span>
                   <span style={{ fontSize: '14.5px', fontWeight: '600', color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-serif)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
-                    Seeking {currentCandidate.relationshipIntention.replace(/_/g, ' ')}
+                    Seeking {getIntentionLabel(currentCandidate.relationshipIntention)}
                   </span>
                 </div>
               </div>

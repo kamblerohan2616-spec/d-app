@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PrimaryButton, IconButton } from './Buttons';
 import { VerificationBadge, CompatibilityBadge, Badge } from './Badges';
+import { getIntentionLabel, getIntentionIcon } from '../../utils/connectionCategories';
 
 export const Card = ({
   children,
@@ -299,8 +300,8 @@ export const ProfileCard = ({
               alignSelf: 'flex-start',
             }}
           >
-            <Heart size={14} fill="var(--color-primary)" />
-            <span>Seeking: {profile.relationshipIntention.replace(/_/g, ' ')}</span>
+            <span>{getIntentionIcon(profile.relationshipIntention)}</span>
+            <span>{getIntentionLabel(profile.relationshipIntention)}</span>
           </div>
         )}
 

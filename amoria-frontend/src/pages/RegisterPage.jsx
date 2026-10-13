@@ -1,14 +1,21 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Mail, User, Calendar, AlertCircle, MapPin, Heart } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, User, Calendar, AlertCircle, MapPin, Camera, X, Upload } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PrimaryButton } from '../components/ui/Buttons';
+import profileApi from '../api/profileApi';
+
+const MAX_PHOTO_SIZE_MB = 5;
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+import { CONNECTION_CATEGORIES } from '../utils/connectionCategories';
 
 export const RegisterPage = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+  const fileInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -17,15 +24,18 @@ export const RegisterPage = () => {
     password: '',
     confirmPassword: '',
     dateOfBirth: '',
-    gender: 'MALE',
+    gender: '',
     city: '',
     country: 'India',
-    relationshipIntention: 'MARRIAGE',
+    relationshipIntention: '',
     agreedToTerms: false,
     agreedToPrivacy: false,
     optionalCommunications: false,
   });
 
+  const [profilePhoto, setProfilePhoto] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [photoError, setPhotoError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -36,6 +46,34 @@ export const RegisterPage = () => {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }));
+  };
+
+  const handlePhotoSelect = (e) => {
+    const file = e.target.files?.[0];
+    setPhotoError('');
+    if (!file) return;
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setPhotoError('Please upload a JPEG, PNG, or WebP image.');
+      return;
+    }
+
+    if (file.size > MAX_PHOTO_SIZE_MB * 1024 * 1024) {
+      setPhotoError(`Photo must be under ${MAX_PHOTO_SIZE_MB}MB.`);
+      return;
+    }
+
+    setProfilePhoto(file);
+    const reader = new FileReader();
+    reader.onloadend = () => setPhotoPreview(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const removePhoto = () => {
+    setProfilePhoto(null);
+    setPhotoPreview(null);
+    setPhotoError('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const validate = () => {
@@ -60,6 +98,9 @@ export const RegisterPage = () => {
     if (!formData.dateOfBirth) {
       return 'Please provide your date of birth.';
     }
+    if (!formData.relationshipIntention) {
+      return 'Please select what you\'re looking for.';
+    }
 
     // Check age >= 18
     const birthDate = new Date(formData.dateOfBirth);
@@ -70,7 +111,7 @@ export const RegisterPage = () => {
       age--;
     }
     if (age < 18) {
-      return "Let's Meet Membership requires you to be at least 18 years of age.";
+      return "Let's Meet requires you to be at least 18 years of age.";
     }
 
     if (!formData.agreedToTerms) {
@@ -103,11 +144,20 @@ export const RegisterPage = () => {
         gender: formData.gender,
         city: formData.city.trim(),
         country: formData.country.trim() || 'India',
-        relationshipIntention: formData.relationshipIntention || 'MARRIAGE',
+        relationshipIntention: formData.relationshipIntention,
         termsAccepted: Boolean(formData.agreedToTerms && formData.agreedToPrivacy),
       });
 
       if (res.success) {
+        // Upload profile photo after successful registration if one was selected
+        if (profilePhoto) {
+          try {
+            await profileApi.uploadPhoto(profilePhoto, true, false);
+          } catch {
+            // Non-blocking: photo upload failure shouldn't prevent registration
+            console.warn('Profile photo upload failed; user can upload later.');
+          }
+        }
         toast.success("Account created! Welcome to Let's Meet.");
         navigate('/onboarding');
       } else {
@@ -154,6 +204,146 @@ export const RegisterPage = () => {
       )}
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+
+        {/* ── Profile Photo Upload ── */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '6px 0' }}>
+          <label style={{ fontSize: '13px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+            Add Your Profile Photo
+          </label>
+          <div
+            onClick={() => !loading && fileInputRef.current?.click()}
+            style={{
+              width: '110px',
+              height: '110px',
+              borderRadius: '50%',
+              border: photoPreview ? '3px solid var(--color-primary)' : '2.5px dashed var(--color-border-hover)',
+              backgroundColor: photoPreview ? 'transparent' : 'var(--color-surface-subtle)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: loading ? 'default' : 'pointer',
+              overflow: 'hidden',
+              position: 'relative',
+              transition: 'all 0.3s ease',
+              boxShadow: photoPreview ? '0 0 0 4px var(--color-primary-soft)' : 'none',
+            }}
+          >
+            {photoPreview ? (
+              <>
+                <img
+                  src={photoPreview}
+                  alt="Profile preview"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'rgba(0,0,0,0.35)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: 0,
+                    transition: 'opacity 0.2s ease',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
+                  onMouseLeave={(e) => (e.currentTarget.style.opacity = '0')}
+                >
+                  <Camera size={24} color="#fff" />
+                </div>
+              </>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                <Camera size={30} color="var(--color-text-tertiary)" />
+                <span style={{ fontSize: '10px', color: 'var(--color-text-muted)', fontWeight: '600' }}>Add Photo</span>
+              </div>
+            )}
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handlePhotoSelect}
+            style={{ display: 'none' }}
+          />
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {!photoPreview ? (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={loading}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '7px 16px',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  color: 'var(--color-primary)',
+                  backgroundColor: 'var(--color-primary-soft)',
+                  border: '1px solid var(--color-primary-border)',
+                  borderRadius: 'var(--radius-md)',
+                  cursor: 'pointer',
+                  transition: 'all var(--transition-fast)',
+                }}
+              >
+                <Upload size={14} />
+                Upload Photo
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={loading}
+                  style={{
+                    padding: '6px 14px',
+                    fontSize: '11px',
+                    fontWeight: '600',
+                    color: 'var(--color-primary)',
+                    backgroundColor: 'var(--color-primary-soft)',
+                    border: '1px solid var(--color-primary-border)',
+                    borderRadius: 'var(--radius-md)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Change
+                </button>
+                <button
+                  type="button"
+                  onClick={removePhoto}
+                  disabled={loading}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '6px 14px',
+                    fontSize: '11px',
+                    fontWeight: '600',
+                    color: '#DC3545',
+                    backgroundColor: '#FFF0F0',
+                    border: '1px solid #FCD2CF',
+                    borderRadius: 'var(--radius-md)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={12} />
+                  Remove
+                </button>
+              </>
+            )}
+          </div>
+
+          {photoError && (
+            <span style={{ fontSize: '11px', color: '#DC3545', fontWeight: '500' }}>{photoError}</span>
+          )}
+          <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
+            Optional — JPEG, PNG, or WebP (max {MAX_PHOTO_SIZE_MB}MB)
+          </span>
+        </div>
+
         {/* Name Fields */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', width: '100%' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
@@ -266,7 +456,7 @@ export const RegisterPage = () => {
           </div>
         </div>
 
-        {/* Gender Selection */}
+        {/* ── Gender Selection — Red Highlighted ── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
             Gender *
@@ -285,17 +475,29 @@ export const RegisterPage = () => {
                   onClick={() => setFormData((prev) => ({ ...prev, gender: item.val }))}
                   className="tap-scale"
                   style={{
-                    height: '42px',
+                    height: '44px',
                     borderRadius: 'var(--radius-md)',
-                    border: isSelected ? '1.5px solid var(--color-crimson)' : '1px solid var(--color-border)',
-                    backgroundColor: isSelected ? 'var(--color-crimson-soft)' : '#fff',
-                    color: isSelected ? 'var(--color-crimson)' : 'var(--color-text-primary)',
+                    border: isSelected ? '2px solid #DC2626' : '1.5px solid var(--color-border)',
+                    backgroundColor: isSelected ? '#FEF2F2' : '#fff',
+                    color: isSelected ? '#DC2626' : 'var(--color-text-primary)',
                     fontSize: '13px',
-                    fontWeight: isSelected ? '600' : '500',
+                    fontWeight: isSelected ? '700' : '500',
                     cursor: 'pointer',
-                    transition: 'all var(--transition-fast)',
+                    transition: 'all 0.25s ease',
+                    boxShadow: isSelected ? '0 0 0 3px rgba(220, 38, 38, 0.12)' : 'none',
+                    position: 'relative',
+                    overflow: 'hidden',
                   }}
                 >
+                  {isSelected && (
+                    <span style={{
+                      position: 'absolute',
+                      top: '4px',
+                      right: '6px',
+                      fontSize: '10px',
+                      lineHeight: '1',
+                    }}>✓</span>
+                  )}
                   {item.label}
                 </button>
               );
@@ -334,37 +536,70 @@ export const RegisterPage = () => {
           </div>
         </div>
 
-        {/* Relationship Intention */}
+        {/* ── Relationship Intention — 8 Categories ── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
             Relationship Intention *
           </label>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
-            {[
-              { label: '💍 Marriage', val: 'MARRIAGE' },
-              { label: '❤️ Committed Relationship', val: 'COMMITTED_RELATIONSHIP' },
-            ].map((item) => {
-              const isSelected = formData.relationshipIntention === item.val;
+          <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: 0, marginBottom: '6px' }}>
+            Choose your primary connection goal to find compatible members
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '8px' }}>
+            {CONNECTION_CATEGORIES.map((item) => {
+              const val = item.value || item.val;
+              const isSelected = formData.relationshipIntention === val;
               return (
                 <button
-                  key={item.val}
+                  key={val}
                   type="button"
-                  onClick={() => setFormData((prev) => ({ ...prev, relationshipIntention: item.val }))}
+                  onClick={() => setFormData((prev) => ({ ...prev, relationshipIntention: val }))}
                   className="tap-scale"
                   style={{
-                    height: '42px',
-                    padding: '0 8px',
+                    padding: '10px 12px',
+                    minHeight: '62px',
                     borderRadius: 'var(--radius-md)',
-                    border: isSelected ? '1.5px solid var(--color-crimson)' : '1px solid var(--color-border)',
-                    backgroundColor: isSelected ? 'var(--color-crimson-soft)' : '#fff',
-                    color: isSelected ? 'var(--color-crimson)' : 'var(--color-text-primary)',
-                    fontSize: '12px',
-                    fontWeight: isSelected ? '600' : '500',
+                    border: isSelected ? '2px solid var(--color-primary)' : '1.5px solid var(--color-border)',
+                    backgroundColor: isSelected ? 'var(--color-primary-soft)' : '#fff',
+                    color: 'var(--color-text-primary)',
                     cursor: 'pointer',
-                    transition: 'all var(--transition-fast)',
+                    transition: 'all 0.25s ease',
+                    boxShadow: isSelected ? '0 0 0 3px var(--color-primary-border)' : 'none',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: '10px',
+                    textAlign: 'left',
+                    position: 'relative',
                   }}
                 >
-                  {item.label}
+                  <span style={{ fontSize: '18px', lineHeight: '1.2', flexShrink: 0 }}>{item.icon}</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0, flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                      <span style={{
+                        fontSize: '12px',
+                        fontWeight: isSelected ? '700' : '600',
+                        color: isSelected ? 'var(--color-primary)' : 'var(--color-text-primary)',
+                      }}>
+                        {item.label}
+                      </span>
+                      {isSelected && (
+                        <span style={{
+                          fontSize: '11px',
+                          color: 'var(--color-primary)',
+                          fontWeight: '800',
+                          lineHeight: 1,
+                        }}>✓</span>
+                      )}
+                    </div>
+                    {item.description && (
+                      <span style={{
+                        fontSize: '10.5px',
+                        color: isSelected ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                        lineHeight: '1.3',
+                      }}>
+                        {item.description}
+                      </span>
+                    )}
+                  </div>
                 </button>
               );
             })}
@@ -456,7 +691,7 @@ export const RegisterPage = () => {
               style={{ marginTop: '3px', accentColor: 'var(--color-primary)' }}
             />
             <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: '1.45' }}>
-              I confirm that I am at least 18 years of age and affirmatively agree to Let's Meet’s{' '}
+              I confirm that I am at least 18 years of age and affirmatively agree to Let's Meet's{' '}
               <NavLink to="/terms" target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'underline' }}>
                 Terms & Conditions
               </NavLink>{' '}

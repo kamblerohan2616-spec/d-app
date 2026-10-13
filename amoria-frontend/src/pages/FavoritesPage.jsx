@@ -8,6 +8,7 @@ import { Bookmark, Heart, Sparkles, Trash2, ArrowRight, MapPin, Briefcase } from
 import { VerificationBadge, CompatibilityBadge } from '../components/ui/Badges';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { EmptyState, SkeletonLoader } from '../components/ui/Feedback';
+import { getIntentionLabel, getIntentionIcon } from '../utils/connectionCategories';
 
 export const FavoritesPage = () => {
   const navigate = useNavigate();
@@ -162,8 +163,9 @@ export const FavoritesPage = () => {
 
                 {/* Seeking pill */}
                 {profile.relationshipIntention && (
-                  <div style={{ fontSize: '12px', color: 'var(--color-primary)', fontWeight: '600', padding: '4px 10px', backgroundColor: 'var(--color-primary-soft)', borderRadius: 'var(--radius-md)', alignSelf: 'flex-start' }}>
-                    Seeking: {profile.relationshipIntention.replace(/_/g, ' ')}
+                  <div style={{ fontSize: '12px', color: 'var(--color-primary)', fontWeight: '600', padding: '4px 10px', backgroundColor: 'var(--color-primary-soft)', borderRadius: 'var(--radius-md)', alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <span>{getIntentionIcon(profile.relationshipIntention)}</span>
+                    <span>Seeking: {getIntentionLabel(profile.relationshipIntention)}</span>
                   </div>
                 )}
 

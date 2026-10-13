@@ -30,6 +30,7 @@ import { PrimaryButton, SecondaryButton, IconButton } from '../components/ui/But
 import { ConfirmationDialog, Modal } from '../components/ui/Overlays';
 import { SkeletonLoader, ErrorState } from '../components/ui/Feedback';
 import { MatchCelebration } from '../components/ui/MatchCelebration';
+import { getIntentionLabel, getIntentionIcon } from '../utils/connectionCategories';
 
 export const UserProfilePage = () => {
   const { userId } = useParams();
@@ -468,7 +469,7 @@ export const UserProfilePage = () => {
             </div>
           </div>
 
-          {/* Intentional Purpose Ribbon */}
+          {/* Connection Purpose Ribbon */}
           {profile.relationshipIntention && (
             <div
               style={{
@@ -484,15 +485,15 @@ export const UserProfilePage = () => {
                 boxSizing: 'border-box',
               }}
             >
-              <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Heart size={18} fill="var(--color-primary)" color="var(--color-primary)" />
+              <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '18px' }}>
+                {getIntentionIcon(profile.relationshipIntention)}
               </div>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <span style={{ fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: '700', color: 'var(--color-primary)', display: 'block', fontFamily: 'var(--font-family-brand)' }}>
-                  Intentional Purpose
+                  Connection Purpose
                 </span>
                 <span style={{ fontSize: '14.5px', fontWeight: '600', color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-serif)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
-                  Seeking {profile.relationshipIntention.replace(/_/g, ' ')}
+                  Seeking {getIntentionLabel(profile.relationshipIntention)}
                 </span>
               </div>
             </div>

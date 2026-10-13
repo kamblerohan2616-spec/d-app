@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { compatibilityApi } from '../api/compatibilityApi';
 import { useToast } from '../context/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
@@ -6,17 +6,18 @@ import { PrimaryButton } from '../components/ui/Buttons';
 import { SelectableCard } from '../components/ui/Cards';
 import { ChipSelector } from '../components/ui/FormControls';
 import { Heart, Users, Coffee, Compass, Sparkles, Check, BookmarkCheck } from 'lucide-react';
+import { CONNECTION_CATEGORIES } from '../utils/connectionCategories';
 
 export const QuestionnairePage = () => {
   const toast = useToast();
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState({
     // Pillar 1: Relationship Intention (30%)
-    relationshipIntention: 'COMMITTED_RELATIONSHIP',
+    relationshipIntention: 'FRIENDSHIP_SOCIAL',
     relationshipTimeline: 'Within 1-2 years',
 
     // Pillar 2: Family & Future (25%)
@@ -194,16 +195,11 @@ export const QuestionnairePage = () => {
                   Primary Relationship Goal:
                 </label>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
-                  {[
-                    { value: 'MARRIAGE', title: 'Marriage Minded', desc: 'Looking for a committed life partner to marry.' },
-                    { value: 'COMMITTED_RELATIONSHIP', title: 'Serious / Committed Relationship', desc: 'Seeking long-term love leading toward a future together.' },
-                    { value: 'LIFE_PARTNER', title: 'Life Partnership', desc: 'Devoted, lifelong companionship and emotional union.' },
-                    { value: 'OPEN_TO_RELATIONSHIP', title: 'Open to Relationship', desc: 'Focused on deep connection, naturally building toward commitment.' },
-                  ].map((opt) => (
+                  {CONNECTION_CATEGORIES.map((opt) => (
                     <SelectableCard
                       key={opt.value}
-                      title={opt.title}
-                      description={opt.desc}
+                      title={`${opt.icon} ${opt.label}`}
+                      description={opt.description}
                       selected={form.relationshipIntention === opt.value}
                       onClick={() => handleChange('relationshipIntention', opt.value)}
                     />
