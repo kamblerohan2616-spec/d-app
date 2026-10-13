@@ -1,0 +1,20 @@
+[Unit]
+Description=Let's Meet Backend Spring Boot Application
+After=syslog.target network.target mysql.service
+
+[Service]
+User=root
+WorkingDirectory=/var/letsmeet
+EnvironmentFile=/etc/letsmeet/.env
+ExecStart=/usr/bin/java -Xms512m -Xmx1024m -Dspring.profiles.active=prod -jar /var/letsmeet/lets-meet-backend.jar
+SuccessExitStatus=143
+TimeoutStopSec=20
+Restart=always
+RestartSec=10
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=letsmeet-backend
+
+[Install]
+WantedBy=multi-user.target
