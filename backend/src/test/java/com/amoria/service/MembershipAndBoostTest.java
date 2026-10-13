@@ -91,18 +91,18 @@ public class MembershipAndBoostTest {
             s.setId(100L);
             return s;
         });
-        when(paymentService.createPendingPayment(any(), any(), any(), any(), any(), any()))
+        when(paymentService.initiateMembershipOrder(any(), any(), any(), any()))
                 .thenReturn(new Payment());
 
         SubscriptionResponse res = membershipService.subscribe(10L, req);
 
         assertNotNull(res);
         assertEquals("PREMIUM", res.getPlanCode());
-        // Paid plans must be PENDING until admin verifies payment
+        // Paid plans must be PENDING until payment is verified
         assertEquals("PENDING", res.getStatus());
         verify(subscriptionRepository, times(1)).save(any(Subscription.class));
-        // Payment must go through PaymentService, not directly to repository
-        verify(paymentService, times(1)).createPendingPayment(any(), any(), any(), any(), any(), any());
+        // Payment must go through PaymentService genuine order creation, not directly to repository
+        verify(paymentService, times(1)).initiateMembershipOrder(any(), any(), any(), any());
         verify(paymentRepository, never()).save(any());
     }
 

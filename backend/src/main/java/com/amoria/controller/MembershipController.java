@@ -112,4 +112,15 @@ public class MembershipController {
                 response
         ));
     }
+
+    @PostMapping("/payments/{paymentId}/verify-payment")
+    @Operation(summary = "Verify member payment using official Razorpay signature and activate subscription")
+    public ResponseEntity<ApiResponse<PaymentResponse>> verifyPayment(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long paymentId,
+            @RequestBody com.amoria.dto.request.VerifyPaymentRequest request
+    ) {
+        PaymentResponse response = paymentService.verifyMembershipPayment(userDetails.getId(), paymentId, request);
+        return ResponseEntity.ok(ApiResponse.success("Payment verified! Your membership is now active.", response));
+    }
 }

@@ -37,19 +37,43 @@ public class Payment {
     @Column(length = 50)
     private String provider = "MANUAL_CONCIERGE_VERIFICATION";
 
+    @Column(name = "provider_order_id", length = 150)
+    private String providerOrderId;
+
+    @Column(name = "provider_payment_id", length = 150)
+    private String providerPaymentId;
+
+    @Column(name = "provider_signature", length = 255)
+    private String providerSignature;
+
     /**
-     * Actual verified transaction ID — set ONLY by admin upon payment verification.
-     * Must NEVER be populated by customer-facing endpoints.
+     * Actual verified transaction ID — set ONLY upon cryptographic signature or admin verification.
+     * Must NEVER be populated by unverified customer-facing endpoints.
      */
     @Column(name = "transaction_id", length = 150)
     private String transactionId;
 
     /**
      * Unverified reference submitted by the customer (e.g. bank transfer ref, UPI ID, receipt no).
-     * This is NOT a verified transaction ID. Payment status remains PENDING until admin verifies.
+     * This is NOT a verified transaction ID. Payment status remains PENDING until verified.
      */
     @Column(name = "customer_reference", length = 255)
     private String customerReference;
+
+    @Column(name = "refund_amount", precision = 10, scale = 2)
+    private BigDecimal refundAmount;
+
+    @Column(name = "refund_status", length = 30)
+    private String refundStatus;
+
+    @Column(name = "provider_refund_id", length = 150)
+    private String providerRefundId;
+
+    @Column(name = "refund_reason", length = 500)
+    private String refundReason;
+
+    @Column(name = "refunded_at")
+    private LocalDateTime refundedAt;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -57,15 +81,30 @@ public class Payment {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt = LocalDateTime.now();
+
     public Payment() {}
 
     public Payment(User user, Subscription subscription, BigDecimal amount, String currency, PaymentStatus status) {
         this.user = user;
         this.subscription = subscription;
         this.amount = amount;
-        this.currency = currency != null ? currency : "USD";
+        this.currency = currency != null ? currency : "INR";
         this.status = status;
         this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 
     public Long getId() { return id; }
@@ -89,15 +128,42 @@ public class Payment {
     public String getProvider() { return provider; }
     public void setProvider(String provider) { this.provider = provider; }
 
+    public String getProviderOrderId() { return providerOrderId; }
+    public void setProviderOrderId(String providerOrderId) { this.providerOrderId = providerOrderId; }
+
+    public String getProviderPaymentId() { return providerPaymentId; }
+    public void setProviderPaymentId(String providerPaymentId) { this.providerPaymentId = providerPaymentId; }
+
+    public String getProviderSignature() { return providerSignature; }
+    public void setProviderSignature(String providerSignature) { this.providerSignature = providerSignature; }
+
     public String getTransactionId() { return transactionId; }
     public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
 
     public String getCustomerReference() { return customerReference; }
     public void setCustomerReference(String customerReference) { this.customerReference = customerReference; }
 
+    public BigDecimal getRefundAmount() { return refundAmount; }
+    public void setRefundAmount(BigDecimal refundAmount) { this.refundAmount = refundAmount; }
+
+    public String getRefundStatus() { return refundStatus; }
+    public void setRefundStatus(String refundStatus) { this.refundStatus = refundStatus; }
+
+    public String getProviderRefundId() { return providerRefundId; }
+    public void setProviderRefundId(String providerRefundId) { this.providerRefundId = providerRefundId; }
+
+    public String getRefundReason() { return refundReason; }
+    public void setRefundReason(String refundReason) { this.refundReason = refundReason; }
+
+    public LocalDateTime getRefundedAt() { return refundedAt; }
+    public void setRefundedAt(LocalDateTime refundedAt) { this.refundedAt = refundedAt; }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
     public LocalDateTime getCompletedAt() { return completedAt; }
     public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
+
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }

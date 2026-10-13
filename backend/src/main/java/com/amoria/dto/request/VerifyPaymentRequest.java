@@ -10,6 +10,12 @@ public class VerifyPaymentRequest {
 
     public VerifyPaymentRequest() {}
 
+    public VerifyPaymentRequest(String providerOrderId, String providerPaymentId, String providerSignature) {
+        this.providerOrderId = providerOrderId;
+        this.providerPaymentId = providerPaymentId;
+        this.providerSignature = providerSignature;
+    }
+
     public String getProvider() { return provider; }
     public void setProvider(String provider) { this.provider = provider; }
 

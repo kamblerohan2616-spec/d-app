@@ -25,6 +25,10 @@ export const AdminPaymentsPage = () => {
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('Payment reference could not be verified with banking records');
 
+  // Refund modal state
+  const [refundModalOpen, setRefundModalOpen] = useState(false);
+  const [refundReason, setRefundReason] = useState('Customer requested cancellation');
+
   const fetchPayments = async (pageIdx = page) => {
     setLoading(true);
     setError(null);
@@ -97,6 +101,28 @@ export const AdminPaymentsPage = () => {
     }
   };
 
+  const handleRefundSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedPayment) return;
+
+    const paymentId = selectedPayment.id || selectedPayment.paymentId;
+    setProcessingId(paymentId);
+    try {
+      const res = await adminApi.refundPayment(paymentId, refundReason);
+      if (res.success) {
+        toast.success('Genuine refund processed via Razorpay. Subscription cancelled.');
+        setRefundModalOpen(false);
+        fetchPayments(page);
+      } else {
+        toast.error(res.message || 'Refund processing failed.');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Refund processing failed.');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div>
@@ -128,7 +154,8 @@ export const AdminPaymentsPage = () => {
                   <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Order ID</th>
                   <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Member Email</th>
                   <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Amount</th>
-                  <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Customer Reference</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Gateway & Order ID</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Reference / Payment ID</th>
                   <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Status</th>
                   <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Actions</th>
                 </tr>
@@ -136,7 +163,7 @@ export const AdminPaymentsPage = () => {
               <tbody>
                 {payments.length === 0 ? (
                   <tr>
-                    <td colSpan={6} style={{ padding: '32px', textAlign: 'center', color: 'var(--color-text-tertiary)' }}>
+                    <td colSpan={7} style={{ padding: '32px', textAlign: 'center', color: 'var(--color-text-tertiary)' }}>
                       No payment orders in queue.
                     </td>
                   </tr>
@@ -144,7 +171,8 @@ export const AdminPaymentsPage = () => {
                   payments.map((p) => {
                     const paymentId = p.id || p.paymentId;
                     const isPending = p.status === 'PENDING';
-                    const isSuccess = p.status === 'SUCCESS' || p.status === 'VERIFIED';
+                    const isRefunded = p.status === 'REFUNDED';
+                    const isSuccess = (p.status === 'SUCCESS' || p.status === 'VERIFIED') && !isRefunded;
 
                     return (
                       <tr key={paymentId} style={{ borderBottom: '1px solid var(--color-border)' }}>
@@ -154,31 +182,70 @@ export const AdminPaymentsPage = () => {
                           {formatCurrency(p.amount, p.currency || 'INR')}
                         </td>
                         <td style={{ padding: '12px 16px' }}>
-                          <span style={{ fontFamily: 'var(--font-family-body)', fontSize: '12px', fontWeight: '500' }}>
-                            {p.customerReference || '—'}
-                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <span style={{ fontWeight: '600', fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-text-secondary)' }}>
+                              {p.provider || 'RAZORPAY'}
+                            </span>
+                            {p.providerOrderId ? (
+                              <span style={{ fontFamily: 'monospace', fontSize: '11px', color: 'var(--color-primary)' }}>
+                                {p.providerOrderId}
+                              </span>
+                            ) : (
+                              <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>—</span>
+                            )}
+                          </div>
                         </td>
                         <td style={{ padding: '12px 16px' }}>
-                          <span
-                            style={{
-                              fontSize: '11px',
-                              fontWeight: '700',
-                              padding: '2px 8px',
-                              borderRadius: 'var(--radius-full)',
-                              backgroundColor: isSuccess
-                                ? 'var(--color-success-soft)'
-                                : isPending
-                                ? 'var(--color-warning-soft)'
-                                : 'var(--color-danger-soft)',
-                              color: isSuccess
-                                ? 'var(--color-success)'
-                                : isPending
-                                ? 'var(--color-warning)'
-                                : 'var(--color-danger)',
-                            }}
-                          >
-                            {p.status}
-                          </span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            {p.providerPaymentId && (
+                              <span style={{ fontFamily: 'monospace', fontSize: '11px', color: 'var(--color-success)', fontWeight: '600' }}>
+                                {p.providerPaymentId}
+                              </span>
+                            )}
+                            {p.customerReference && (
+                              <span style={{ fontFamily: 'monospace', fontSize: '11px', color: 'var(--color-text-secondary)' }}>
+                                Ref: {p.customerReference}
+                              </span>
+                            )}
+                            {!p.providerPaymentId && !p.customerReference && (
+                              <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>—</span>
+                            )}
+                          </div>
+                        </td>
+                        <td style={{ padding: '12px 16px' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <span
+                              style={{
+                                fontSize: '11px',
+                                fontWeight: '700',
+                                padding: '2px 8px',
+                                borderRadius: 'var(--radius-full)',
+                                display: 'inline-block',
+                                width: 'fit-content',
+                                backgroundColor: isSuccess
+                                  ? 'var(--color-success-soft)'
+                                  : isPending
+                                  ? 'var(--color-warning-soft)'
+                                  : isRefunded
+                                  ? 'rgba(180, 83, 9, 0.15)'
+                                  : 'var(--color-danger-soft)',
+                                color: isSuccess
+                                  ? 'var(--color-success)'
+                                  : isPending
+                                  ? 'var(--color-warning)'
+                                  : isRefunded
+                                  ? '#b45309'
+                                  : 'var(--color-danger)',
+                              }}
+                            >
+                              {p.status}
+                            </span>
+                            {isRefunded && (
+                              <span style={{ fontSize: '10px', color: 'var(--color-text-tertiary)' }}>
+                                {p.providerRefundId ? `Ref: ${p.providerRefundId}` : 'Refunded'}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td style={{ padding: '12px 16px' }}>
                           {isPending ? (
@@ -206,6 +273,23 @@ export const AdminPaymentsPage = () => {
                                 Reject
                               </SecondaryButton>
                             </div>
+                          ) : isSuccess ? (
+                            <SecondaryButton
+                              onClick={() => {
+                                setSelectedPayment(p);
+                                setRefundReason('Customer requested cancellation');
+                                setRefundModalOpen(true);
+                              }}
+                              disabled={processingId === paymentId}
+                              size="sm"
+                              style={{ color: 'var(--color-danger)', borderColor: 'var(--color-danger)' }}
+                            >
+                              Refund
+                            </SecondaryButton>
+                          ) : isRefunded ? (
+                            <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', fontStyle: 'italic' }}>
+                              Refund Processed
+                            </span>
                           ) : (
                             <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
                               Processed
@@ -230,7 +314,8 @@ export const AdminPaymentsPage = () => {
               payments.map((p) => {
                 const paymentId = p.id || p.paymentId;
                 const isPending = p.status === 'PENDING';
-                const isSuccess = p.status === 'SUCCESS' || p.status === 'VERIFIED';
+                const isRefunded = p.status === 'REFUNDED';
+                const isSuccess = (p.status === 'SUCCESS' || p.status === 'VERIFIED') && !isRefunded;
 
                 return (
                   <div
@@ -257,11 +342,15 @@ export const AdminPaymentsPage = () => {
                             ? 'var(--color-success-soft)'
                             : isPending
                             ? 'var(--color-warning-soft)'
+                            : isRefunded
+                            ? 'rgba(180, 83, 9, 0.15)'
                             : 'var(--color-danger-soft)',
                           color: isSuccess
                             ? 'var(--color-success)'
                             : isPending
                             ? 'var(--color-warning)'
+                            : isRefunded
+                            ? '#b45309'
                             : 'var(--color-danger)',
                         }}
                       >
@@ -280,39 +369,72 @@ export const AdminPaymentsPage = () => {
                       </span>
                     </div>
 
-                    <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                      <strong>Reference:</strong>{' '}
-                      <span style={{ fontFamily: 'var(--font-family-body)', wordBreak: 'break-all' }}>
-                        {p.customerReference || '—'}
-                      </span>
-                    </div>
+                    {p.providerOrderId && (
+                      <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                        <strong>Razorpay Order:</strong>{' '}
+                        <span style={{ fontFamily: 'monospace', color: 'var(--color-primary)' }}>{p.providerOrderId}</span>
+                      </div>
+                    )}
 
-                    {isPending && (
-                      <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
-                        <PrimaryButton
-                          onClick={() => {
-                            setSelectedPayment(p);
-                            setVerifyModalOpen(true);
-                          }}
-                          disabled={processingId === paymentId}
-                          size="sm"
-                          style={{ flex: 1, backgroundColor: 'var(--color-success)' }}
-                        >
-                          Verify
-                        </PrimaryButton>
+                    {p.providerPaymentId && (
+                      <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                        <strong>Razorpay Payment:</strong>{' '}
+                        <span style={{ fontFamily: 'monospace', color: 'var(--color-success)' }}>{p.providerPaymentId}</span>
+                      </div>
+                    )}
+
+                    {p.customerReference && (
+                      <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                        <strong>Reference:</strong>{' '}
+                        <span style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                          {p.customerReference}
+                        </span>
+                      </div>
+                    )}
+
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+                      {isPending && (
+                        <>
+                          <PrimaryButton
+                            onClick={() => {
+                              setSelectedPayment(p);
+                              setVerifyModalOpen(true);
+                            }}
+                            disabled={processingId === paymentId}
+                            size="sm"
+                            style={{ flex: 1, backgroundColor: 'var(--color-success)' }}
+                          >
+                            Verify
+                          </PrimaryButton>
+                          <SecondaryButton
+                            onClick={() => {
+                              setSelectedPayment(p);
+                              setRejectModalOpen(true);
+                            }}
+                            disabled={processingId === paymentId}
+                            size="sm"
+                            style={{ flex: 1, color: 'var(--color-danger)' }}
+                          >
+                            Reject
+                          </SecondaryButton>
+                        </>
+                      )}
+
+                      {isSuccess && (
                         <SecondaryButton
                           onClick={() => {
                             setSelectedPayment(p);
-                            setRejectModalOpen(true);
+                            setRefundReason('Customer requested cancellation');
+                            setRefundModalOpen(true);
                           }}
                           disabled={processingId === paymentId}
                           size="sm"
-                          style={{ flex: 1, color: 'var(--color-danger)' }}
+                          style={{ flex: 1, color: 'var(--color-danger)', borderColor: 'var(--color-danger)' }}
                         >
-                          Reject
+                          Execute Refund
                         </SecondaryButton>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 );
               })
@@ -424,6 +546,72 @@ export const AdminPaymentsPage = () => {
             </SecondaryButton>
             <PrimaryButton type="submit" size="sm" style={{ backgroundColor: 'var(--color-danger)' }}>
               Confirm Rejection
+            </PrimaryButton>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Refund Modal */}
+      <Modal
+        isOpen={refundModalOpen}
+        onClose={() => setRefundModalOpen(false)}
+        title="Execute Payment Refund"
+        subtitle="Initiate authentic refund via Razorpay and cancel the associated membership."
+      >
+        <form onSubmit={handleRefundSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {selectedPayment && (
+            <div
+              style={{
+                padding: '12px',
+                backgroundColor: 'var(--color-canvas)',
+                borderRadius: 'var(--radius-md)',
+                fontSize: '13px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '4px',
+              }}
+            >
+              <div><strong>Payment ID:</strong> #{selectedPayment.id || selectedPayment.paymentId}</div>
+              <div><strong>Gateway:</strong> {selectedPayment.provider || 'RAZORPAY'}</div>
+              {selectedPayment.providerPaymentId && (
+                <div><strong>Razorpay Payment:</strong> <span style={{ fontFamily: 'monospace' }}>{selectedPayment.providerPaymentId}</span></div>
+              )}
+              {selectedPayment.providerOrderId && (
+                <div><strong>Razorpay Order:</strong> <span style={{ fontFamily: 'monospace' }}>{selectedPayment.providerOrderId}</span></div>
+              )}
+              <div><strong>Amount:</strong> {formatCurrency(selectedPayment.amount, selectedPayment.currency || 'INR')}</div>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <label style={{ fontSize: '12px', fontWeight: '600' }}>Refund Reason</label>
+            <textarea
+              value={refundReason}
+              onChange={(e) => setRefundReason(e.target.value)}
+              rows={3}
+              required
+              style={{
+                padding: '10px 12px',
+                fontSize: '13px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border)',
+                outline: 'none',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+            <SecondaryButton onClick={() => setRefundModalOpen(false)} size="sm">
+              Cancel
+            </SecondaryButton>
+            <PrimaryButton
+              type="submit"
+              loading={processingId !== null}
+              disabled={processingId !== null}
+              size="sm"
+              style={{ backgroundColor: 'var(--color-danger)' }}
+            >
+              Confirm Genuine Refund
             </PrimaryButton>
           </div>
         </form>

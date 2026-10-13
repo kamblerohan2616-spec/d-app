@@ -150,7 +150,7 @@ public class CompatibilityService {
         }
 
         if (reasons.isEmpty() && finalScore != null) {
-            reasons.add("Shared commitment to mindful dating and intentional partnership");
+            reasons.add("Shared commitment to mindful discover and intentional partnership");
             reasons.add("Complementary life stages and mutual goals");
         }
 
@@ -328,7 +328,7 @@ public class CompatibilityService {
             case MARRIAGE: return "Marriage & Long-term Family";
             case COMMITTED_RELATIONSHIP: return "Committed Partnership";
             case LIFE_PARTNER: return "Lifelong Partnership";
-            case DATING_TO_MARRY: return "Dating with Marriage in mind";
+            case DATING_TO_MARRY: return "Discover with Marriage in mind";
             default: return "Meaningful Connection";
         }
     }

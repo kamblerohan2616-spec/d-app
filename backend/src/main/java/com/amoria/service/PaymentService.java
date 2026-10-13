@@ -54,6 +54,23 @@ public interface PaymentService {
      */
     PaymentResponse rejectPayment(Long paymentId, String reason, Long adminUserId);
 
+    /**
+     * Creates a genuine Razorpay Order and pending payment record for a paid subscription.
+     */
+    Payment initiateMembershipOrder(User user, Subscription subscription, BigDecimal amount, String currency);
+
+    /**
+     * Member-facing payment verification using official Razorpay signature.
+     */
+    PaymentResponse verifyMembershipPayment(Long userId, Long paymentId, com.amoria.dto.request.VerifyPaymentRequest request);
+
+    /**
+     * ADMIN ONLY. Executes a real refund via Razorpay for a paid membership.
+     */
+    PaymentResponse refundPayment(Long paymentId, String reason, Long adminUserId);
+
+    Payment getPaymentById(Long paymentId);
+
     List<PaymentResponse> getUserPayments(Long userId);
 
     List<PaymentResponse> getPendingPayments();

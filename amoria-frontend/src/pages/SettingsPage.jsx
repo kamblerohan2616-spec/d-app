@@ -12,7 +12,9 @@ import {
   AlertTriangle,
   Globe,
   Sliders,
-  CheckCircle2
+  CheckCircle2,
+  Scale,
+  FileText
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -412,6 +414,46 @@ export const SettingsPage = () => {
             </h4>
             <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
               Manage discreet blocks and review safety protocols.
+            </p>
+          </div>
+
+          <div
+            onClick={() => navigate('/legal')}
+            style={{
+              padding: '20px',
+              borderRadius: 'var(--radius-lg)',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid var(--color-border)',
+              cursor: 'pointer',
+              boxShadow: 'var(--shadow-subtle)'
+            }}
+          >
+            <Scale size={20} style={{ color: 'var(--color-primary)', marginBottom: '8px' }} />
+            <h4 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+              Legal Centre & Policies
+            </h4>
+            <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
+              Review Terms, Privacy Policy, and Refund Terms.
+            </p>
+          </div>
+
+          <div
+            onClick={() => navigate('/grievance')}
+            style={{
+              padding: '20px',
+              borderRadius: 'var(--radius-lg)',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid var(--color-border)',
+              cursor: 'pointer',
+              boxShadow: 'var(--shadow-subtle)'
+            }}
+          >
+            <FileText size={20} style={{ color: 'var(--color-accent-gold-text, #8A6822)', marginBottom: '8px' }} />
+            <h4 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
+              Grievance Redressal
+            </h4>
+            <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0 }}>
+              Statutory officer contact and formal dispute filing.
             </p>
           </div>
         </div>

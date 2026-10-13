@@ -1,5 +1,6 @@
 package com.amoria.service;
 
+import com.amoria.dto.request.VerifyPaymentRequest;
 import com.amoria.dto.response.PaymentResponse;
 import com.amoria.entity.AuditLog;
 import com.amoria.entity.Payment;
@@ -9,11 +10,15 @@ import com.amoria.entity.SubscriptionPlan;
 import com.amoria.entity.User;
 import com.amoria.entity.enums.PaymentStatus;
 import com.amoria.exception.BadRequestException;
+import com.amoria.exception.PaymentGatewayException;
 import com.amoria.exception.ResourceNotFoundException;
 import com.amoria.repository.AuditLogRepository;
 import com.amoria.repository.PaymentRepository;
 import com.amoria.repository.SubscriptionRepository;
 import com.amoria.repository.UserRepository;
+import com.amoria.service.payment.RazorpayOrderResponse;
+import com.amoria.service.payment.RazorpayPaymentDetails;
+import com.amoria.service.payment.RazorpayRefundResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,6 +50,9 @@ class PaymentSecurityTest {
 
     @Mock
     private AuditLogRepository auditLogRepository;
+
+    @Mock
+    private com.amoria.service.payment.RazorpayClientService razorpayClientService;
 
     @InjectMocks
     private DefaultPaymentService paymentService;
@@ -227,5 +235,133 @@ class PaymentSecurityTest {
         );
 
         verify(paymentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("initiateMembershipOrder: creates Razorpay order and links to Payment entity")
+    void initiateMembershipOrder_Succeeds_WhenClientConfigured() {
+        when(razorpayClientService.isConfigured()).thenReturn(true);
+        RazorpayOrderResponse orderResponse = new RazorpayOrderResponse();
+        orderResponse.setId("order_rzp_555");
+        orderResponse.setAmount(5900L);
+        orderResponse.setCurrency("INR");
+        orderResponse.setStatus("created");
+        when(razorpayClientService.createOrder(any(), any(), any(), any())).thenReturn(orderResponse);
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Payment payment = paymentService.initiateMembershipOrder(customer, subscription, new BigDecimal("59.00"), "INR");
+
+        assertNotNull(payment);
+        assertEquals("order_rzp_555", payment.getProviderOrderId());
+        assertEquals(PaymentStatus.PENDING, payment.getStatus());
+        verify(paymentRepository).save(any(Payment.class));
+    }
+
+    @Test
+    @DisplayName("initiateMembershipOrder: throws PaymentGatewayException when client unconfigured")
+    void initiateMembershipOrder_FailsClosed_WhenClientUnconfigured() {
+        when(razorpayClientService.isConfigured()).thenReturn(false);
+
+        assertThrows(PaymentGatewayException.class, () ->
+                paymentService.initiateMembershipOrder(customer, subscription, new BigDecimal("59.00"), "INR")
+        );
+    }
+
+    @Test
+    @DisplayName("verifyMembershipPayment: succeeds and activates subscription when signature is valid")
+    void verifyMembershipPayment_Succeeds_WhenSignatureValid() {
+        pendingPayment.setProviderOrderId("order_rzp_555");
+        when(paymentRepository.findById(1000L)).thenReturn(Optional.of(pendingPayment));
+        when(razorpayClientService.isConfigured()).thenReturn(true);
+        when(razorpayClientService.verifyPaymentSignature("order_rzp_555", "pay_rzp_777", "valid_sig")).thenReturn(true);
+
+        RazorpayPaymentDetails details = new RazorpayPaymentDetails();
+        details.setId("pay_rzp_777");
+        details.setOrderId("order_rzp_555");
+        details.setStatus("captured");
+        details.setCaptured(true);
+        details.setAmount(5900L);
+        when(razorpayClientService.fetchPayment("pay_rzp_777")).thenReturn(details);
+
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(subscriptionRepository.findActiveSubscription(eq(100L), any())).thenReturn(Optional.empty());
+
+        VerifyPaymentRequest request = new VerifyPaymentRequest("order_rzp_555", "pay_rzp_777", "valid_sig");
+        PaymentResponse response = paymentService.verifyMembershipPayment(100L, 1000L, request);
+
+        assertNotNull(response);
+        assertEquals("SUCCESS", response.getStatus());
+        assertEquals("pay_rzp_777", response.getProviderPaymentId());
+        assertEquals("ACTIVE", subscription.getStatus());
+        verify(paymentRepository).save(pendingPayment);
+        verify(subscriptionRepository).save(subscription);
+    }
+
+    @Test
+    @DisplayName("verifyMembershipPayment: throws BadRequestException when signature is invalid")
+    void verifyMembershipPayment_ThrowsBadRequest_WhenSignatureInvalid() {
+        pendingPayment.setProviderOrderId("order_rzp_555");
+        when(paymentRepository.findById(1000L)).thenReturn(Optional.of(pendingPayment));
+        when(razorpayClientService.isConfigured()).thenReturn(true);
+        when(razorpayClientService.verifyPaymentSignature("order_rzp_555", "pay_rzp_777", "invalid_sig")).thenReturn(false);
+
+        VerifyPaymentRequest request = new VerifyPaymentRequest("order_rzp_555", "pay_rzp_777", "invalid_sig");
+        assertThrows(BadRequestException.class, () ->
+                paymentService.verifyMembershipPayment(100L, 1000L, request)
+        );
+
+        assertNotEquals(PaymentStatus.SUCCESS, pendingPayment.getStatus());
+        assertNotEquals("ACTIVE", subscription.getStatus());
+    }
+
+    @Test
+    @DisplayName("verifyMembershipPayment: IDOR protection throws AccessDeniedException when another user attempts verification")
+    void verifyMembershipPayment_ThrowsAccessDenied_WhenUserDoesNotOwnPayment() {
+        when(paymentRepository.findById(1000L)).thenReturn(Optional.of(pendingPayment));
+
+        VerifyPaymentRequest request = new VerifyPaymentRequest("order_1", "pay_1", "sig_1");
+        assertThrows(AccessDeniedException.class, () ->
+                paymentService.verifyMembershipPayment(666L, 1000L, request)
+        );
+    }
+
+    @Test
+    @DisplayName("refundPayment: admin executes refund via Razorpay client and updates status to COMPLETED")
+    void refundPayment_Succeeds_WhenAdminExecutes() {
+        Payment completedPayment = new Payment(customer, subscription, new BigDecimal("59.00"), "INR", PaymentStatus.SUCCESS);
+        completedPayment.setId(1001L);
+        completedPayment.setProviderPaymentId("pay_rzp_777");
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(paymentRepository.findById(1001L)).thenReturn(Optional.of(completedPayment));
+        when(razorpayClientService.isConfigured()).thenReturn(true);
+
+        RazorpayRefundResponse refundResponse = new RazorpayRefundResponse();
+        refundResponse.setId("rfnd_rzp_111");
+        refundResponse.setPaymentId("pay_rzp_777");
+        refundResponse.setAmount(5900L);
+        refundResponse.setStatus("processed");
+        when(razorpayClientService.createRefund(eq("pay_rzp_777"), eq(new BigDecimal("59.00")), eq("User requested cancellation"), any()))
+                .thenReturn(refundResponse);
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PaymentResponse response =
+                paymentService.refundPayment(1001L, "User requested cancellation", 1L);
+
+        assertNotNull(response);
+        assertEquals("processed", response.getRefundStatus());
+        assertEquals("rfnd_rzp_111", response.getProviderRefundId());
+        assertEquals(new BigDecimal("59.00"), response.getRefundAmount());
+        verify(paymentRepository).save(completedPayment);
+    }
+
+    @Test
+    @DisplayName("refundPayment: non-admin user is rejected with AccessDeniedException")
+    void refundPayment_ThrowsAccessDenied_WhenNonAdminAttempts() {
+        when(userRepository.findById(100L)).thenReturn(Optional.of(customer));
+
+        assertThrows(AccessDeniedException.class, () ->
+                paymentService.refundPayment(1001L, "Unauthorized attempt", 100L)
+        );
     }
 }

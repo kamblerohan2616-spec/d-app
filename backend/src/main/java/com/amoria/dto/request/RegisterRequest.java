@@ -38,7 +38,11 @@ public class RegisterRequest {
 
     private String profession;
 
-    private Boolean termsAccepted = true;
+    private Boolean termsAccepted = false;
+
+    private Boolean ageConfirmed = false;
+
+    private Boolean marketingConsent = false;
 
     public RegisterRequest() {}
 
@@ -77,6 +81,12 @@ public class RegisterRequest {
 
     public Boolean getTermsAccepted() { return termsAccepted; }
     public void setTermsAccepted(Boolean termsAccepted) { this.termsAccepted = termsAccepted; }
+
+    public Boolean getAgeConfirmed() { return ageConfirmed; }
+    public void setAgeConfirmed(Boolean ageConfirmed) { this.ageConfirmed = ageConfirmed; }
+
+    public Boolean getMarketingConsent() { return marketingConsent; }
+    public void setMarketingConsent(Boolean marketingConsent) { this.marketingConsent = marketingConsent; }
 
     public String getFullName() {
         return ((firstName != null ? firstName : "") + " " + (lastName != null ? lastName : "")).trim();

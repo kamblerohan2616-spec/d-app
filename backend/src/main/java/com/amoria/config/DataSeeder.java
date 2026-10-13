@@ -150,7 +150,7 @@ public class DataSeeder implements CommandLineRunner {
 
     private void seedPlans() {
         if (planRepository.count() == 0) {
-            planRepository.save(new SubscriptionPlan("Free Tier", "Essential intentional dating", BigDecimal.ZERO, "MONTHLY", 5, 2, false, false));
+            planRepository.save(new SubscriptionPlan("Free Tier", "Essential intentional discover", BigDecimal.ZERO, "MONTHLY", 5, 2, false, false));
             planRepository.save(new SubscriptionPlan("Amoria Plus", "Expanded daily dossiers & read receipts", new BigDecimal("29.00"), "MONTHLY", 15, 10, true, false));
             planRepository.save(new SubscriptionPlan("Amoria Premium", "Unlimited dossiers, travel passport & priority concierge", new BigDecimal("49.00"), "MONTHLY", 9999, 9999, true, true));
             planRepository.save(new SubscriptionPlan("Concierge Elite", "Bespoke human matchmaking & curated quarterly introductions", new BigDecimal("99.00"), "MONTHLY", 9999, 9999, true, true));

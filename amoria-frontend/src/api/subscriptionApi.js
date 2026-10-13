@@ -30,6 +30,19 @@ export const subscriptionApi = {
     return api.post(`/memberships/payments/${paymentId}/submit-reference`, { reference });
   },
 
+  /**
+   * Cryptographic verification of genuine Razorpay checkout payment for membership.
+   * Activates membership subscription immediately upon cryptographic HMAC verification.
+   */
+  verifyPayment: async (paymentId, { providerOrderId, providerPaymentId, providerSignature }) => {
+    return api.post(`/memberships/payments/${paymentId}/verify-payment`, {
+      provider: 'RAZORPAY',
+      providerOrderId,
+      providerPaymentId,
+      providerSignature,
+    });
+  },
+
   applyBoost: async (boostType = 'STANDARD', durationHours = 24) => {
     return api.post('/boosts', { boostType, durationHours });
   },

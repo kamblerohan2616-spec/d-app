@@ -59,6 +59,16 @@ import AdminAttendeesPage from './pages/admin/AdminAttendeesPage';
 import NotFoundPage from './pages/NotFoundPage';
 import UnauthorizedPage from './pages/UnauthorizedPage';
 
+// Legal & Compliance Pages
+import LegalHubPage from './pages/legal/LegalHubPage';
+import TermsPage from './pages/legal/TermsPage';
+import PrivacyPage from './pages/legal/PrivacyPage';
+import RefundPolicyPage from './pages/legal/RefundPolicyPage';
+import TicketPolicyPage from './pages/legal/TicketPolicyPage';
+import CommunityGuidelinesPage from './pages/legal/CommunityGuidelinesPage';
+import GrievancePage from './pages/legal/GrievancePage';
+import AccountDeletionPage from './pages/legal/AccountDeletionPage';
+
 // Calling System
 import { CallProvider, CallModal } from './calling';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -75,6 +85,16 @@ function App() {
                 <Routes>
                   {/* Landing Page */}
                   <Route path="/" element={<LandingPage />} />
+
+                  {/* Public Legal & Compliance Routes */}
+                  <Route path="/legal" element={<LegalHubPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
+                  <Route path="/refund-policy" element={<RefundPolicyPage />} />
+                  <Route path="/ticket-policy" element={<TicketPolicyPage />} />
+                  <Route path="/community-guidelines" element={<CommunityGuidelinesPage />} />
+                  <Route path="/grievance" element={<GrievancePage />} />
+                  <Route path="/account-deletion" element={<AccountDeletionPage />} />
 
             {/* Guest / Auth Routes (AuthLayout) */}
             <Route element={<AuthLayout />}>

@@ -33,6 +33,9 @@ public class MembershipService {
     @org.springframework.beans.factory.annotation.Value("${app.payment.currency:INR}")
     private String paymentCurrency = "INR";
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.amoria.service.payment.RazorpayClientService razorpayClientService;
+
     public MembershipService(SubscriptionPlanRepository planRepository,
                              SubscriptionRepository subscriptionRepository,
                              UserRepository userRepository,
@@ -43,6 +46,20 @@ public class MembershipService {
         this.userRepository = userRepository;
         this.paymentRepository = paymentRepository;
         this.paymentService = paymentService;
+    }
+
+    public MembershipService(SubscriptionPlanRepository planRepository,
+                             SubscriptionRepository subscriptionRepository,
+                             UserRepository userRepository,
+                             PaymentRepository paymentRepository,
+                             PaymentService paymentService,
+                             com.amoria.service.payment.RazorpayClientService razorpayClientService) {
+        this.planRepository = planRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.userRepository = userRepository;
+        this.paymentRepository = paymentRepository;
+        this.paymentService = paymentService;
+        this.razorpayClientService = razorpayClientService;
     }
 
     @Transactional(readOnly = true)
@@ -111,11 +128,22 @@ public class MembershipService {
         subscription.setStatus("PENDING");
         Subscription saved = subscriptionRepository.save(subscription);
 
-        // Create PENDING payment record. Never fabricate SUCCESS or fake transaction IDs.
+        // Create genuine Razorpay payment order. Never fabricate SUCCESS or fake IDs.
         String currency = (paymentCurrency != null && !paymentCurrency.isBlank()) ? paymentCurrency : "INR";
-        paymentService.createPendingPayment(user, saved, price, currency, "MANUAL_CONCIERGE_VERIFICATION", null);
+        Payment payment = paymentService.initiateMembershipOrder(user, saved, price, currency);
 
-        return mapToSubscriptionResponse(saved);
+        SubscriptionResponse response = mapToSubscriptionResponse(saved);
+        if (payment != null) {
+            response.setPaymentId(payment.getId());
+            response.setProviderOrderId(payment.getProviderOrderId());
+            response.setCurrency(payment.getCurrency() != null ? payment.getCurrency() : currency);
+            response.setPrice(price);
+        }
+        if (razorpayClientService != null && razorpayClientService.isConfigured()) {
+            response.setKeyId(razorpayClientService.getKeyId());
+        }
+
+        return response;
     }
 
     @Transactional

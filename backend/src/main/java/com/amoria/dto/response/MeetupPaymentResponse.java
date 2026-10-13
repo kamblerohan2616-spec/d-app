@@ -14,6 +14,7 @@ public class MeetupPaymentResponse {
     private String provider;
     private String providerOrderId;
     private String providerPaymentId;
+    private String keyId;
     private MeetupPaymentStatus status;
     private String customerReference;
     private LocalDateTime verifiedAt;
@@ -56,4 +57,7 @@ public class MeetupPaymentResponse {
 
     public String getFailureReason() { return failureReason; }
     public void setFailureReason(String failureReason) { this.failureReason = failureReason; }
+
+    public String getKeyId() { return keyId; }
+    public void setKeyId(String keyId) { this.keyId = keyId; }
 }

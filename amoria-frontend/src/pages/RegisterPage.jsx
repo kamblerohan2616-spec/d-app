@@ -22,6 +22,8 @@ export const RegisterPage = () => {
     country: 'India',
     relationshipIntention: 'MARRIAGE',
     agreedToTerms: false,
+    agreedToPrivacy: false,
+    optionalCommunications: false,
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -72,7 +74,10 @@ export const RegisterPage = () => {
     }
 
     if (!formData.agreedToTerms) {
-      return 'You must agree to the Terms of Service and Privacy Policy.';
+      return 'Please confirm you are at least 18 years old and agree to the Terms & Conditions.';
+    }
+    if (!formData.agreedToPrivacy) {
+      return 'Please acknowledge and agree to the Privacy Policy to proceed.';
     }
     return null;
   };
@@ -99,7 +104,7 @@ export const RegisterPage = () => {
         city: formData.city.trim(),
         country: formData.country.trim() || 'India',
         relationshipIntention: formData.relationshipIntention || 'MARRIAGE',
-        termsAccepted: formData.agreedToTerms,
+        termsAccepted: Boolean(formData.agreedToTerms && formData.agreedToPrivacy),
       });
 
       if (res.success) {
@@ -438,20 +443,64 @@ export const RegisterPage = () => {
           />
         </div>
 
-        {/* Terms Consent */}
-        <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', marginTop: '4px' }}>
-          <input
-            type="checkbox"
-            name="agreedToTerms"
-            checked={formData.agreedToTerms}
-            onChange={handleChange}
-            disabled={loading}
-            style={{ marginTop: '3px' }}
-          />
-          <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: '1.4' }}>
-            I agree to Amoria’s Terms of Service, Privacy Policy, and intentional community guidelines.
-          </span>
-        </label>
+        {/* Affirmative Statutory Consents (Un-ticked by default) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '6px' }}>
+          {/* 1. Terms & 18+ Mandatory Affirmation */}
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              name="agreedToTerms"
+              checked={formData.agreedToTerms}
+              onChange={handleChange}
+              disabled={loading}
+              style={{ marginTop: '3px', accentColor: 'var(--color-primary)' }}
+            />
+            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: '1.45' }}>
+              I confirm that I am at least 18 years of age and affirmatively agree to Amoria’s{' '}
+              <NavLink to="/terms" target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'underline' }}>
+                Terms & Conditions
+              </NavLink>{' '}
+              and{' '}
+              <NavLink to="/community-guidelines" target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'underline' }}>
+                Community Guidelines
+              </NavLink>.
+            </span>
+          </label>
+
+          {/* 2. Privacy Policy Mandatory Consent */}
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              name="agreedToPrivacy"
+              checked={formData.agreedToPrivacy}
+              onChange={handleChange}
+              disabled={loading}
+              style={{ marginTop: '3px', accentColor: 'var(--color-primary)' }}
+            />
+            <span style={{ fontSize: '12px', color: 'var(--color-text-secondary)', lineHeight: '1.45' }}>
+              I have read and agree to the collection and processing of my profile personal data in accordance with the{' '}
+              <NavLink to="/privacy" target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'underline' }}>
+                Privacy Policy
+              </NavLink>{' '}
+              under the DPDP Act 2023.
+            </span>
+          </label>
+
+          {/* 3. Optional Communications Permission */}
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              name="optionalCommunications"
+              checked={formData.optionalCommunications}
+              onChange={handleChange}
+              disabled={loading}
+              style={{ marginTop: '3px', accentColor: 'var(--color-primary)' }}
+            />
+            <span style={{ fontSize: '12px', color: 'var(--color-text-muted, #9BA4B2)', lineHeight: '1.45' }}>
+              (Optional) Keep me informed about curated local Meetups and editorial relationship reflections.
+            </span>
+          </label>
+        </div>
 
         <PrimaryButton
           type="submit"

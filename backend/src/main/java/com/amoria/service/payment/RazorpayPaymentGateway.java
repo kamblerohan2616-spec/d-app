@@ -4,16 +4,14 @@ import com.amoria.dto.request.VerifyPaymentRequest;
 import com.amoria.entity.MeetupBooking;
 import com.amoria.entity.MeetupPayment;
 import com.amoria.entity.enums.MeetupPaymentStatus;
+import com.amoria.exception.PaymentGatewayException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -21,14 +19,11 @@ public class RazorpayPaymentGateway implements MeetupPaymentGateway {
 
     private static final Logger log = LoggerFactory.getLogger(RazorpayPaymentGateway.class);
 
-    @Value("${app.razorpay.key-id:}")
-    private String keyId;
+    private final RazorpayClientService razorpayClientService;
 
-    @Value("${app.razorpay.key-secret:}")
-    private String keySecret;
-
-    @Value("${app.razorpay.webhook-secret:}")
-    private String webhookSecret;
+    public RazorpayPaymentGateway(RazorpayClientService razorpayClientService) {
+        this.razorpayClientService = razorpayClientService;
+    }
 
     @Override
     public String getProviderName() {
@@ -37,65 +32,109 @@ public class RazorpayPaymentGateway implements MeetupPaymentGateway {
 
     @Override
     public boolean isConfigured() {
-        return keyId != null && !keyId.isBlank() && keySecret != null && !keySecret.isBlank();
+        return razorpayClientService != null && razorpayClientService.isConfigured();
     }
 
     public String getKeyId() {
-        return keyId;
+        return razorpayClientService != null ? razorpayClientService.getKeyId() : null;
     }
 
     @Override
     public MeetupPayment createPaymentOrder(MeetupBooking booking) {
+        if (!isConfigured()) {
+            log.error("Cannot create payment order for booking {}: Gateway credentials missing", booking.getBookingReference());
+            throw new PaymentGatewayException("Payment gateway is temporarily unavailable. Please try again later.");
+        }
+
+        String paymentRef = "AMR-PAY-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+
+        Map<String, String> notes = new LinkedHashMap<>();
+        notes.put("bookingReference", booking.getBookingReference());
+        notes.put("meetupId", String.valueOf(booking.getMeetup().getId()));
+        notes.put("userId", String.valueOf(booking.getUser().getId()));
+        if (booking.getAttendeeEmail() != null) {
+            notes.put("attendeeEmail", booking.getAttendeeEmail());
+        }
+        notes.put("quantity", String.valueOf(booking.getQuantity()));
+
+        // Call genuine Razorpay API to generate the official provider order
+        RazorpayOrderResponse orderResponse = razorpayClientService.createOrder(
+                booking.getTotalAmount(),
+                booking.getCurrency(),
+                paymentRef,
+                notes
+        );
+
         MeetupPayment payment = new MeetupPayment();
         payment.setBooking(booking);
         payment.setAmount(booking.getTotalAmount());
         payment.setCurrency(booking.getCurrency());
-        payment.setPaymentReference("AMR-PAY-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+        payment.setPaymentReference(paymentRef);
+        payment.setProvider("RAZORPAY");
+        payment.setProviderOrderId(orderResponse.getId());
         payment.setStatus(MeetupPaymentStatus.PENDING);
 
-        if (isConfigured()) {
-            payment.setProvider("RAZORPAY");
-            // If Razorpay SDK/HTTP client is called, order ID is returned by Razorpay API
-            // For now, generate the merchant tracking provider order reference format
-            payment.setProviderOrderId("order_" + booking.getBookingReference().replace("-", ""));
-            log.info("Initialized Razorpay payment order {} for booking {}", payment.getProviderOrderId(), booking.getBookingReference());
-        } else {
-            payment.setProvider("MANUAL_CONCIERGE");
-            log.warn("Razorpay credentials (app.razorpay.key-id / app.razorpay.key-secret) not set. Operating in Concierge/Awaiting-Config mode.");
-        }
-
+        log.info("Initialized real Razorpay payment order {} for booking {}", orderResponse.getId(), booking.getBookingReference());
         return payment;
     }
 
     @Override
     public boolean verifySignature(MeetupBooking booking, VerifyPaymentRequest request) {
         if (!isConfigured()) {
-            // When credentials are not yet configured in environment,
-            // we accept customer reference for concierge verification or manual confirmation
-            log.info("Verifying in unconfigured/concierge mode for booking {}", booking.getBookingReference());
-            return request.getCustomerReference() != null && !request.getCustomerReference().isBlank();
+            log.warn("Payment verification failed: Razorpay gateway is not configured.");
+            return false;
         }
 
-        if (request.getProviderOrderId() == null || request.getProviderPaymentId() == null || request.getProviderSignature() == null) {
+        if (request == null || request.getProviderOrderId() == null || request.getProviderPaymentId() == null || request.getProviderSignature() == null) {
             log.warn("Missing required payment verification fields for booking {}", booking.getBookingReference());
             return false;
         }
 
-        try {
-            String payload = request.getProviderOrderId() + "|" + request.getProviderPaymentId();
-            String expectedSignature = calculateHmacSha256(payload, keySecret);
-            boolean matches = MessageDigest.isEqual(
-                    expectedSignature.getBytes(StandardCharsets.UTF_8),
-                    request.getProviderSignature().getBytes(StandardCharsets.UTF_8)
-            );
+        // Verify cryptographic HMAC-SHA256 signature
+        boolean signatureValid = razorpayClientService.verifyPaymentSignature(
+                request.getProviderOrderId(),
+                request.getProviderPaymentId(),
+                request.getProviderSignature()
+        );
 
-            if (!matches) {
-                log.warn("Signature mismatch for booking {}. Received: {}, Expected: {}",
-                        booking.getBookingReference(), request.getProviderSignature(), expectedSignature);
+        if (!signatureValid) {
+            log.warn("Cryptographic signature mismatch for booking {}", booking.getBookingReference());
+            return false;
+        }
+
+        // Reconcile and verify with provider API
+        try {
+            RazorpayPaymentDetails paymentDetails = razorpayClientService.fetchPayment(request.getProviderPaymentId());
+            if (paymentDetails == null) {
+                log.warn("Payment details not found at provider for ID {}", request.getProviderPaymentId());
+                return false;
             }
-            return matches;
+
+            // Verify order ID match
+            if (!request.getProviderOrderId().equals(paymentDetails.getOrderId())) {
+                log.warn("Payment order mismatch. Expected: {}, Provider: {}", request.getProviderOrderId(), paymentDetails.getOrderId());
+                return false;
+            }
+
+            // Verify payment status (captured or authorized)
+            String status = paymentDetails.getStatus();
+            boolean isCaptured = Boolean.TRUE.equals(paymentDetails.getCaptured()) || "captured".equalsIgnoreCase(status) || "authorized".equalsIgnoreCase(status);
+            if (!isCaptured) {
+                log.warn("Payment not captured or authorized for ID {}. Status: {}", request.getProviderPaymentId(), status);
+                return false;
+            }
+
+            // Verify amount in smallest units
+            long expectedSubunits = booking.getTotalAmount().multiply(BigDecimal.valueOf(100)).longValue();
+            if (paymentDetails.getAmount() == null || paymentDetails.getAmount() < expectedSubunits) {
+                log.warn("Payment amount mismatch for ID {}. Expected: {}, Paid: {}",
+                        request.getProviderPaymentId(), expectedSubunits, paymentDetails.getAmount());
+                return false;
+            }
+
+            return true;
         } catch (Exception e) {
-            log.error("Failed to calculate HMAC-SHA256 signature", e);
+            log.error("Failed to verify payment with Razorpay API for booking {}: {}", booking.getBookingReference(), e.getMessage());
             return false;
         }
     }
@@ -103,26 +142,28 @@ public class RazorpayPaymentGateway implements MeetupPaymentGateway {
     @Override
     public boolean processRefund(MeetupBooking booking, MeetupPayment payment, BigDecimal amount, String reason) {
         if (!isConfigured()) {
-            log.info("Processing manual/concierge refund for booking {}: Amount {} {}", booking.getBookingReference(), amount, booking.getCurrency());
-            return true;
+            log.error("Refund processing failed: Gateway is not configured.");
+            throw new PaymentGatewayException("Payment gateway is temporarily unavailable. Please try again later.");
         }
 
-        // If credentials are configured, execute refund via gateway API
-        log.info("Gateway refund triggered for payment {}: Amount {}", payment.getPaymentReference(), amount);
-        return true;
-    }
-
-    public static String calculateHmacSha256(String data, String secret) throws Exception {
-        Mac sha256 = Mac.getInstance("HmacSHA256");
-        SecretKeySpec secretKey = new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        sha256.init(secretKey);
-        byte[] hash = sha256.doFinal(data.getBytes(StandardCharsets.UTF_8));
-        StringBuilder hexString = new StringBuilder();
-        for (byte b : hash) {
-            String hex = Integer.toHexString(0xff & b);
-            if (hex.length() == 1) hexString.append('0');
-            hexString.append(hex);
+        if (payment == null || payment.getProviderPaymentId() == null || payment.getProviderPaymentId().isBlank()) {
+            log.error("Refund failed: Missing provider payment ID for booking {}", booking.getBookingReference());
+            throw new PaymentGatewayException("Cannot refund payment: Provider payment ID is missing.");
         }
-        return hexString.toString();
+
+        Map<String, String> notes = Map.of(
+                "bookingReference", booking.getBookingReference(),
+                "meetupId", String.valueOf(booking.getMeetup().getId())
+        );
+
+        // Execute real refund via Razorpay API
+        RazorpayRefundResponse refund = razorpayClientService.createRefund(
+                payment.getProviderPaymentId(),
+                amount,
+                reason,
+                notes
+        );
+
+        return refund != null && ("processed".equalsIgnoreCase(refund.getStatus()) || "pending".equalsIgnoreCase(refund.getStatus()));
     }
 }

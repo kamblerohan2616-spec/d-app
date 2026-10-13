@@ -903,6 +903,22 @@ public class MeetupServiceImpl implements MeetupService {
 
         BigDecimal refundAmount = request.getAmount() != null ? request.getAmount() : booking.getTotalAmount();
 
+        List<MeetupPayment> payments = paymentRepository.findByBookingId(booking.getId());
+        MeetupPayment successfulPayment = payments.stream()
+                .filter(p -> p.getStatus() == MeetupPaymentStatus.SUCCESS)
+                .findFirst()
+                .orElse(null);
+
+        // Execute real refund with gateway if this is a paid confirmed booking
+        if (booking.getTotalAmount().compareTo(BigDecimal.ZERO) > 0 && successfulPayment != null && paymentGateway != null) {
+            boolean refundSuccess = paymentGateway.processRefund(booking, successfulPayment, refundAmount, request.getReason());
+            if (!refundSuccess) {
+                throw new com.amoria.exception.PaymentGatewayException("Provider failed to process refund for booking " + bookingReference);
+            }
+            successfulPayment.setStatus(MeetupPaymentStatus.REFUNDED);
+            paymentRepository.save(successfulPayment);
+        }
+
         booking.setStatus(BookingStatus.REFUNDED);
         MeetupBooking saved = bookingRepository.save(booking);
 
@@ -916,6 +932,7 @@ public class MeetupServiceImpl implements MeetupService {
         // Record refund
         MeetupRefund refund = new MeetupRefund();
         refund.setBooking(saved);
+        refund.setPayment(successfulPayment);
         refund.setRefundAmount(refundAmount);
         refund.setCurrency(saved.getCurrency());
         refund.setReason(request.getReason());
@@ -1172,6 +1189,9 @@ public class MeetupServiceImpl implements MeetupService {
             pr.setCustomerReference(p.getCustomerReference());
             pr.setVerifiedAt(p.getVerifiedAt());
             pr.setFailureReason(p.getFailureReason());
+            if (paymentGateway instanceof com.amoria.service.payment.RazorpayPaymentGateway rpg) {
+                pr.setKeyId(rpg.getKeyId());
+            }
             r.setPayment(pr);
         }
 

@@ -36,6 +36,8 @@ public class DefaultPaymentService implements PaymentService {
     private final AuditLogRepository auditLogRepository;
     @Autowired(required = false)
     private NotificationRepository notificationRepository;
+    @Autowired(required = false)
+    private com.amoria.service.payment.RazorpayClientService razorpayClientService;
 
     public DefaultPaymentService(PaymentRepository paymentRepository,
                                  SubscriptionRepository subscriptionRepository,
@@ -45,6 +47,19 @@ public class DefaultPaymentService implements PaymentService {
         this.subscriptionRepository = subscriptionRepository;
         this.userRepository = userRepository;
         this.auditLogRepository = auditLogRepository;
+    }
+
+    @Autowired
+    public DefaultPaymentService(PaymentRepository paymentRepository,
+                                 SubscriptionRepository subscriptionRepository,
+                                 UserRepository userRepository,
+                                 AuditLogRepository auditLogRepository,
+                                 @Autowired(required = false) com.amoria.service.payment.RazorpayClientService razorpayClientService) {
+        this.paymentRepository = paymentRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.userRepository = userRepository;
+        this.auditLogRepository = auditLogRepository;
+        this.razorpayClientService = razorpayClientService;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -226,6 +241,239 @@ public class DefaultPaymentService implements PaymentService {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // RAZORPAY ORDER INITIATION FOR MEMBERSHIP
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public Payment initiateMembershipOrder(User user, Subscription subscription, BigDecimal amount, String currency) {
+        if (razorpayClientService == null || !razorpayClientService.isConfigured()) {
+            throw new com.amoria.exception.PaymentGatewayException("Payment gateway is temporarily unavailable. Razorpay credentials are not configured.");
+        }
+
+        String curr = (currency != null && !currency.isBlank()) ? currency : "INR";
+        String receipt = "AMR-SUB-" + System.currentTimeMillis() + "-" + java.util.UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+
+        java.util.Map<String, String> notes = new java.util.LinkedHashMap<>();
+        notes.put("subscriptionId", String.valueOf(subscription.getId()));
+        notes.put("userId", String.valueOf(user.getId()));
+        if (subscription.getPlan() != null) {
+            notes.put("planCode", subscription.getPlan().getCode());
+        }
+
+        com.amoria.service.payment.RazorpayOrderResponse order = razorpayClientService.createOrder(amount, curr, receipt, notes);
+
+        Payment payment = new Payment(user, subscription, amount, curr, PaymentStatus.PENDING);
+        payment.setProvider("RAZORPAY");
+        payment.setProviderOrderId(order.getId());
+        payment.setCustomerReference(receipt);
+
+        return paymentRepository.save(payment);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // VERIFICATION — SECURE RAZORPAY VERIFICATION FOR MEMBERSHIP
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public PaymentResponse verifyMembershipPayment(Long userId, Long paymentId, com.amoria.dto.request.VerifyPaymentRequest request) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
+
+        // IDOR check: only payment owner can verify
+        if (!payment.getUser().getId().equals(userId)) {
+            throw new AccessDeniedException("You are not authorized to verify this payment.");
+        }
+
+        // Idempotency: if already SUCCESS, return immediately
+        if (payment.getStatus() == PaymentStatus.SUCCESS) {
+            return mapToPaymentResponse(payment);
+        }
+
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            throw new BadRequestException("Payment is not pending verification. Current status: " + payment.getStatus());
+        }
+
+        if (razorpayClientService == null || !razorpayClientService.isConfigured()) {
+            throw new com.amoria.exception.PaymentGatewayException("Payment gateway is temporarily unavailable.");
+        }
+
+        if (request == null || request.getProviderOrderId() == null || request.getProviderPaymentId() == null || request.getProviderSignature() == null) {
+            throw new BadRequestException("Missing required Razorpay payment verification credentials.");
+        }
+
+        // Check provider order ID matches expected order
+        if (payment.getProviderOrderId() != null && !payment.getProviderOrderId().equals(request.getProviderOrderId())) {
+            throw new BadRequestException("Provider order mismatch.");
+        }
+
+        // 1. Verify HMAC signature
+        boolean signatureValid = razorpayClientService.verifyPaymentSignature(
+                request.getProviderOrderId(),
+                request.getProviderPaymentId(),
+                request.getProviderSignature()
+        );
+        if (!signatureValid) {
+            throw new BadRequestException("Payment signature verification failed.");
+        }
+
+        // 2. Verify with Razorpay API (captured status and amount)
+        try {
+            com.amoria.service.payment.RazorpayPaymentDetails paymentDetails = razorpayClientService.fetchPayment(request.getProviderPaymentId());
+            if (paymentDetails == null) {
+                throw new BadRequestException("Payment record could not be located with provider.");
+            }
+
+            if (!request.getProviderOrderId().equals(paymentDetails.getOrderId())) {
+                throw new BadRequestException("Payment does not belong to the expected provider order.");
+            }
+
+            String payStatus = paymentDetails.getStatus();
+            boolean isCaptured = Boolean.TRUE.equals(paymentDetails.getCaptured())
+                    || "captured".equalsIgnoreCase(payStatus)
+                    || "authorized".equalsIgnoreCase(payStatus);
+            if (!isCaptured) {
+                throw new BadRequestException("Payment has not been captured or authorized by provider. Status: " + payStatus);
+            }
+
+            long expectedSubunits = payment.getAmount().multiply(BigDecimal.valueOf(100)).longValue();
+            if (paymentDetails.getAmount() == null || paymentDetails.getAmount() < expectedSubunits) {
+                throw new BadRequestException("Captured payment amount does not match payable total.");
+            }
+        } catch (BadRequestException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new com.amoria.exception.PaymentGatewayException("Failed to confirm payment status with provider: " + e.getMessage());
+        }
+
+        // Transition payment to SUCCESS
+        payment.setStatus(PaymentStatus.SUCCESS);
+        payment.setProvider("RAZORPAY");
+        payment.setProviderOrderId(request.getProviderOrderId());
+        payment.setProviderPaymentId(request.getProviderPaymentId());
+        payment.setProviderSignature(request.getProviderSignature());
+        payment.setTransactionId(request.getProviderPaymentId());
+        payment.setCompletedAt(LocalDateTime.now());
+        Payment savedPayment = paymentRepository.save(payment);
+
+        // Activate linked subscription
+        Subscription sub = payment.getSubscription();
+        if (sub != null) {
+            subscriptionRepository.findActiveSubscription(payment.getUser().getId(), LocalDateTime.now())
+                    .ifPresent(active -> {
+                        if (!active.getId().equals(sub.getId())) {
+                            active.setStatus("CANCELLED");
+                            subscriptionRepository.save(active);
+                        }
+                    });
+
+            sub.setStatus("ACTIVE");
+            sub.setCurrentPeriodStart(LocalDateTime.now());
+            subscriptionRepository.save(sub);
+        }
+
+        // Audit log
+        auditLogRepository.save(new AuditLog(payment.getUser(), "MEMBERSHIP_PAYMENT_VERIFIED", "Payment",
+                savedPayment.getId(), "Payment verified via Razorpay signature. Txn: " + request.getProviderPaymentId(), Severity.HIGH));
+
+        if (notificationRepository != null && savedPayment.getUser() != null) {
+            Notification notif = new Notification();
+            notif.setUser(savedPayment.getUser());
+            notif.setType("MEMBERSHIP_ACTIVATED");
+            notif.setTitle("Membership Activated");
+            notif.setMessage("Your membership payment was successfully verified! Welcome to premium tier.");
+            notif.setLink("/membership");
+            notif.setRead(false);
+            notificationRepository.save(notif);
+        }
+
+        return mapToPaymentResponse(savedPayment);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // REFUND — ADMIN ONLY REAL RAZORPAY REFUND
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public PaymentResponse refundPayment(Long paymentId, String reason, Long adminUserId) {
+        User admin = userRepository.findById(adminUserId).orElse(null);
+        if (admin == null || admin.getRoles().stream().noneMatch(r -> "ROLE_ADMIN".equalsIgnoreCase(r.getName()))) {
+            throw new AccessDeniedException("Only administrators can process refunds.");
+        }
+
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
+
+        if (payment.getStatus() == PaymentStatus.REFUNDED) {
+            return mapToPaymentResponse(payment);
+        }
+
+        if (payment.getStatus() != PaymentStatus.SUCCESS) {
+            throw new BadRequestException("Only successful payments can be refunded. Current status: " + payment.getStatus());
+        }
+
+        String providerPaymentId = payment.getProviderPaymentId() != null && !payment.getProviderPaymentId().isBlank()
+                ? payment.getProviderPaymentId()
+                : payment.getTransactionId();
+
+        if (providerPaymentId == null || providerPaymentId.isBlank()) {
+            throw new BadRequestException("Cannot refund: Provider payment ID is not available.");
+        }
+
+        if (razorpayClientService == null || !razorpayClientService.isConfigured()) {
+            throw new com.amoria.exception.PaymentGatewayException("Payment gateway is temporarily unavailable. Razorpay credentials not configured.");
+        }
+
+        // Call genuine Razorpay Refund API
+        com.amoria.service.payment.RazorpayRefundResponse refund = razorpayClientService.createRefund(
+                providerPaymentId,
+                payment.getAmount(),
+                reason,
+                java.util.Map.of("paymentId", String.valueOf(payment.getId()))
+        );
+
+        payment.setStatus(PaymentStatus.REFUNDED);
+        payment.setRefundAmount(payment.getAmount());
+        payment.setRefundStatus(refund != null ? refund.getStatus() : "SUCCESS");
+        payment.setProviderRefundId(refund != null ? refund.getId() : null);
+        payment.setRefundReason(reason != null ? reason : "Admin refund");
+        payment.setRefundedAt(LocalDateTime.now());
+        Payment saved = paymentRepository.save(payment);
+
+        // Cancel subscription
+        Subscription sub = payment.getSubscription();
+        if (sub != null && "ACTIVE".equalsIgnoreCase(sub.getStatus())) {
+            sub.setStatus("CANCELLED");
+            subscriptionRepository.save(sub);
+        }
+
+        auditLogRepository.save(new AuditLog(admin, "PAYMENT_REFUNDED", "Payment",
+                saved.getId(), "Payment refunded via Razorpay. Refund ID: " + (refund != null ? refund.getId() : "N/A"), Severity.HIGH));
+
+        if (notificationRepository != null && saved.getUser() != null) {
+            Notification notif = new Notification();
+            notif.setUser(saved.getUser());
+            notif.setType("MEMBERSHIP_REFUNDED");
+            notif.setTitle("Payment Refunded");
+            notif.setMessage("Your membership payment of " + saved.getCurrency() + " " + saved.getAmount() + " has been refunded.");
+            notif.setLink("/membership");
+            notif.setRead(false);
+            notificationRepository.save(notif);
+        }
+
+        return mapToPaymentResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Payment getPaymentById(Long paymentId) {
+        return paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // MAPPING
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -251,6 +499,16 @@ public class DefaultPaymentService implements PaymentService {
                 payment.getCompletedAt()
         );
         response.setCustomerReference(payment.getCustomerReference());
+        response.setProviderOrderId(payment.getProviderOrderId());
+        response.setProviderPaymentId(payment.getProviderPaymentId());
+        response.setRefundAmount(payment.getRefundAmount());
+        response.setRefundStatus(payment.getRefundStatus());
+        response.setProviderRefundId(payment.getProviderRefundId());
+        response.setRefundReason(payment.getRefundReason());
+        response.setRefundedAt(payment.getRefundedAt());
+        if (razorpayClientService != null && razorpayClientService.isConfigured()) {
+            response.setKeyId(razorpayClientService.getKeyId());
+        }
         return response;
     }
 

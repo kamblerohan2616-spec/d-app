@@ -1,7 +1,7 @@
 export default {
   common: {
     appName: 'Amoria',
-    tagline: 'Intentional Dating & Committed Relationships',
+    tagline: 'Intentional Discover & Committed Relationships',
     loading: 'Loading...',
     error: 'Something went wrong',
     retry: 'Try Again',
@@ -50,8 +50,8 @@ export default {
     switchLanguage: 'Language',
   },
   landing: {
-    heroBadge: 'Curated for Intentional Dating & Committed Relationships',
-    heroTitle1: 'Dating Re-engineered for',
+    heroBadge: 'Curated for Intentional Discover & Committed Relationships',
+    heroTitle1: 'Discover Re-engineered for',
     heroTitle2: 'Enduring Commitment',
     heroSubtitle: 'Amoria moves beyond endless swiping. Trust-focused member verification, introductions thoughtfully curated through 5-pillar compatibility, and privacy protected by default.',
     ctaApply: 'Begin Intentional Journey',
@@ -204,7 +204,7 @@ export default {
   },
   membership: {
     title: 'Amoria Membership & Plans',
-    subtitle: 'Invest in meaningful dating with curated introductions, photo shields, and unlimited date journeys.',
+    subtitle: 'Invest in meaningful discover with curated introductions, photo shields, and unlimited date journeys.',
     currentPlan: 'Current Plan',
     popular: 'Most Intentional',
     freePlan: 'Standard Member',
@@ -227,7 +227,7 @@ export default {
     underReviewDesc: 'Your credentials have been submitted and are currently undergoing manual compliance review by our trust team.',
     rejectedDesc: 'Document could not be validated. Please resubmit with clear details.',
     notSubmittedDesc: 'You have not submitted identity details yet. Complete below to request verification.',
-    privacyNotice: 'Submit your identity document details for manual review. Reviewed confidentially by our internal safety team. Details are never visible on your public dating profile.',
+    privacyNotice: 'Submit your identity document details for manual review. Reviewed confidentially by our internal safety team. Details are never visible on your public discover profile.',
     rejected: 'Verification Requires Resubmission',
   },
   safety: {
@@ -237,7 +237,7 @@ export default {
     blockedDesc: 'Blocked members cannot see your profile, visit your page, or contact you.',
     unblockBtn: 'Unblock',
     reportTitle: 'Report an Incident or Violation',
-    safetyTipsTitle: 'Intentional Dating Safety Principles',
+    safetyTipsTitle: 'Intentional Discover Safety Principles',
   },
   settings: {
     title: 'Account Settings',

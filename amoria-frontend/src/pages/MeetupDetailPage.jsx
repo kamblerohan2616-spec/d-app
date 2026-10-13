@@ -22,6 +22,7 @@ import { meetupApi } from '../api/meetupApi';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { Modal } from '../components/ui/Overlays';
 import TicketPassModal from '../components/TicketPassModal';
+import { openRazorpayCheckout } from '../utils/razorpay';
 import '../styles/meetups.css';
 
 export const MeetupDetailPage = () => {
@@ -138,26 +139,58 @@ export const MeetupDetailPage = () => {
         return;
       }
 
-      // If Paid Booking: Handle Verification
-      toast.info('Checkout created. Verifying your admission pass...');
-      
-      // Submit confirmation verify request (with customer reference or gateway signature)
-      const verifyRes = await meetupApi.verifyPayment(bookingData.bookingReference, {
-        provider: bookingData.payment?.provider || 'RAZORPAY',
-        providerOrderId: bookingData.payment?.providerOrderId,
-        customerReference: `UPI-${Date.now().toString().slice(-6)}`,
-      });
+      // If Paid Booking: Launch genuine Razorpay checkout
+      if (bookingData.payment?.providerOrderId && bookingData.payment?.keyId) {
+        toast.info('Opening secure checkout...');
+        openRazorpayCheckout({
+          key: bookingData.payment.keyId,
+          orderId: bookingData.payment.providerOrderId,
+          amount: Math.round(Number(bookingData.totalAmount || 0) * 100),
+          currency: bookingData.currency || 'INR',
+          name: 'Amoria Gatherings',
+          description: `${meetup.title} — ${selectedTier.name} (${quantity} pass${quantity > 1 ? 'es' : ''})`,
+          prefill: {
+            name: attendeeName.trim(),
+            email: attendeeEmail.trim(),
+          },
+          onSuccess: async (rzpResponse) => {
+            try {
+              toast.info('Payment confirmed! Issuing admission passes...');
+              const verifyRes = await meetupApi.verifyPayment(bookingData.bookingReference, {
+                provider: 'RAZORPAY',
+                providerOrderId: rzpResponse.razorpay_order_id,
+                providerPaymentId: rzpResponse.razorpay_payment_id,
+                providerSignature: rzpResponse.razorpay_signature,
+              });
 
-      const confirmedData = verifyRes.data?.data || bookingData;
-      toast.success('Payment verified! Your admission passes have been issued.');
-      setConfirmedBooking(confirmedData);
+              const confirmedData = verifyRes.data?.data || bookingData;
+              toast.success('Admission passes successfully issued!');
+              setConfirmedBooking(confirmedData);
 
-      if (confirmedData.tickets && confirmedData.tickets.length > 0) {
-        setSelectedTicketForPass(confirmedData.tickets[0]);
-        setPassModalOpen(true);
-      } else {
-        navigate('/my-tickets');
+              if (confirmedData.tickets && confirmedData.tickets.length > 0) {
+                setSelectedTicketForPass(confirmedData.tickets[0]);
+                setPassModalOpen(true);
+              } else {
+                navigate('/my-tickets');
+              }
+            } catch (vErr) {
+              toast.error(vErr.response?.data?.message || 'Pass issuance verification failed.');
+            }
+          },
+          onDismiss: () => {
+            toast.warn('Checkout window closed. Your reservation is temporarily held for 15 minutes in My Bookings.');
+            navigate('/my-bookings');
+          },
+          onError: (err) => {
+            toast.error(`Payment failed: ${err.description || err.message || 'Transaction could not be completed'}`);
+          },
+        });
+        return;
       }
+
+      // If gateway is unconfigured
+      toast.info('Booking held. Please complete payment from your bookings dashboard.');
+      navigate('/my-bookings');
     } catch (err) {
       console.error('Checkout failed', err);
       const msg = err.response?.data?.message || err.message || 'Checkout failed. Please try again.';
@@ -458,9 +491,21 @@ export const MeetupDetailPage = () => {
                   : 'Proceed to Checkout'}
               </PrimaryButton>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '11px', color: 'var(--color-text-tertiary)', marginTop: '14px' }}>
-                <ShieldCheck size={14} color="#2D8A66" />
-                <span>Encrypted checkout & verified digital QR ticket</span>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--color-text-tertiary)', marginTop: '14px', textAlign: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <ShieldCheck size={14} color="#2D8A66" />
+                  <span>Encrypted checkout & verified digital QR ticket</span>
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--color-text-tertiary)' }}>
+                  By reserving, you agree to our{' '}
+                  <NavLink to="/ticket-policy" target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'underline' }}>
+                    Ticket Policy
+                  </NavLink>{' '}
+                  and{' '}
+                  <NavLink to="/community-guidelines" target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'underline' }}>
+                    Guidelines
+                  </NavLink>.
+                </div>
               </div>
             </div>
           </div>

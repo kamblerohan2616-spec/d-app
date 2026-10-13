@@ -15,4 +15,4 @@ export { default as photoAccessApi } from './photoAccessApi';
 export { default as datePlanApi } from './datePlanApi';
 export { default as matchmakerApi } from './matchmakerApi';
 export { default as callApi } from './callApi';
-
+export { default as legalApi } from './legalApi';

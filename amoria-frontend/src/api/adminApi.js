@@ -52,6 +52,10 @@ export const adminApi = {
     return api.put(`/admin/payments/${paymentId}/reject`, { reason });
   },
 
+  refundPayment: async (paymentId, reason = '') => {
+    return api.post(`/admin/payments/${paymentId}/refund`, { reason });
+  },
+
   getAuditLogs: async (page = 0, size = 20) => {
     return api.get(`/admin/audit-logs?page=${page}&size=${size}`);
   },

@@ -53,6 +53,9 @@ public class AuthService {
     @Autowired(required = false)
     private SmsService smsService;
 
+    @Autowired(required = false)
+    private LegalService legalService;
+
     @Value("${jwt.expiration}")
     private long jwtExpiration;
 
@@ -107,6 +110,11 @@ public class AuthService {
             throw new BadRequestException("You must be at least 18 years old to join Amoria.");
         }
 
+        // Indian IT Rules 2021 & DPDP Act 2023: Affirmative legal consent is mandatory
+        if (!Boolean.TRUE.equals(request.getTermsAccepted())) {
+            throw new BadRequestException("You must affirmatively agree to Amoria's Terms of Use, Privacy Policy, and Community Guidelines.");
+        }
+
         // Default role ROLE_USER
         Role userRole = roleRepository.findByName("ROLE_USER")
                 .orElseGet(() -> roleRepository.save(new Role("ROLE_USER", "Standard Amoria platform member")));
@@ -116,6 +124,10 @@ public class AuthService {
         user.setEmailVerified(false);
         user.setRoles(new HashSet<>(Collections.singletonList(userRole)));
         User savedUser = userRepository.save(user);
+
+        if (legalService != null) {
+            legalService.recordRegistrationConsents(savedUser, null, null);
+        }
 
         // Auto-initialize profile
         UserProfile profile = profileRepository.findByUserId(savedUser.getId())

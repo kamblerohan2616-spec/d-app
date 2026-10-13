@@ -17,7 +17,7 @@ public class OpenApiConfig {
     public OpenAPI amoriaOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Amoria — Intentional Dating & Committed Relationships API")
+                        .title("Amoria — Intentional Discover & Committed Relationships API")
                         .description("Production REST API and WebSocket services for Amoria. Provides JWT authentication, 5-pillar compatibility matching, mutual connections, dossier management, safety moderation, and admin concierge tools.")
                         .version("v2.0.0")
                         .contact(new Contact().name("Amoria Product Engineering").email("engineering@amoria.com"))

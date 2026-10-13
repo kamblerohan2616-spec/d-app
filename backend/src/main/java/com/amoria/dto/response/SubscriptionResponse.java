@@ -11,6 +11,10 @@ public class SubscriptionResponse {
     private String planCode;
     private String status;
     private BigDecimal price;
+    private String currency;
+    private Long paymentId;
+    private String keyId;
+    private String providerOrderId;
     private LocalDateTime currentPeriodStart;
     private LocalDateTime currentPeriodEnd;
     private boolean active;
@@ -43,4 +47,16 @@ public class SubscriptionResponse {
 
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+
+    public String getCurrency() { return currency; }
+    public void setCurrency(String currency) { this.currency = currency; }
+
+    public Long getPaymentId() { return paymentId; }
+    public void setPaymentId(Long paymentId) { this.paymentId = paymentId; }
+
+    public String getKeyId() { return keyId; }
+    public void setKeyId(String keyId) { this.keyId = keyId; }
+
+    public String getProviderOrderId() { return providerOrderId; }
+    public void setProviderOrderId(String providerOrderId) { this.providerOrderId = providerOrderId; }
 }

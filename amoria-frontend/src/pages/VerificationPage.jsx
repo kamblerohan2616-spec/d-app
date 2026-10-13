@@ -235,7 +235,7 @@ export const VerificationPage = () => {
               }}>
                 <Lock size={16} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
                 <span>
-                  {t('verification.privacyNotice', 'Submit your identity document details for manual review. Reviewed confidentially by our internal safety team. Details are never visible on your public dating profile.')}
+                  {t('verification.privacyNotice', 'Submit your identity document details for manual review. Reviewed confidentially by our internal safety team. Details are never visible on your public discover profile.')}
                 </span>
               </div>
 

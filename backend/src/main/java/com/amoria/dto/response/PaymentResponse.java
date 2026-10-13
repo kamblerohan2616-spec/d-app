@@ -16,8 +16,12 @@ public class PaymentResponse {
     private String status;
     private String provider;
 
+    private String keyId;
+    private String providerOrderId;
+    private String providerPaymentId;
+
     /**
-     * Actual verified transaction ID — only populated after admin verification.
+     * Actual verified transaction ID — only populated after verification.
      * Null while payment is PENDING.
      */
     private String transactionId;
@@ -27,6 +31,12 @@ public class PaymentResponse {
      * Does not indicate payment is verified.
      */
     private String customerReference;
+
+    private BigDecimal refundAmount;
+    private String refundStatus;
+    private String providerRefundId;
+    private String refundReason;
+    private LocalDateTime refundedAt;
 
     private LocalDateTime createdAt;
     private LocalDateTime completedAt;
@@ -93,4 +103,28 @@ public class PaymentResponse {
 
     public LocalDateTime getCompletedAt() { return completedAt; }
     public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
+
+    public String getKeyId() { return keyId; }
+    public void setKeyId(String keyId) { this.keyId = keyId; }
+
+    public String getProviderOrderId() { return providerOrderId; }
+    public void setProviderOrderId(String providerOrderId) { this.providerOrderId = providerOrderId; }
+
+    public String getProviderPaymentId() { return providerPaymentId; }
+    public void setProviderPaymentId(String providerPaymentId) { this.providerPaymentId = providerPaymentId; }
+
+    public BigDecimal getRefundAmount() { return refundAmount; }
+    public void setRefundAmount(BigDecimal refundAmount) { this.refundAmount = refundAmount; }
+
+    public String getRefundStatus() { return refundStatus; }
+    public void setRefundStatus(String refundStatus) { this.refundStatus = refundStatus; }
+
+    public String getProviderRefundId() { return providerRefundId; }
+    public void setProviderRefundId(String providerRefundId) { this.providerRefundId = providerRefundId; }
+
+    public String getRefundReason() { return refundReason; }
+    public void setRefundReason(String refundReason) { this.refundReason = refundReason; }
+
+    public LocalDateTime getRefundedAt() { return refundedAt; }
+    public void setRefundedAt(LocalDateTime refundedAt) { this.refundedAt = refundedAt; }
 }

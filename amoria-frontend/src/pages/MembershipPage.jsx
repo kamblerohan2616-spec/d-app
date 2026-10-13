@@ -1,26 +1,21 @@
 import React, { useState, useEffect } from 'react';
+import { NavLink } from 'react-router-dom';
 import {
-  CreditCard,
   Check,
-  ShieldCheck,
   Sparkles,
-  Clock,
   CheckCircle2,
-  AlertCircle,
-  ArrowRight,
   Crown,
-  Lock,
-  Zap,
-  Star,
   Receipt
 } from 'lucide-react';
 import subscriptionApi from '../api/subscriptionApi';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { Modal } from '../components/ui/Overlays';
 import { SkeletonLoader, ErrorState } from '../components/ui/Feedback';
 import { Badge, StatusBadge } from '../components/ui/Badges';
 import { formatCurrency, formatDate } from '../utils/formatters';
+import { openRazorpayCheckout } from '../utils/razorpay';
 
 const DEFAULT_BENEFITS = [
   'Unlimited daily curated introductions (Beyond Top 5)',
@@ -33,6 +28,7 @@ const DEFAULT_BENEFITS = [
 
 export const MembershipPage = () => {
   const toast = useToast();
+  const { user } = useAuth();
 
   const [plans, setPlans] = useState([]);
   const [currentSub, setCurrentSub] = useState(null);
@@ -68,7 +64,7 @@ export const MembershipPage = () => {
       if (paymentsRes.success && Array.isArray(paymentsRes.data)) {
         setPayments(paymentsRes.data);
       }
-    } catch (err) {
+    } catch {
       setError('Unable to load membership details at this time.');
     } finally {
       setLoading(false);
@@ -79,20 +75,72 @@ export const MembershipPage = () => {
     fetchData();
   }, []);
 
+  const triggerRazorpayCheckout = (orderData, targetPlan) => {
+    const key = orderData.keyId;
+    const orderId = orderData.providerOrderId;
+    const paymentId = orderData.paymentId;
+    const currency = orderData.currency || 'INR';
+
+    openRazorpayCheckout({
+      key,
+      orderId,
+      amount: Math.round(Number(targetPlan.price || 0) * 100),
+      currency,
+      name: 'Amoria Membership',
+      description: `Elevated Intentional Membership — ${targetPlan.name}`,
+      prefill: {
+        name: user?.fullName || '',
+        email: user?.email || '',
+      },
+      onSuccess: async (rzpResponse) => {
+        try {
+          toast.info('Verifying secure checkout with Amoria...');
+          const verifyRes = await subscriptionApi.verifyPayment(paymentId, {
+            providerOrderId: rzpResponse.razorpay_order_id,
+            providerPaymentId: rzpResponse.razorpay_payment_id,
+            providerSignature: rzpResponse.razorpay_signature,
+          });
+
+          if (verifyRes.success) {
+            toast.success(`Membership activated! Welcome to ${targetPlan.name}.`);
+            fetchData();
+          } else {
+            toast.error(verifyRes.message || 'Payment verification failed.');
+          }
+        } catch (err) {
+          toast.error(err.response?.data?.message || 'Payment verification encountered an issue.');
+        }
+      },
+      onDismiss: () => {
+        toast.info('Checkout closed. You can complete verification anytime from payment records.');
+        fetchData();
+      },
+      onError: (err) => {
+        toast.error(`Checkout incomplete: ${err.description || err.message || 'Payment failed'}`);
+      },
+    });
+  };
+
   const handleSubscribe = async (planId) => {
+    const targetPlan = plans.find((p) => p.id === planId) || { name: 'Tier', price: 0 };
     try {
       setSubscribingId(planId);
       const res = await subscriptionApi.subscribe(planId);
       if (res.success && res.data) {
-        toast.info('Payment order created. Please submit your transaction reference for verification.');
-        setSelectedPayment(res.data.payment || res.data);
-        setRefModalOpen(true);
+        const orderData = res.data;
+        if (orderData.keyId && orderData.providerOrderId) {
+          triggerRazorpayCheckout(orderData, targetPlan);
+        } else {
+          toast.info('Order registered. Please submit your payment reference for concierge verification.');
+          setSelectedPayment(orderData.payment || orderData);
+          setRefModalOpen(true);
+        }
         fetchData();
       } else {
         toast.error(res.message || 'Failed to initiate membership order.');
       }
     } catch (err) {
-      toast.error('Network error during order creation.');
+      toast.error(err.response?.data?.message || 'Failed to initiate membership checkout.');
     } finally {
       setSubscribingId(null);
     }
@@ -272,17 +320,22 @@ export const MembershipPage = () => {
                           </p>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', marginBottom: '24px', paddingBottom: '20px', borderBottom: '1px solid var(--color-border)' }}>
-                          <span style={{ fontSize: '34px', fontWeight: '800', color: 'var(--color-text-primary)', fontFamily: 'var(--font-brand)' }}>
-                            {formatCurrency(plan.price, plan.currency || 'INR')}
-                          </span>
-                          <span style={{ fontSize: '13px', color: 'var(--color-text-tertiary)' }}>
-                            / {plan.durationDays ? `${Math.round(plan.durationDays / 30)} mo` : 'tier'}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '24px', paddingBottom: '20px', borderBottom: '1px solid var(--color-border)' }}>
+                          <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
+                            <span style={{ fontSize: '34px', fontWeight: '800', color: 'var(--color-text-primary)', fontFamily: 'var(--font-brand)' }}>
+                              {formatCurrency(plan.price, plan.currency || 'INR')}
+                            </span>
+                            <span style={{ fontSize: '13px', color: 'var(--color-text-tertiary)' }}>
+                              / {plan.durationDays ? `${Math.round(plan.durationDays / 30)} mo` : 'tier'}
+                            </span>
+                          </div>
+                          <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', fontWeight: '500' }}>
+                            Taxes included (18% GST) • Fixed non-recurring duration
                           </span>
                         </div>
 
                         {/* Features List */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '32px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '24px' }}>
                           {(plan.features || DEFAULT_BENEFITS).map((feature, fIdx) => (
                             <div key={fIdx} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
                               <div style={{
@@ -307,26 +360,38 @@ export const MembershipPage = () => {
                         </div>
                       </div>
 
-                        {/* CTA Button */}
+                      {/* CTA Button & Legal Policy Link */}
                       <div>
                         {isCurrent ? (
                           <SecondaryButton disabled style={{ width: '100%' }}>
                             Current Active Plan
                           </SecondaryButton>
                         ) : (
-                          <PrimaryButton
-                            onClick={() => handleSubscribe(plan.id)}
-                            disabled={subscribingId === plan.id}
-                            style={{
-                              width: '100%',
-                              background: isPopular ? 'var(--gradient-romantic)' : 'var(--color-surface)',
-                              color: isPopular ? '#FFFFFF' : 'var(--color-text-primary)',
-                              border: isPopular ? 'none' : '1.5px solid var(--color-border)',
-                              boxShadow: isPopular ? 'var(--shadow-romantic)' : 'var(--shadow-subtle)',
-                            }}
-                          >
-                            {subscribingId === plan.id ? 'Processing...' : 'Choose ' + plan.name}
-                          </PrimaryButton>
+                          <>
+                            <PrimaryButton
+                              onClick={() => handleSubscribe(plan.id)}
+                              disabled={subscribingId === plan.id}
+                              style={{
+                                width: '100%',
+                                background: isPopular ? 'var(--gradient-romantic)' : 'var(--color-surface)',
+                                color: isPopular ? '#FFFFFF' : 'var(--color-text-primary)',
+                                border: isPopular ? 'none' : '1.5px solid var(--color-border)',
+                                boxShadow: isPopular ? 'var(--shadow-romantic)' : 'var(--shadow-subtle)',
+                              }}
+                            >
+                              {subscribingId === plan.id ? 'Processing...' : 'Choose ' + plan.name}
+                            </PrimaryButton>
+                            <p style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', textAlign: 'center', marginTop: '8px', lineHeight: 1.4 }}>
+                              Secured via Razorpay. Subject to our{' '}
+                              <NavLink to="/refund-policy" target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'underline' }}>
+                                Refund Policy
+                              </NavLink>{' '}
+                              and{' '}
+                              <NavLink to="/terms" target="_blank" rel="noreferrer" style={{ color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'underline' }}>
+                                Terms
+                              </NavLink>.
+                            </p>
+                          </>
                         )}
                       </div>
                     </div>
@@ -445,16 +510,31 @@ export const MembershipPage = () => {
                         </td>
                         <td style={{ padding: '12px', textAlign: 'right' }}>
                           {['PENDING', 'AWAITING_PAYMENT', 'SUBMITTED'].includes(p.status) && (
-                            <SecondaryButton
-                              size="sm"
-                              onClick={() => {
-                                setSelectedPayment(p);
-                                setReferenceText(p.referenceNumber || '');
-                                setRefModalOpen(true);
-                              }}
-                            >
-                              Submit Ref
-                            </SecondaryButton>
+                            <div style={{ display: 'inline-flex', gap: '6px' }}>
+                              {p.providerOrderId && p.keyId && (
+                                <PrimaryButton
+                                  size="sm"
+                                  onClick={() => triggerRazorpayCheckout({
+                                    keyId: p.keyId,
+                                    providerOrderId: p.providerOrderId,
+                                    paymentId: p.id,
+                                    currency: p.currency,
+                                  }, { name: p.planName || 'Membership', price: p.amount })}
+                                >
+                                  Pay Online
+                                </PrimaryButton>
+                              )}
+                              <SecondaryButton
+                                size="sm"
+                                onClick={() => {
+                                  setSelectedPayment(p);
+                                  setReferenceText(p.referenceNumber || '');
+                                  setRefModalOpen(true);
+                                }}
+                              >
+                                Submit Ref
+                              </SecondaryButton>
+                            </div>
                           )}
                         </td>
                       </tr>

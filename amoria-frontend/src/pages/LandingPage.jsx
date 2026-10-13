@@ -185,7 +185,7 @@ export const LandingPage = () => {
             <div className="landing-mobile-drawer">
               <div className="landing-drawer-badge">
                 <Sparkles size={12} />
-                <span>Intentional Dating Platform</span>
+                <span>Intentional Discover Platform</span>
               </div>
 
               {/* Primary Mobile CTA */}
@@ -254,11 +254,11 @@ export const LandingPage = () => {
         <div className="landing-hero-left">
           <div className="landing-hero-badge">
             <Sparkles size={13} style={{ flexShrink: 0 }} />
-            <span>{t('landing.heroBadge', 'Curated for Intentional Dating & Committed Relationships')}</span>
+            <span>{t('landing.heroBadge', 'Curated for Intentional Discover & Committed Relationships')}</span>
           </div>
 
           <h1 className="landing-hero-title">
-            {t('landing.heroTitle1', 'Dating Re-engineered for')}{' '}
+            {t('landing.heroTitle1', 'Discover Re-engineered for')}{' '}
             <span className="landing-hero-title-accent">{t('landing.heroTitle2', 'Enduring Commitment')}</span>.
           </h1>
 
@@ -482,21 +482,82 @@ export const LandingPage = () => {
       </section>
 
       {/* 6. Footer */}
-      <footer className="landing-footer">
-        <div className="landing-footer-inner">
-          <div className="landing-footer-brand">
-            <span className="landing-footer-logo">
-              Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
-            </span>
-            <p className="landing-footer-copy">
-              © {new Date().getFullYear()} Amoria Dating Inc. All rights reserved. Intentional Dating & Committed Relationships.
-            </p>
+      <footer className="landing-footer" style={{ borderTop: '1px solid var(--color-border)', backgroundColor: '#FFFFFF', padding: '56px 24px 32px' }}>
+        <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '40px' }}>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '32px',
+          }}>
+            {/* Column 1: Brand & Identity */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <span className="landing-footer-logo" style={{ fontSize: '24px', fontWeight: '800', fontFamily: 'var(--font-brand)' }}>
+                Amoria<span style={{ color: 'var(--color-primary)' }}>.</span>
+              </span>
+              <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.6, margin: 0 }}>
+                India's premier intentional discover & committed relationship platform. Built for accomplished adults seeking values alignment and enduring partnerships.
+              </p>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--color-primary)', backgroundColor: 'var(--color-primary-soft)', padding: '4px 10px', borderRadius: 'var(--radius-full)', width: 'fit-content', border: '1px solid var(--color-primary-border)' }}>
+                <span>Strictly 18+ Members Only</span>
+              </div>
+            </div>
+
+            {/* Column 2: Platform Navigation */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <h4 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-primary)' }}>
+                Platform
+              </h4>
+              <NavLink to="/login" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Sign In</NavLink>
+              <NavLink to="/register" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Apply for Membership</NavLink>
+              <NavLink to="/meetups" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Curated Meetups</NavLink>
+              <NavLink to="/safety" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Safety Principles</NavLink>
+            </div>
+
+            {/* Column 3: Legal & Contracts */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <h4 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-primary)' }}>
+                Legal Policies
+              </h4>
+              <NavLink to="/terms" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Terms & Conditions</NavLink>
+              <NavLink to="/privacy" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Privacy Policy (DPDP Act)</NavLink>
+              <NavLink to="/refund-policy" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Refund & Payments Policy</NavLink>
+              <NavLink to="/ticket-policy" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Meetups & Ticket Policy</NavLink>
+              <NavLink to="/legal" style={{ fontSize: '13px', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: '600' }}>Legal & Compliance Hub →</NavLink>
+            </div>
+
+            {/* Column 4: Compliance & Redressal */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <h4 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-primary)' }}>
+                Statutory Compliance
+              </h4>
+              <NavLink to="/grievance" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Grievance Redressal (IT Rules)</NavLink>
+              <NavLink to="/account-deletion" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Data Rights & Erasure (Sec 12)</NavLink>
+              <NavLink to="/community-guidelines" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Community Guidelines & Safety</NavLink>
+              <div style={{ fontSize: '12px', color: 'var(--color-text-tertiary)', marginTop: '4px', lineHeight: 1.4 }}>
+                Grievance Officer Email:<br />
+                <a href="mailto:grievance@amoria.in" style={{ color: 'var(--color-primary)', textDecoration: 'none', fontWeight: '600' }}>grievance@amoria.in</a>
+              </div>
+            </div>
           </div>
 
-          <div className="landing-footer-links">
-            <NavLink to="/login" className="landing-footer-link">Sign In</NavLink>
-            <NavLink to="/register" className="landing-footer-link">Membership</NavLink>
-            <NavLink to="/safety" className="landing-footer-link">Safety Principles</NavLink>
+          {/* Statutory Bottom Disclaimer */}
+          <div style={{
+            borderTop: '1px solid var(--color-border)',
+            paddingTop: '24px',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '16px',
+            fontSize: '12px',
+            color: 'var(--color-text-muted, #9BA4B2)',
+          }}>
+            <p style={{ margin: 0 }}>
+              © {new Date().getFullYear()} Amoria Technologies. All rights reserved. Registered under the laws of the Republic of India.
+            </p>
+            <p style={{ margin: 0 }}>
+              Governed under Information Technology Act, 2000, IT Rules 2021 & DPDP Act, 2023. Payments powered by Razorpay.
+            </p>
           </div>
         </div>
       </footer>

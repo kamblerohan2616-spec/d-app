@@ -50,6 +50,9 @@ public class AdminController {
     @Autowired(required = false)
     private UserRepository userRepository;
 
+    @Autowired(required = false)
+    private com.amoria.service.LegalService legalService;
+
     @Autowired
     public AdminController(AdminService adminService, PaymentService paymentService,
                            @Autowired(required = false) MatchmakerService matchmakerService,
@@ -274,6 +277,19 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("Payment marked as failed.", response));
     }
 
+    @PostMapping("/payments/{id}/refund")
+    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Financial controls: Process real refund via Razorpay for a member payment")
+    public ResponseEntity<ApiResponse<PaymentResponse>> refundPayment(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        String reason = body != null && body.containsKey("reason") ? body.get("reason") : "Admin requested refund";
+        PaymentResponse response = paymentService.refundPayment(id, reason, adminDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success("Payment refunded successfully via Razorpay.", response));
+    }
+
     @GetMapping("/audit-logs")
     @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
     @Operation(summary = "Super Admin only: inspect security and operational audit logs")
@@ -291,5 +307,63 @@ public class AdminController {
     public ResponseEntity<ApiResponse<Map<String, String>>> getSettings() {
         Map<String, String> settings = adminService.getPlatformSettings();
         return ResponseEntity.ok(ApiResponse.success(settings));
+    }
+
+    @GetMapping("/grievances")
+    @Operation(summary = "Get statutory grievance tickets queue")
+    public ResponseEntity<ApiResponse<org.springframework.data.domain.Page<com.amoria.dto.response.GrievanceTicketResponse>>> getGrievances(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        if (legalService == null) {
+            return ResponseEntity.ok(ApiResponse.success(org.springframework.data.domain.Page.empty()));
+        }
+        org.springframework.data.domain.Page<com.amoria.dto.response.GrievanceTicketResponse> grievances = legalService.getAdminGrievances(status, safePage(page, size));
+        return ResponseEntity.ok(ApiResponse.success(grievances));
+    }
+
+    @PutMapping("/grievances/{ticketNumber}/resolve")
+    @Operation(summary = "Resolve statutory grievance complaint")
+    public ResponseEntity<ApiResponse<com.amoria.dto.response.GrievanceTicketResponse>> resolveGrievance(
+            @PathVariable String ticketNumber,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        if (legalService == null) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Legal service not configured", "SERVICE_UNAVAILABLE"));
+        }
+        String summary = body != null && body.containsKey("summary") ? body.get("summary") : "Resolved by trust & compliance desk.";
+        String status = body != null && body.containsKey("status") ? body.get("status") : "RESOLVED";
+        com.amoria.dto.response.GrievanceTicketResponse res = legalService.resolveGrievance(ticketNumber, summary, status);
+        return ResponseEntity.ok(ApiResponse.success("Grievance resolved.", res));
+    }
+
+    @GetMapping("/privacy-requests")
+    @Operation(summary = "Get Data Principal privacy requests queue (DPDP Act)")
+    public ResponseEntity<ApiResponse<org.springframework.data.domain.Page<com.amoria.dto.response.PrivacyRequestResponse>>> getPrivacyRequests(
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        if (legalService == null) {
+            return ResponseEntity.ok(ApiResponse.success(org.springframework.data.domain.Page.empty()));
+        }
+        org.springframework.data.domain.Page<com.amoria.dto.response.PrivacyRequestResponse> requests = legalService.getAdminPrivacyRequests(status, safePage(page, size));
+        return ResponseEntity.ok(ApiResponse.success(requests));
+    }
+
+    @PutMapping("/privacy-requests/{requestNumber}/process")
+    @Operation(summary = "Process Data Principal privacy request")
+    public ResponseEntity<ApiResponse<com.amoria.dto.response.PrivacyRequestResponse>> processPrivacyRequest(
+            @PathVariable String requestNumber,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        if (legalService == null) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Legal service not configured", "SERVICE_UNAVAILABLE"));
+        }
+        String notes = body != null && body.containsKey("notes") ? body.get("notes") : "Processed per statutory guidelines.";
+        String status = body != null && body.containsKey("status") ? body.get("status") : "PROCESSED";
+        com.amoria.dto.response.PrivacyRequestResponse res = legalService.processPrivacyRequest(requestNumber, notes, status);
+        return ResponseEntity.ok(ApiResponse.success("Privacy request processed.", res));
     }
 }
