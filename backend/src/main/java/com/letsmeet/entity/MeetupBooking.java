@@ -1,4 +1,4 @@
-﻿package com.letsmeet.entity;
+package com.letsmeet.entity;
 
 import com.letsmeet.entity.enums.BookingStatus;
 import jakarta.persistence.*;

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Compass,
@@ -112,10 +112,10 @@ export const MeetupsPage = () => {
             <Sparkles size={14} color="var(--color-primary)" /> Official Let's Meet Gatherings
           </div>
           <h1 className="meetups-hero-title">
-            Real-World Connections, Curated with Intention
+            Business Networking, Learning &amp; Real-Life Meetups
           </h1>
           <p className="meetups-hero-subtitle">
-            Beyond screen swipes: immerse yourself in curated city explorations, shared-interest salons, founder circles, and weekend community gatherings.
+            Connect beyond screens: participate in founder roundtables, professional networking, skill-sharing masterclasses, city explorations, and community meetups.
           </p>
 
           {/* 5 Core Category Navigation Pills */}

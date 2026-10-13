@@ -22,7 +22,7 @@ const DEFAULT_BENEFITS = [
   'Direct "Special Interest" notes before connecting',
   'Priority compatibility engine calibration',
   'Access to Photo Shield & private gallery requests',
-  'Unlimited real-life date proposals & coordination',
+  'Unlimited real-life meeting proposals & community coordination',
   'VIP concierge & priority customer support'
 ];
 
@@ -86,7 +86,7 @@ export const MembershipPage = () => {
       orderId,
       amount: Math.round(Number(targetPlan.price || 0) * 100),
       currency,
-      name: 'Let's Meet Membership',
+      name: "Let's Meet Membership",
       description: `Elevated Intentional Membership — ${targetPlan.name}`,
       prefill: {
         name: user?.fullName || '',
@@ -94,7 +94,7 @@ export const MembershipPage = () => {
       },
       onSuccess: async (rzpResponse) => {
         try {
-          toast.info('Verifying secure checkout with Let's Meet...');
+          toast.info("Verifying secure checkout with Let's Meet...");
           const verifyRes = await subscriptionApi.verifyPayment(paymentId, {
             providerOrderId: rzpResponse.razorpay_order_id,
             providerPaymentId: rzpResponse.razorpay_payment_id,
@@ -438,7 +438,7 @@ export const MembershipPage = () => {
                     { feat: '5-Pillar Compatibility Calibration', free: 'Standard Engine', prem: 'Deep Neural Alignment' },
                     { feat: 'Photo Shield Private Unblur Requests', free: 'Mutual Match Only', prem: 'Direct Requests' },
                     { feat: 'High-Signal Audio & Video Calling', free: 'Encrypted HD', prem: 'Encrypted HD + Priority Bandwidth' },
-                    { feat: 'First Date Journey Concierge', free: 'Standard Coordination', prem: 'Dedicated Assistance' },
+                    { feat: 'Real-Life Meeting & Meetup Coordination', free: 'Standard Coordination', prem: 'Dedicated Assistance' },
                     { feat: 'VIP Matchmaker Consultation', free: '—', prem: 'Priority Calibration' },
                   ].map((row, rIdx) => (
                     <tr key={rIdx} style={{ borderBottom: '1px solid var(--color-border-subtle)', backgroundColor: rIdx % 2 === 0 ? 'transparent' : 'var(--color-canvas)' }}>

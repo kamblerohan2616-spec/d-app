@@ -1,4 +1,4 @@
-﻿package com.letsmeet.config;
+package com.letsmeet.config;
 
 import com.letsmeet.security.WebSocketAuthInterceptor;
 import org.springframework.beans.factory.annotation.Value;

@@ -1,4 +1,4 @@
-﻿package com.letsmeet.dto.request;
+package com.letsmeet.dto.request;
 
 import com.letsmeet.entity.enums.ModerationAction;
 import jakarta.validation.constraints.NotBlank;

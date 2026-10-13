@@ -1,4 +1,4 @@
-﻿package com.letsmeet.websocket;
+package com.letsmeet.websocket;
 
 import com.letsmeet.dto.request.SendMessageRequest;
 import com.letsmeet.dto.response.MessageResponse;

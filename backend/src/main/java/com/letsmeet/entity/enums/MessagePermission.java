@@ -1,4 +1,4 @@
-﻿package com.letsmeet.entity.enums;
+package com.letsmeet.entity.enums;
 
 public enum MessagePermission {
     EVERYONE,

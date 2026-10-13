@@ -1,4 +1,4 @@
-﻿package com.letsmeet.repository;
+package com.letsmeet.repository;
 
 import com.letsmeet.entity.UserPreference;
 import org.springframework.data.jpa.repository.JpaRepository;

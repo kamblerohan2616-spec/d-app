@@ -1,4 +1,4 @@
-﻿package com.letsmeet.security;
+package com.letsmeet.security;
 
 import com.letsmeet.dto.request.SendMessageRequest;
 import com.letsmeet.dto.response.MessageResponse;

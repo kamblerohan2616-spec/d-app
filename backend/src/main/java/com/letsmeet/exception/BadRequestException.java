@@ -1,4 +1,4 @@
-﻿package com.letsmeet.exception;
+package com.letsmeet.exception;
 
 public class BadRequestException extends RuntimeException {
     public BadRequestException(String message) {

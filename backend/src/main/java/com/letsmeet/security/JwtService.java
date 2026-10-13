@@ -1,4 +1,4 @@
-﻿package com.letsmeet.security;
+package com.letsmeet.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;

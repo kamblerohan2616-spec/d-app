@@ -1,41 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 88" width="360" height="88">
   <defs>
-    <linearGradient id="lm-grad-left" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#FF6B35;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#FF3CAC;stop-opacity:1" />
+    <linearGradient id="lm-primary-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF6B35" />
+      <stop offset="45%" stop-color="#FF3CAC" />
+      <stop offset="100%" stop-color="#7C3AED" />
     </linearGradient>
-    <linearGradient id="lm-grad-right" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#A855F7;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#4F9EF8;stop-opacity:1" />
+    <linearGradient id="lm-accent-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#3B82F6" />
     </linearGradient>
-    <linearGradient id="lm-grad-bridge" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" style="stop-color:#FF3CAC;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#A855F7;stop-opacity:1" />
+    <linearGradient id="lm-bridge-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF3CAC" />
+      <stop offset="100%" stop-color="#8B5CF6" />
     </linearGradient>
+    <filter id="lm-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#FF3CAC" flood-opacity="0.25"/>
+    </filter>
   </defs>
-  <!-- Left person (L shape) -->
-  <!-- Head -->
-  <circle cx="38" cy="18" r="8" fill="url(#lm-grad-left)" />
-  <!-- Body vertical -->
-  <rect x="32" y="28" width="12" height="38" rx="6" fill="url(#lm-grad-left)" />
-  <!-- Left foot horizontal -->
-  <rect x="32" y="60" width="28" height="12" rx="6" fill="url(#lm-grad-left)" />
 
-  <!-- Bridge / handshake arm (diagonal connecting both) -->
-  <path d="M56 56 Q82 30 100 56" stroke="url(#lm-grad-bridge)" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <!-- Left Figure (L shape / Professional 1) -->
+  <circle cx="34" cy="22" r="7.5" fill="url(#lm-primary-grad)" />
+  <rect x="28" y="32" width="12" height="30" rx="6" fill="url(#lm-primary-grad)" />
+  <rect x="28" y="56" width="22" height="10" rx="5" fill="url(#lm-primary-grad)" />
 
-  <!-- Right person (M shape mirrored) -->
-  <!-- Head -->
-  <circle cx="118" cy="18" r="8" fill="url(#lm-grad-right)" />
-  <!-- Body vertical -->
-  <rect x="112" y="28" width="12" height="38" rx="6" fill="url(#lm-grad-right)" />
-  <!-- Right foot horizontal -->
-  <rect x="96" y="60" width="28" height="12" rx="6" fill="url(#lm-grad-right)" />
+  <!-- Dynamic Connection Bridge / Handshake Arc -->
+  <path d="M47 50 C62 30 74 30 89 50" stroke="url(#lm-bridge-grad)" stroke-width="8.5" fill="none" stroke-linecap="round" filter="url(#lm-glow)" />
+
+  <!-- Right Figure (M shape / Professional 2) -->
+  <circle cx="102" cy="22" r="7.5" fill="url(#lm-accent-grad)" />
+  <rect x="96" y="32" width="12" height="30" rx="6" fill="url(#lm-accent-grad)" />
+  <rect x="86" y="56" width="22" height="10" rx="5" fill="url(#lm-accent-grad)" />
+
+  <!-- Center Meeting Point Dot -->
+  <circle cx="68" cy="37" r="4.5" fill="#FF3CAC" />
 
   <!-- Wordmark: Let's -->
-  <text x="148" y="62" font-family="'Arial Rounded MT Bold', 'Nunito', Arial, sans-serif" font-size="38" font-weight="800" fill="#1A1A2E">Let's</text>
+  <text x="132" y="48" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="#111827" letter-spacing="-0.5">Let's</text>
+  
   <!-- Wordmark: Meet -->
-  <text x="222" y="62" font-family="'Arial Rounded MT Bold', 'Nunito', Arial, sans-serif" font-size="38" font-weight="800" fill="url(#lm-grad-bridge)">Meet</text>
-  <!-- Tagline -->
-  <text x="148" y="82" font-family="Arial, sans-serif" font-size="13" fill="#6B7280" letter-spacing="0.5">Meet people. More connection.</text>
+  <text x="212" y="48" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="34" font-weight="800" fill="url(#lm-primary-grad)" letter-spacing="-0.5">Meet</text>
+
+  <!-- Tagline: Business Networking & Real-Life Connections -->
+  <text x="133" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#6B7280" letter-spacing="0.2">Business Networking &amp; Real-Life Connections</text>
 </svg>

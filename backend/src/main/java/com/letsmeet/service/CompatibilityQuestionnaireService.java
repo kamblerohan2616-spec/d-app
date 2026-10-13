@@ -1,4 +1,4 @@
-﻿package com.letsmeet.service;
+package com.letsmeet.service;
 
 import com.letsmeet.dto.request.CompatibilityQuestionnaireRequest;
 import com.letsmeet.dto.response.CompatibilityQuestionnaireResponse;

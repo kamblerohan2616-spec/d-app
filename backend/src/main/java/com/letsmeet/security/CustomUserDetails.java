@@ -1,4 +1,4 @@
-﻿package com.letsmeet.security;
+package com.letsmeet.security;
 
 import com.letsmeet.entity.User;
 import com.letsmeet.entity.enums.UserStatus;

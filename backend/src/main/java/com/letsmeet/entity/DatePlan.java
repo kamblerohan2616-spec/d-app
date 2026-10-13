@@ -1,4 +1,4 @@
-﻿package com.letsmeet.entity;
+package com.letsmeet.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;

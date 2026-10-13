@@ -1,4 +1,4 @@
-﻿package com.letsmeet.entity;
+package com.letsmeet.entity;
 
 import com.letsmeet.entity.enums.Gender;
 import com.letsmeet.entity.enums.MessagePermission;

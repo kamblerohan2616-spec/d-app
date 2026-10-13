@@ -34,7 +34,7 @@ export const TermsPage = () => {
             1. Platform Operator & Legal Identity
           </h2>
           <p>
-            The Platform "Let's Meet" (including its web application, mobile interfaces, and associated cloud services) is owned, managed, and operated by the platform operating entity (hereinafter referred to as <strong>"Let's Meet"</strong>, <strong>"Company"</strong>, <strong>"we"</strong>, <strong>"us"</strong>, or <strong>"our"</strong>). Let's Meet operates as an intermediary as defined under Section 2(1)(w) of the Information Technology Act, 2000 ("IT Act").
+            The Platform "Let"s Meet" (including its web application, mobile interfaces, and associated cloud services) is owned, managed, and operated by the platform operating entity (hereinafter referred to as <strong>"Let's Meet"</strong>, <strong>"Company"</strong>, <strong>"we"</strong>, <strong>"us"</strong>, or <strong>"our"</strong>). Let"s Meet operates as an intermediary as defined under Section 2(1)(w) of the Information Technology Act, 2000 ("IT Act").
           </p>
           <p style={{ marginTop: '10px' }}>
             Our registered offices, grievance redressal officers, and corporate communication channels are maintained in India and detailed in our <NavLink to="/grievance" style={{ color: 'var(--color-primary, #B8324F)' }}>Grievance Redressal section</NavLink>.

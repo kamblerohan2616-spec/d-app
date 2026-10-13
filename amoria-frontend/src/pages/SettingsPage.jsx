@@ -144,7 +144,7 @@ export const SettingsPage = () => {
       setDeleting(true);
       await profileApi.deleteAccount();
       await logout();
-      toast.info('Your Let's Meet account and personal records have been completely anonymized and removed.');
+      toast.info("Your Let's Meet account and personal records have been completely anonymized and removed.");
       navigate('/');
     } catch (err) {
       toast.error('Could not delete account: ' + (err.message || 'Network error'));
@@ -206,7 +206,7 @@ export const SettingsPage = () => {
             </div>
             <div>
               <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--color-text-primary)', margin: 0 }}>
-                {user?.firstName ? `${user.firstName} ${user.lastName || ''}` : 'Let's Meet Member'}
+                {user?.firstName ? `${user.firstName} ${user.lastName || ''}` : "Let's Meet Member"}
               </h3>
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '2px', margin: 0 }}>
                 {user?.email}

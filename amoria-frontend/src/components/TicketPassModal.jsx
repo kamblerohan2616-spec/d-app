@@ -106,7 +106,7 @@ export const TicketPassModal = ({ isOpen, onClose, ticket }) => {
           </div>
 
           <h3 style={{ fontSize: '18px', fontWeight: '800', margin: '0 0 6px', color: '#FFFFFF', lineHeight: 1.3 }}>
-            {ticket.meetupTitle || 'Let's Meet Meetup'}
+            {ticket.meetupTitle || "Let's Meet Meetup"}
           </h3>
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', fontSize: '12px', color: '#B6B9BD' }}>

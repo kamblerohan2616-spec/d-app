@@ -1,4 +1,4 @@
-﻿package com.letsmeet.exception;
+package com.letsmeet.exception;
 
 public class ConflictException extends RuntimeException {
     public ConflictException(String message) {

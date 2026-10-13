@@ -1,4 +1,4 @@
-﻿package com.letsmeet.config;
+package com.letsmeet.config;
 
 import com.letsmeet.security.CustomAccessDeniedHandler;
 import com.letsmeet.security.CustomUserDetailsService;

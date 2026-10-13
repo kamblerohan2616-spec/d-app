@@ -8,7 +8,7 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('amoria_user');
+      const saved = localStorage.getItem('letsmeet_user') || localStorage.getItem('amoria_user');
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
@@ -39,7 +39,8 @@ export const AuthProvider = ({ children }) => {
         const res = await authApi.getMe();
         if (res.success && res.data) {
           setUser(res.data);
-          localStorage.setItem('amoria_user', JSON.stringify(res.data));
+          localStorage.setItem('letsmeet_user', JSON.stringify(res.data));
+          localStorage.removeItem('amoria_user');
           setToken(storedToken);
         } else {
           // Token is invalid/expired
@@ -65,8 +66,12 @@ export const AuthProvider = ({ children }) => {
       wsService.disconnect();
     };
 
+    window.addEventListener('letsmeet_auth_expired', handleAuthExpired);
     window.addEventListener('amoria_auth_expired', handleAuthExpired);
-    return () => window.removeEventListener('amoria_auth_expired', handleAuthExpired);
+    return () => {
+      window.removeEventListener('letsmeet_auth_expired', handleAuthExpired);
+      window.removeEventListener('amoria_auth_expired', handleAuthExpired);
+    };
   }, []);
 
   const login = async (email, password) => {
@@ -138,7 +143,8 @@ export const AuthProvider = ({ children }) => {
   const updateUser = useCallback((updatedFields) => {
     setUser((prev) => {
       const merged = { ...prev, ...updatedFields };
-      localStorage.setItem('amoria_user', JSON.stringify(merged));
+      localStorage.setItem('letsmeet_user', JSON.stringify(merged));
+      localStorage.removeItem('amoria_user');
       return merged;
     });
   }, []);
@@ -148,7 +154,8 @@ export const AuthProvider = ({ children }) => {
       const res = await authApi.getMe();
       if (res.success && res.data) {
         setUser(res.data);
-        localStorage.setItem('amoria_user', JSON.stringify(res.data));
+        localStorage.setItem('letsmeet_user', JSON.stringify(res.data));
+        localStorage.removeItem('amoria_user');
         return res.data;
       }
     } catch (e) {

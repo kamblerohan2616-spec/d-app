@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ShieldAlert,
@@ -80,7 +80,7 @@ export const SafetyPage = () => {
           Your Safety, Privacy & Control
         </h1>
         <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: 1.6 }}>
-          Let's Meet was built on mutual respect and genuine emotional safety. We empower you with complete privacy controls, discreet blocking, and strict member verification.
+          Let's Meet was built on mutual respect, professional courtesy, and real-world safety. We empower you with complete privacy controls, discreet blocking, and member verification.
         </p>
       </div>
 
@@ -95,12 +95,12 @@ export const SafetyPage = () => {
             {
               icon: Lock,
               title: 'Photo Shield & Privacy',
-              desc: 'Keep secondary photos blurred until you explicitly approve a match’s viewing request.'
+              desc: 'Keep secondary photos blurred until you explicitly approve a connection’s viewing request.'
             },
             {
               icon: HeartHandshake,
-              title: 'First Date Guidelines',
-              desc: 'Always meet in vibrant public venues. Share your itinerary with a trusted friend.'
+              title: 'In-Person Meeting Guidelines',
+              desc: 'Always meet in vibrant public venues or official meetup spaces. Share your plans with a trusted contact.'
             },
             {
               icon: AlertTriangle,

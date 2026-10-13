@@ -1,4 +1,4 @@
-﻿package com.letsmeet.dto.request;
+package com.letsmeet.dto.request;
 
 public class VerifyPaymentRequest {
 

@@ -144,7 +144,7 @@ export const GrievancePage = () => {
                 <Building size={14} /> Entity & Registered Seat
               </div>
               <div style={{ fontWeight: '700', color: 'var(--color-text-primary)' }}>
-                {metadata?.operatorLegalName || 'Let's Meet Technologies LLP / Private Limited'}
+                {metadata?.operatorLegalName || "Let's Meet Technologies LLP / Private Limited"}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
                 {metadata?.registeredAddress || 'Registered Office, Corporate Hub, Maharashtra, India'}

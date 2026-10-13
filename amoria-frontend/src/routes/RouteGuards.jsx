@@ -1,9 +1,9 @@
-import React from 'react';
+﻿import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Loader2 } from 'lucide-react';
 
-export const LoadingScreen = ({ message = 'Loading Let's Meet...' }) => (
+export const LoadingScreen = ({ message = "Loading Let's Meet..." }) => (
   <div
     style={{
       minHeight: '100vh',

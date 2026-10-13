@@ -1,4 +1,4 @@
-﻿package com.letsmeet.config;
+package com.letsmeet.config;
 
 import com.letsmeet.entity.Interest;
 import com.letsmeet.entity.Like;
@@ -259,7 +259,7 @@ public class DataSeeder implements CommandLineRunner {
     private User createMember(String email, String name, Role role) {
         User user = new User();
         user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode("AmoriaDemo2026!"));
+        user.setPasswordHash(passwordEncoder.encode("LetsMeetDemo2026!"));
         user.setFullName(name);
         user.setStatus(UserStatus.ACTIVE);
         user.setVerified(true);

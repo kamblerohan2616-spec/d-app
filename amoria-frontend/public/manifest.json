@@ -1,15 +1,21 @@
 {
-  "name": "Let's Meet — Meet People. More Connection.",
+  "name": "Let's Meet — Meet People. Build Connections. Create Opportunities.",
   "short_name": "Let's Meet",
-  "description": "Premium, verified platform for meeting people and building meaningful connections",
+  "description": "Discover professionals, connect with like-minded people, organize meaningful meetings, and explore new business and social opportunities.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",
-  "theme_color": "#3D0070",
+  "theme_color": "#1E1B4B",
   "icons": [
     {
       "src": "/favicon.svg",
       "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/lets-meet-symbol.svg",
+      "sizes": "128x128 512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }

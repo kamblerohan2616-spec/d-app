@@ -1,4 +1,4 @@
-﻿package com.letsmeet.exception;
+package com.letsmeet.exception;
 
 public class PaymentGatewayException extends RuntimeException {
 

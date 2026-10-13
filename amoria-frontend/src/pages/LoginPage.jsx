@@ -94,7 +94,7 @@ export const LoginPage = () => {
     try {
       const res = await login(email.trim(), password);
       if (res.success) {
-        toast.success('Welcome back to Let's Meet.');
+        toast.success("Welcome back to Let's Meet.");
         const userRoles = Array.isArray(res.user?.roles)
           ? res.user.roles
           : (typeof res.user?.role === 'string' ? [res.user.role] : []);

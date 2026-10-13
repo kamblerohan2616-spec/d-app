@@ -1,4 +1,4 @@
-﻿package com.letsmeet.dto.request;
+package com.letsmeet.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;

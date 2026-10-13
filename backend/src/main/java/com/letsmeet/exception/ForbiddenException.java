@@ -1,4 +1,4 @@
-﻿package com.letsmeet.exception;
+package com.letsmeet.exception;
 
 public class ForbiddenException extends RuntimeException {
     public ForbiddenException(String message) {

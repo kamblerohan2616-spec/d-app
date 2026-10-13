@@ -1,4 +1,4 @@
-﻿package com.letsmeet.service.verification;
+package com.letsmeet.service.verification;
 
 public interface IdentityVerificationProvider {
     String getProviderName();

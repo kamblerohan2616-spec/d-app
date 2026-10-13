@@ -147,7 +147,7 @@ export const MeetupDetailPage = () => {
           orderId: bookingData.payment.providerOrderId,
           amount: Math.round(Number(bookingData.totalAmount || 0) * 100),
           currency: bookingData.currency || 'INR',
-          name: 'Let's Meet Gatherings',
+          name: "Let's Meet Gatherings",
           description: `${meetup.title} — ${selectedTier.name} (${quantity} pass${quantity > 1 ? 'es' : ''})`,
           prefill: {
             name: attendeeName.trim(),

@@ -1,4 +1,4 @@
-﻿package com.letsmeet.websocket;
+package com.letsmeet.websocket;
 
 import com.letsmeet.dto.request.CallSignalingRequest;
 import com.letsmeet.dto.request.InitiateCallRequest;

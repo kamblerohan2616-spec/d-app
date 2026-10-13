@@ -13,7 +13,7 @@ export class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('Let's Meet UI ErrorBoundary caught error:', error, errorInfo);
+    console.error("Let's Meet UI ErrorBoundary caught error:", error, errorInfo);
   }
 
   handleReload = () => {

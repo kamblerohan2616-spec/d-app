@@ -1,4 +1,4 @@
-﻿package com.letsmeet.service.payment;
+package com.letsmeet.service.payment;
 
 import com.letsmeet.dto.request.VerifyPaymentRequest;
 import com.letsmeet.dto.response.MeetupPaymentResponse;

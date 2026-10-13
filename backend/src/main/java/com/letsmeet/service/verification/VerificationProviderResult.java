@@ -1,4 +1,4 @@
-﻿package com.letsmeet.service.verification;
+package com.letsmeet.service.verification;
 
 public class VerificationProviderResult {
     private final boolean verified;

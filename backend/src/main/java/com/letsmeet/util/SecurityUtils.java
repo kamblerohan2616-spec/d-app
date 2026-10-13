@@ -1,4 +1,4 @@
-﻿package com.letsmeet.util;
+package com.letsmeet.util;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

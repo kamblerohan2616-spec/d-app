@@ -1,4 +1,4 @@
-﻿package com.letsmeet.service;
+package com.letsmeet.service;
 
 import com.letsmeet.dto.request.CallSignalingRequest;
 import com.letsmeet.dto.request.InitiateCallRequest;
@@ -208,8 +208,8 @@ class CallServiceTest {
     void getIceServersConfig_WithTurnAndStun_Success() {
         org.springframework.test.util.ReflectionTestUtils.setField(callService, "stunUrls", "stun:stun.l.google.com:19302, stun:stun1.l.google.com:19302");
         org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnUrl", "turn:turn.letsmeet.com:3478?transport=udp, turns:turn.letsmeet.com:5349?transport=tcp");
-        org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnUsername", "amoria_user");
-        org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnCredential", "amoria_pass");
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnUsername", "letsmeet_user");
+        org.springframework.test.util.ReflectionTestUtils.setField(callService, "turnCredential", "letsmeet_pass");
 
         com.letsmeet.dto.response.IceServerConfigResponse response = callService.getIceServersConfig();
 
@@ -222,8 +222,8 @@ class CallServiceTest {
 
         com.letsmeet.dto.response.IceServerConfigResponse.IceServer turnServer = response.getIceServers().get(1);
         assertEquals(2, turnServer.getUrls().size());
-        assertEquals("amoria_user", turnServer.getUsername());
-        assertEquals("amoria_pass", turnServer.getCredential());
+        assertEquals("letsmeet_user", turnServer.getUsername());
+        assertEquals("letsmeet_pass", turnServer.getCredential());
     }
 
     @Test

@@ -1,4 +1,4 @@
-﻿package com.letsmeet.service;
+package com.letsmeet.service;
 
 import com.letsmeet.exception.BadRequestException;
 import com.letsmeet.exception.ResourceNotFoundException;

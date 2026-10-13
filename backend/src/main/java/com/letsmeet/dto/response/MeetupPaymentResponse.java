@@ -1,4 +1,4 @@
-﻿package com.letsmeet.dto.response;
+package com.letsmeet.dto.response;
 
 import com.letsmeet.entity.enums.MeetupPaymentStatus;
 import java.math.BigDecimal;

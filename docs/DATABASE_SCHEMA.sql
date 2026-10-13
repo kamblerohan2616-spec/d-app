@@ -1,10 +1,10 @@
-﻿-- ============================================================================
+-- ============================================================================
 -- Let's Meet — INTENTIONAL DATING & COMMITTED RELATIONSHIPS
 -- Normalized Relational Database Schema for MySQL 8.0
 -- ============================================================================
 
-CREATE DATABASE IF NOT EXISTS amoria_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE amoria_db;
+CREATE DATABASE IF NOT EXISTS letsmeet_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE letsmeet_db;
 
 -- 1. Roles & RBAC
 CREATE TABLE IF NOT EXISTS roles (

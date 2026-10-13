@@ -1,4 +1,4 @@
-﻿package com.letsmeet.dto.response;
+package com.letsmeet.dto.response;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

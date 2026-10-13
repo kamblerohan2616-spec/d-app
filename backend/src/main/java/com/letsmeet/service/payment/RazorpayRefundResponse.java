@@ -1,4 +1,4 @@
-﻿package com.letsmeet.service.payment;
+package com.letsmeet.service.payment;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;

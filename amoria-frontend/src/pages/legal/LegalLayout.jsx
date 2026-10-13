@@ -299,7 +299,7 @@ export const LegalLayout = ({ children, title, subtitle, badgeText = 'Statutory 
             color: 'var(--color-text-secondary, #525B6A)',
           }}>
             <div>
-              <strong>Platform Operator:</strong> {metadata?.operatorLegalName || 'Let's Meet Technology Technologies LLP / Private Limited'}
+              <strong>Platform Operator:</strong> {metadata?.operatorLegalName || "Let's Meet Technology Technologies LLP / Private Limited"}
             </div>
             <div>•</div>
             <div>
@@ -361,7 +361,7 @@ export const LegalLayout = ({ children, title, subtitle, badgeText = 'Statutory 
             ))}
           </div>
           <p style={{ margin: 0, color: 'var(--color-text-muted, #9BA4B2)', fontSize: '12px' }}>
-            © {new Date().getFullYear()} {metadata?.operatorLegalName || 'Let's Meet Technologies'}. All rights reserved. Registered under the laws of the Republic of India.
+            © {new Date().getFullYear()} {metadata?.operatorLegalName || "Let's Meet Technologies"}. All rights reserved. Registered under the laws of the Republic of India.
           </p>
         </div>
       </footer>

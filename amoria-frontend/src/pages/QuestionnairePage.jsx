@@ -113,7 +113,7 @@ export const QuestionnairePage = () => {
               {t('questionnaire.title', '5-Pillar Compatibility Questionnaire')}
             </h1>
             <p style={{ fontSize: '13.5px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-              {t('questionnaire.subtitle', 'Your responses guide Let's Meet’s multi-dimensional matchmaking engine across each relationship pillar.')}
+              {t('questionnaire.subtitle', "Your responses guide Let's Meet’s multi-dimensional matchmaking engine across each relationship pillar.")}
             </p>
           </div>
         </div>

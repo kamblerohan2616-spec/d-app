@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Let's Meet Centralized API Client
  * Connects to Spring Boot backend at http://localhost:8081/api
  */
@@ -11,30 +11,37 @@ class ApiClient {
   }
 
   getToken() {
-    return localStorage.getItem('amoria_token');
+    return localStorage.getItem('letsmeet_token') || localStorage.getItem('amoria_token');
   }
 
   setToken(token) {
     if (token) {
-      localStorage.setItem('amoria_token', token);
+      localStorage.setItem('letsmeet_token', token);
+      localStorage.removeItem('amoria_token');
     } else {
+      localStorage.removeItem('letsmeet_token');
       localStorage.removeItem('amoria_token');
     }
   }
 
   getRefreshToken() {
-    return localStorage.getItem('amoria_refresh_token');
+    return localStorage.getItem('letsmeet_refresh_token') || localStorage.getItem('amoria_refresh_token');
   }
 
   setRefreshToken(token) {
     if (token) {
-      localStorage.setItem('amoria_refresh_token', token);
+      localStorage.setItem('letsmeet_refresh_token', token);
+      localStorage.removeItem('amoria_refresh_token');
     } else {
+      localStorage.removeItem('letsmeet_refresh_token');
       localStorage.removeItem('amoria_refresh_token');
     }
   }
 
   clearAuth() {
+    localStorage.removeItem('letsmeet_token');
+    localStorage.removeItem('letsmeet_refresh_token');
+    localStorage.removeItem('letsmeet_user');
     localStorage.removeItem('amoria_token');
     localStorage.removeItem('amoria_refresh_token');
     localStorage.removeItem('amoria_user');
@@ -73,7 +80,7 @@ class ApiClient {
           return this.handleResponse(retryResponse);
         } else {
           this.clearAuth();
-          window.dispatchEvent(new CustomEvent('amoria_auth_expired'));
+          window.dispatchEvent(new CustomEvent('letsmeet_auth_expired'));
         }
       }
 
@@ -82,7 +89,7 @@ class ApiClient {
       console.error(`API Error [${options.method || 'GET'} ${endpoint}]:`, err);
       return {
         success: false,
-        message: err.message || 'Connection to Let's Meet secure network failed.',
+        message: err.message || "Connection to Let's Meet secure network failed.",
         error: err,
       };
     }

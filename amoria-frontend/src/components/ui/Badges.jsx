@@ -157,7 +157,7 @@ export const VerificationBadge = ({
       }}
       title={
         isApproved
-          ? 'Identity details reviewed and verified by Let's Meet staff'
+          ? "Identity details reviewed and verified by Let's Meet staff"
           : isPending
           ? 'Identity details currently under review by safety team'
           : isRejected

@@ -9,13 +9,14 @@ const LanguageContext = createContext();
 
 export const LanguageProvider = ({ children }) => {
   const [language, setLanguageState] = useState(() => {
-    return localStorage.getItem('amoria_lang') || 'en';
+    return localStorage.getItem('letsmeet_lang') || localStorage.getItem('amoria_lang') || 'en';
   });
 
   const setLanguage = (lang) => {
     if (translations[lang]) {
       setLanguageState(lang);
-      localStorage.setItem('amoria_lang', lang);
+      localStorage.setItem('letsmeet_lang', lang);
+      localStorage.removeItem('amoria_lang');
     }
   };
 

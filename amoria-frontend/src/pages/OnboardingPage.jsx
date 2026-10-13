@@ -124,7 +124,7 @@ export const OnboardingPage = () => {
           Let's Meet<span style={{ color: 'var(--color-primary)' }}>.</span>
         </h1>
         <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          Profile Curation • {step <= 3 ? `Step ${step} of 3` : 'Welcome to Let's Meet'}
+          Profile Curation • {step <= 3 ? `Step ${step} of 3` : "Welcome to Let's Meet"}
         </p>
       </div>
 
@@ -366,7 +366,7 @@ export const OnboardingPage = () => {
               <textarea
                 value={form.bio}
                 onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
-                placeholder="Share a glimpse into who you are, what brings you joy, and what meaningful companionship looks like to you..."
+                placeholder="Share a glimpse into who you are, your profession or passions, and what connections or opportunities you are looking for..."
                 rows={4}
                 style={{
                   width: '100%',

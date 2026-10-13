@@ -1,4 +1,4 @@
-﻿package com.letsmeet.repository;
+package com.letsmeet.repository;
 
 import com.letsmeet.entity.MeetupCheckInLog;
 import org.springframework.data.domain.Page;

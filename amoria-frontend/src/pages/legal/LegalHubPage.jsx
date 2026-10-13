@@ -224,7 +224,7 @@ export const LegalHubPage = () => {
               <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>Platform Operator:</strong>
             </div>
             <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-              {metadata?.operatorLegalName || 'Let's Meet Technologies LLP / Private Limited'}<br />
+              {metadata?.operatorLegalName || "Let's Meet Technologies LLP / Private Limited"}<br />
               {metadata?.registeredAddress || 'Registered Office, Corporate Hub, Maharashtra, India'}
             </div>
           </div>

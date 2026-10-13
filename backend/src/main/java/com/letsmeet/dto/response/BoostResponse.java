@@ -1,4 +1,4 @@
-﻿package com.letsmeet.dto.response;
+package com.letsmeet.dto.response;
 
 import java.time.Instant;
 

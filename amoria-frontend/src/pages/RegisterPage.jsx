@@ -70,7 +70,7 @@ export const RegisterPage = () => {
       age--;
     }
     if (age < 18) {
-      return 'Let's Meet Membership requires you to be at least 18 years of age.';
+      return "Let's Meet Membership requires you to be at least 18 years of age.";
     }
 
     if (!formData.agreedToTerms) {
@@ -108,7 +108,7 @@ export const RegisterPage = () => {
       });
 
       if (res.success) {
-        toast.success('Account created! Welcome to Let's Meet.');
+        toast.success("Account created! Welcome to Let's Meet.");
         navigate('/onboarding');
       } else {
         const fieldErrors = res.errors && typeof res.errors === 'object'

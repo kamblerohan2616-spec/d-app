@@ -9,7 +9,8 @@ export const authApi = {
         api.setRefreshToken(res.data.refreshToken);
       }
       if (res.data.user) {
-        localStorage.setItem('amoria_user', JSON.stringify(res.data.user));
+        localStorage.setItem('letsmeet_user', JSON.stringify(res.data.user));
+        localStorage.removeItem('amoria_user');
       }
     }
     return res;
@@ -23,7 +24,8 @@ export const authApi = {
         api.setRefreshToken(res.data.refreshToken);
       }
       if (res.data.user) {
-        localStorage.setItem('amoria_user', JSON.stringify(res.data.user));
+        localStorage.setItem('letsmeet_user', JSON.stringify(res.data.user));
+        localStorage.removeItem('amoria_user');
       }
     }
     return res;
@@ -61,7 +63,8 @@ export const authApi = {
         api.setRefreshToken(res.data.refreshToken);
       }
       if (res.data.user) {
-        localStorage.setItem('amoria_user', JSON.stringify(res.data.user));
+        localStorage.setItem('letsmeet_user', JSON.stringify(res.data.user));
+        localStorage.removeItem('amoria_user');
       }
     }
     return res;

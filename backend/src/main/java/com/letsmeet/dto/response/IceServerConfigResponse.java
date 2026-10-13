@@ -1,4 +1,4 @@
-﻿package com.letsmeet.dto.response;
+package com.letsmeet.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;

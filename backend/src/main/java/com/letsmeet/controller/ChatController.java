@@ -1,4 +1,4 @@
-﻿package com.letsmeet.controller;
+package com.letsmeet.controller;
 
 import com.letsmeet.dto.request.SendMessageRequest;
 import com.letsmeet.dto.response.ApiResponse;

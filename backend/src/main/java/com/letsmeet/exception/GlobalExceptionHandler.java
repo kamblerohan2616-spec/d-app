@@ -1,4 +1,4 @@
-﻿package com.letsmeet.exception;
+package com.letsmeet.exception;
 
 import com.letsmeet.dto.response.ApiResponse;
 import org.slf4j.Logger;

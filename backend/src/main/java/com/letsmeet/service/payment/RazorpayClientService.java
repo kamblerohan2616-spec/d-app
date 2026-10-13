@@ -1,4 +1,4 @@
-﻿package com.letsmeet.service.payment;
+package com.letsmeet.service.payment;
 
 import java.math.BigDecimal;
 import java.util.Map;

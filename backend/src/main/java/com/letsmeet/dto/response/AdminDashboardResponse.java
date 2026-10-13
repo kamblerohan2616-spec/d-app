@@ -1,4 +1,4 @@
-﻿package com.letsmeet.dto.response;
+package com.letsmeet.dto.response;
 
 public class AdminDashboardResponse {
     private long totalUsers;

@@ -1,4 +1,4 @@
-﻿package com.letsmeet.config;
+package com.letsmeet.config;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 public class OpenApiConfig {
 
     @Bean
-    public OpenAPI amoriaOpenAPI() {
+    public OpenAPI letsMeetOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
                         .title("Amoria — Intentional Discover & Committed Relationships API")

@@ -1,4 +1,4 @@
-﻿package com.letsmeet.controller;
+package com.letsmeet.controller;
 
 import com.letsmeet.security.CustomUserDetails;
 import com.letsmeet.service.UserProfileService;

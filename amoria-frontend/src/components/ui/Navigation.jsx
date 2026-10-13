@@ -163,7 +163,7 @@ export const Sidebar = ({
   items = [], // { id, label, icon: Icon, badge, active }
   activeId,
   onSelect,
-  adminTitle = 'Let's Meet Operations',
+  adminTitle = "Let's Meet Operations",
   role = 'SUPER_ADMIN',
   onLogout,
 }) => (

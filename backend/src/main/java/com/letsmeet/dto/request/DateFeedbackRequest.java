@@ -1,4 +1,4 @@
-﻿package com.letsmeet.dto.request;
+package com.letsmeet.dto.request;
 
 public class DateFeedbackRequest {
     private String feedback; // WOULD_MEET_AGAIN, GOOD_CONNECTION, NOT_A_MATCH, SAFETY_CONCERN
