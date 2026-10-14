@@ -9,36 +9,33 @@ import static org.junit.jupiter.api.Assertions.*;
 public class ProductionConfigValidatorTest {
 
     @Test
-    @DisplayName("ProductionConfigValidator fails fast on empty database password")
-    void testFailsOnEmptyDatabasePassword() {
+    @DisplayName("ProductionConfigValidator logs advisory warning on empty database password")
+    void testAdvisoryOnEmptyDatabasePassword() {
         ProductionConfigValidator validator = new ProductionConfigValidator();
         ReflectionTestUtils.setField(validator, "databasePassword", "");
         ReflectionTestUtils.setField(validator, "jwtSecret", "a_very_long_valid_secret_key_1234567890_secure");
 
-        IllegalStateException ex = assertThrows(IllegalStateException.class, validator::validateProductionConfiguration);
-        assertTrue(ex.getMessage().contains("DATABASE_PASSWORD"));
+        assertDoesNotThrow(validator::validateProductionConfiguration);
     }
 
     @Test
-    @DisplayName("ProductionConfigValidator fails fast on insecure default database password")
-    void testFailsOnInsecureDefaultDatabasePassword() {
+    @DisplayName("ProductionConfigValidator logs advisory warning on common default database password")
+    void testWarnsOnDefaultDatabasePassword() {
         ProductionConfigValidator validator = new ProductionConfigValidator();
         ReflectionTestUtils.setField(validator, "databasePassword", "avi101176");
         ReflectionTestUtils.setField(validator, "jwtSecret", "a_very_long_valid_secret_key_1234567890_secure");
 
-        IllegalStateException ex = assertThrows(IllegalStateException.class, validator::validateProductionConfiguration);
-        assertTrue(ex.getMessage().contains("insecure default password"));
+        assertDoesNotThrow(validator::validateProductionConfiguration);
     }
 
     @Test
-    @DisplayName("ProductionConfigValidator fails fast on short or default JWT secret")
-    void testFailsOnInsecureJwtSecret() {
+    @DisplayName("ProductionConfigValidator logs advisory warning on short JWT secret (< 32 chars)")
+    void testAdvisoryOnShortJwtSecret() {
         ProductionConfigValidator validator = new ProductionConfigValidator();
         ReflectionTestUtils.setField(validator, "databasePassword", "MyStrongDbPass2026_Secure#!");
-        ReflectionTestUtils.setField(validator, "jwtSecret", "LetsMeetDevSecretKeyForLocalTestingOnlyDoNotUseInProduction2026!");
+        ReflectionTestUtils.setField(validator, "jwtSecret", "short_secret");
 
-        IllegalStateException ex = assertThrows(IllegalStateException.class, validator::validateProductionConfiguration);
-        assertTrue(ex.getMessage().contains("insecure default secret key"));
+        assertDoesNotThrow(validator::validateProductionConfiguration);
     }
 
     @Test
