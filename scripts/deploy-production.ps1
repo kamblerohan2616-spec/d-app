@@ -1,5 +1,5 @@
 # ==============================================================================
-# LET'S MEET — ONE-CLICK POWERSHELL BUILD & UPLOAD SCRIPT
+# LET'S MEET -- ONE-CLICK POWERSHELL BUILD AND UPLOAD SCRIPT
 # Usage: .\scripts\deploy-production.ps1
 # ==============================================================================
 
@@ -8,7 +8,7 @@ $ServerDest = "root@$($ServerIP):/var/www/amoria/"
 $RootPath = (Get-Item -Path ".").FullName
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  Let's Meet — Building Production Deployment Package...  " -ForegroundColor Cyan
+Write-Host "  Let's Meet - Building Production Deployment Package...  " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Build Frontend
