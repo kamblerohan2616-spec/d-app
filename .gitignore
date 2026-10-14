@@ -8,6 +8,9 @@ dist/
 build/
 target/
 *.class
+*.jar
+*.tar.gz
+deploy.tar.gz
 
 # Environment variables & secrets
 .env

@@ -157,7 +157,8 @@ public class LocalFileStorageService implements FileStorageService {
     }
 
     private boolean isValidImageSignature(byte[] header, String extension) {
-        if (header == null || header.length < 4) return false;
+        if (header == null || header.length < 4)
+            return false;
         // JPEG: FF D8 FF
         if (extension.equals("jpg") || extension.equals("jpeg")) {
             return (header[0] & 0xFF) == 0xFF && (header[1] & 0xFF) == 0xD8 && (header[2] & 0xFF) == 0xFF;
@@ -169,7 +170,8 @@ public class LocalFileStorageService implements FileStorageService {
         // WEBP: RIFF .... WEBP
         if (extension.equals("webp")) {
             return header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F'
-                    && header.length >= 12 && header[8] == 'W' && header[9] == 'E' && header[10] == 'B' && header[11] == 'P';
+                    && header.length >= 12 && header[8] == 'W' && header[9] == 'E' && header[10] == 'B'
+                    && header[11] == 'P';
         }
         return false;
     }
@@ -180,14 +182,15 @@ public class LocalFileStorageService implements FileStorageService {
             int totalRead = 0;
             while (totalRead < 32) {
                 int read = is.read(header, totalRead, 32 - totalRead);
-                if (read == -1) break;
+                if (read == -1)
+                    break;
                 totalRead += read;
             }
             if (totalRead < 30) {
                 throw new BadRequestException("Invalid WebP image file: Header too short.");
             }
             if (header[0] != 'R' || header[1] != 'I' || header[2] != 'F' || header[3] != 'F' ||
-                header[8] != 'W' || header[9] != 'E' || header[10] != 'B' || header[11] != 'P') {
+                    header[8] != 'W' || header[9] != 'E' || header[10] != 'B' || header[11] != 'P') {
                 throw new BadRequestException("Invalid WebP signature.");
             }
             String chunkType = new String(header, 12, 4, java.nio.charset.StandardCharsets.US_ASCII);
