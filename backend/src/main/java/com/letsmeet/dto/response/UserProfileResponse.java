@@ -37,6 +37,7 @@ public class UserProfileResponse {
     private boolean verified;
     private boolean identityVerified;
     private boolean phoneVerified;
+    private boolean emailVerified;
     private boolean isIncognito;
     private boolean photoShieldEnabled;
     private String status;
@@ -253,7 +254,9 @@ public class UserProfileResponse {
     public void setIdentityVerified(boolean identityVerified) { this.identityVerified = identityVerified; this.verified = identityVerified; }
     public boolean isPhoneVerified() { return phoneVerified; }
     public void setPhoneVerified(boolean phoneVerified) { this.phoneVerified = phoneVerified; }
-        public boolean isIncognito() { return isIncognito; }
+    public boolean isEmailVerified() { return emailVerified; }
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
+    public boolean isIncognito() { return isIncognito; }
     public void setIsIncognito(boolean isIncognito) { this.isIncognito = isIncognito; }
     public void setIncognito(boolean incognito) { isIncognito = incognito; }
     public boolean isPhotoShieldEnabled() { return photoShieldEnabled; }

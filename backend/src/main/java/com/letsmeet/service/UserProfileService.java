@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -238,7 +239,16 @@ public class UserProfileService {
         if (request.getPrimaryPhotoUrl() != null) profile.setPrimaryPhotoUrl(request.getPrimaryPhotoUrl());
 
         if (request.getDateOfBirth() != null) {
-            profile.setDateOfBirth(request.getDateOfBirth());
+            LocalDate dob = request.getDateOfBirth();
+            LocalDate today = LocalDate.now();
+            if (dob.isAfter(today)) {
+                throw new BadRequestException("Date of birth cannot be in the future.");
+            }
+            int calculatedAge = java.time.Period.between(dob, today).getYears();
+            if (calculatedAge < 18) {
+                throw new BadRequestException("You must be at least 18 years old to use Let's Meet.");
+            }
+            profile.setDateOfBirth(dob);
         }
         if (request.getGender() != null) {
             profile.setGender(request.getGender());

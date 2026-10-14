@@ -156,8 +156,18 @@ public class DailyIntroductionService {
                 continue;
             }
 
-            if (candidateUser.getStatus() != UserStatus.ACTIVE || Boolean.TRUE.equals(candidateUser.isDeleted())
-                    || !candidateUser.isVerified()) {
+            if (candidateUser.getStatus() != UserStatus.ACTIVE || Boolean.TRUE.equals(candidateUser.isDeleted())) {
+                continue;
+            }
+
+            boolean isVerifiedContact = Boolean.TRUE.equals(candidateUser.getEmailVerified())
+                    || Boolean.TRUE.equals(candidateUser.getPhoneVerified())
+                    || Boolean.TRUE.equals(candidateUser.getIdentityVerified());
+            if (!isVerifiedContact) {
+                continue;
+            }
+
+            if (!candidateProfile.hasRequiredDiscoveryFields()) {
                 continue;
             }
 

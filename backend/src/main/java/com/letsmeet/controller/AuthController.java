@@ -20,6 +20,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/auth")
 @Tag(name = "Authentication", description = "Endpoints for registration, login, token refresh and session state")
@@ -146,6 +148,42 @@ public class AuthController {
     public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         authService.resetPassword(request);
         return ResponseEntity.ok(ApiResponse.success("Password has been successfully updated. Please log in with your new password."));
+    }
+
+    @GetMapping("/verify-email")
+    @Operation(summary = "Verify member email address using verification token link")
+    public ResponseEntity<ApiResponse<Void>> verifyEmailGet(@RequestParam(name = "token") String token) {
+        authService.verifyEmail(token);
+        return ResponseEntity.ok(ApiResponse.success("Email verified successfully"));
+    }
+
+    @PostMapping("/verify-email")
+    @Operation(summary = "Verify member email address using token or code")
+    public ResponseEntity<ApiResponse<Void>> verifyEmailPost(
+            @RequestBody(required = false) Map<String, String> requestBody,
+            @RequestParam(required = false) String token
+    ) {
+        String rawToken = token;
+        if (rawToken == null && requestBody != null) {
+            rawToken = requestBody.get("token");
+            if (rawToken == null) {
+                rawToken = requestBody.get("otp");
+            }
+        }
+        authService.verifyEmail(rawToken);
+        return ResponseEntity.ok(ApiResponse.success("Email verified successfully"));
+    }
+
+    @PostMapping("/resend-verification")
+    @Operation(summary = "Resend email verification link")
+    public ResponseEntity<ApiResponse<Void>> resendVerification(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody(required = false) Map<String, String> requestBody
+    ) {
+        Long userId = userDetails != null ? userDetails.getId() : null;
+        String email = requestBody != null ? requestBody.get("email") : null;
+        authService.resendVerificationEmail(userId, email);
+        return ResponseEntity.ok(ApiResponse.success("Verification instructions have been sent to your email."));
     }
 
     private void setAuthCookies(HttpServletResponse response, AuthResponse authResponse) {

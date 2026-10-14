@@ -42,6 +42,7 @@ public class AuthService {
     private final UserPhotoRepository photoRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -69,6 +70,7 @@ public class AuthService {
                        UserPhotoRepository photoRepository,
                        RefreshTokenRepository refreshTokenRepository,
                        PasswordResetTokenRepository passwordResetTokenRepository,
+                       EmailVerificationTokenRepository emailVerificationTokenRepository,
                        EmailService emailService,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
@@ -80,6 +82,7 @@ public class AuthService {
         this.photoRepository = photoRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.emailVerificationTokenRepository = emailVerificationTokenRepository;
         this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -189,6 +192,7 @@ public class AuthService {
 
         persistRefreshToken(savedUser, refreshToken);
         emailService.sendWelcomeEmail(savedUser.getEmail(), savedUser.getFullName());
+        createAndSendEmailVerification(savedUser);
 
         UserProfileResponse userDto = mapToUserProfileResponse(savedUser, savedProfile, savedPreference);
         return new AuthResponse(accessToken, refreshToken, jwtExpiration, userDto);
@@ -455,6 +459,64 @@ public class AuthService {
         refreshTokenRepository.revokeAllByUserId(user.getId(), Instant.now());
     }
 
+    @Transactional
+    public void createAndSendEmailVerification(User user) {
+        if (user == null || user.getEmail() == null) return;
+        emailVerificationTokenRepository.deleteByUserId(user.getId());
+
+        String rawToken = SecurityUtils.generateSecureToken();
+        String tokenHash = SecurityUtils.hashSha256(rawToken);
+        Instant expiresAt = Instant.now().plusSeconds(24 * 3600); // 24 hours validity
+        EmailVerificationToken tokenEntity = new EmailVerificationToken(user, tokenHash, expiresAt);
+        emailVerificationTokenRepository.save(tokenEntity);
+
+        emailService.sendEmailVerification(user.getEmail(), rawToken, user.getFullName());
+    }
+
+    @Transactional
+    public void verifyEmail(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) {
+            throw new BadRequestException("Verification token is required.");
+        }
+        String tokenHash = SecurityUtils.hashSha256(rawToken.trim());
+        EmailVerificationToken tokenEntity = emailVerificationTokenRepository.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new BadRequestException("The verification link has expired or is invalid."));
+
+        if (!tokenEntity.isValid()) {
+            throw new BadRequestException("The verification token has expired or has already been used. Please request a new one.");
+        }
+
+        User user = tokenEntity.getUser();
+        user.setEmailVerified(true);
+        userRepository.save(user);
+
+        tokenEntity.setUsed(true);
+        tokenEntity.setUsedAt(Instant.now());
+        emailVerificationTokenRepository.save(tokenEntity);
+    }
+
+    @Transactional
+    public void resendVerificationEmail(Long currentUserId, String email) {
+        User user = null;
+        if (currentUserId != null) {
+            user = userRepository.findById(currentUserId).orElse(null);
+        }
+        if (user == null && email != null && !email.isBlank()) {
+            user = userRepository.findByEmail(email.toLowerCase().trim()).orElse(null);
+        }
+
+        // Avoid enumeration or leaking non-existent user state
+        if (user == null) {
+            return;
+        }
+
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            return; // Already verified
+        }
+
+        createAndSendEmailVerification(user);
+    }
+
     private void persistRefreshToken(User user, String rawRefreshToken) {
         String tokenHash = SecurityUtils.hashSha256(rawRefreshToken);
         Instant expiresAt = Instant.now().plusMillis(refreshExpiration);
@@ -471,6 +533,7 @@ public class AuthService {
         res.setVerified(user.isVerified());
         res.setIdentityVerified(user.isVerified());
         res.setPhoneVerified(Boolean.TRUE.equals(user.getPhoneVerified()));
+        res.setEmailVerified(Boolean.TRUE.equals(user.getEmailVerified()));
         res.setIsIncognito(Boolean.TRUE.equals(user.getIsIncognito()));
         res.setPhotoShieldEnabled(Boolean.TRUE.equals(user.getPhotoShieldEnabled()));
         res.setStatus(user.getStatus().name());

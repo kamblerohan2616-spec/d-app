@@ -33,6 +33,7 @@ public class DiscoveryProfileResponse {
     private List<String> additionalPhotos = new ArrayList<>();
     private List<String> photos = new ArrayList<>();
     private boolean verified;
+    private boolean emailVerified;
     private boolean photoShieldActive;
     private Integer distanceKm;
     private double discoveryRankingScore;
@@ -173,6 +174,9 @@ public class DiscoveryProfileResponse {
 
     public boolean isVerified() { return verified; }
     public void setVerified(boolean verified) { this.verified = verified; }
+
+    public boolean isEmailVerified() { return emailVerified; }
+    public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
 
     public boolean isPhotoShieldActive() { return photoShieldActive; }
     public void setPhotoShieldActive(boolean photoShieldActive) { this.photoShieldActive = photoShieldActive; }

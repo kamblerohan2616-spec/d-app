@@ -40,4 +40,19 @@ public class SmtpEmailService implements EmailService {
         message.setText("Welcome to Let's Meet, " + fullName + ".\n\nYour account has been created successfully.");
         mailSender.send(message);
     }
+
+    @Override
+    public void sendEmailVerification(String toEmail, String verificationToken, String fullName) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(from);
+        message.setTo(toEmail);
+        message.setSubject("Verify your Let's Meet email address");
+        message.setText("Hello " + (fullName != null ? fullName : "Member") + ",\n\n"
+                + "Please verify your email address to make your profile discoverable on Let's Meet. "
+                + "Click the link below or paste it into your browser (expires in 24 hours):\n\n"
+                + frontendUrl + "/verify-email?token=" + verificationToken + "\n\n"
+                + "If you did not create an account on Let's Meet, you can safely ignore this email.\n\n"
+                + "Warm regards,\nLet's Meet Team");
+        mailSender.send(message);
+    }
 }

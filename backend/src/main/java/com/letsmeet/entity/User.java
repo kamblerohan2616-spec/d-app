@@ -188,6 +188,33 @@ public class User {
         this.identityVerified = verified;
     }
 
+    public boolean isEmailVerified() {
+        return Boolean.TRUE.equals(emailVerified);
+    }
+
+    public boolean isPhoneVerified() {
+        return Boolean.TRUE.equals(phoneVerified);
+    }
+
+    public boolean isEligibleForDiscovery() {
+        if (status != UserStatus.ACTIVE || isDeleted()) {
+            return false;
+        }
+        if (Boolean.TRUE.equals(isIncognito)) {
+            return false;
+        }
+        boolean isVerifiedContact = Boolean.TRUE.equals(emailVerified)
+                || Boolean.TRUE.equals(phoneVerified)
+                || Boolean.TRUE.equals(identityVerified);
+        if (!isVerifiedContact) {
+            return false;
+        }
+        if (profile == null) {
+            return false;
+        }
+        return profile.hasRequiredDiscoveryFields();
+    }
+
     public void updateLastActive() {
         this.lastLoginAt = LocalDateTime.now();
     }

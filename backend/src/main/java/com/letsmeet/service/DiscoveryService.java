@@ -190,7 +190,23 @@ public class DiscoveryService {
                 continue;
             }
 
-            if (candidateUser.getStatus() != UserStatus.ACTIVE || !candidateUser.isVerified()) {
+            // EXACT DISCOVERY ELIGIBILITY RULE:
+            // 1. Account status ACTIVE and not deleted
+            // 2. Email or Phone verified (confirms communication ownership, NO Gov-ID/admin queue required)
+            // 3. Required profile fields: firstName, lastName, gender, dateOfBirth
+            // 4. Server-calculated age >= 18
+            if (candidateUser.getStatus() != UserStatus.ACTIVE || Boolean.TRUE.equals(candidateUser.isDeleted())) {
+                continue;
+            }
+
+            boolean isVerifiedContact = Boolean.TRUE.equals(candidateUser.getEmailVerified())
+                    || Boolean.TRUE.equals(candidateUser.getPhoneVerified())
+                    || Boolean.TRUE.equals(candidateUser.getIdentityVerified());
+            if (!isVerifiedContact) {
+                continue;
+            }
+
+            if (!candidateProfile.hasRequiredDiscoveryFields()) {
                 continue;
             }
 
@@ -396,6 +412,7 @@ public class DiscoveryService {
             item.setLifestyle(candidateProfile.getLifestyle());
             item.setInterests(candidateProfile.getInterests());
             item.setVerified(candidateUser.isVerified());
+            item.setEmailVerified(Boolean.TRUE.equals(candidateUser.getEmailVerified()));
             item.setCompatibilityScore(organicScore);
             item.setDiscoveryRankingScore(rankingScore);
             if (result != null) {

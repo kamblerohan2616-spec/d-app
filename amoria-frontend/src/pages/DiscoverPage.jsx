@@ -122,7 +122,11 @@ export const DiscoverPage = () => {
         }
       }
 
-      const res = await discoveryApi.getCandidates(appliedFilters);
+      const queryFilters = {
+        ...appliedFilters,
+        allProfiles: mode === 'all',
+      };
+      const res = await discoveryApi.getCandidates(queryFilters);
       if (res.success && Array.isArray(res.data)) {
         setCandidates(res.data);
         setCurrentIndex(0);

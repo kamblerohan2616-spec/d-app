@@ -363,8 +363,24 @@ public class UserProfile {
     public Set<Interest> getInterestsSet() { return interests; }
     public void setInterestsSet(Set<Interest> interests) { this.interests = interests; }
 
+    public Integer calculateAge() {
+        if (dateOfBirth == null) return null;
+        LocalDate today = LocalDate.now();
+        if (dateOfBirth.isAfter(today)) return null;
+        return java.time.Period.between(dateOfBirth, today).getYears();
+    }
+
     public int getAge() {
-        if (dateOfBirth == null) return 25;
-        return LocalDate.now().getYear() - dateOfBirth.getYear();
+        Integer calculated = calculateAge();
+        return calculated != null ? calculated : 0;
+    }
+
+    public boolean hasRequiredDiscoveryFields() {
+        if (firstName == null || firstName.trim().isEmpty()) return false;
+        if (lastName == null || lastName.trim().isEmpty()) return false;
+        if (gender == null) return false;
+        if (dateOfBirth == null || dateOfBirth.isAfter(LocalDate.now())) return false;
+        Integer calculatedAge = calculateAge();
+        return calculatedAge != null && calculatedAge >= 18;
     }
 }

@@ -31,4 +31,16 @@ public class DevEmailService implements EmailService {
     public void sendWelcomeEmail(String toEmail, String fullName) {
         log.info("[LET'S MEET SECURE MAIL DISPATCH] Welcome to Let's Meet, {} ({})", fullName, toEmail);
     }
+
+    @Override
+    public void sendEmailVerification(String toEmail, String verificationToken, String fullName) {
+        String verifyUrl = frontendUrl + "/verify-email?token=" + verificationToken;
+        log.info("================================================================================");
+        log.info("[LET'S MEET SECURE MAIL DISPATCH] Email Verification Link Requested");
+        log.info("Recipient: {} ({})", fullName, toEmail);
+        log.info("Verification URL: {}", verifyUrl);
+        log.info("Token: {}", verificationToken);
+        log.info("Expires in: 24 hours");
+        log.info("================================================================================");
+    }
 }

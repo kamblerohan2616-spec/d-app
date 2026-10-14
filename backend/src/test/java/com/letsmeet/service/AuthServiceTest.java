@@ -15,6 +15,8 @@ import com.letsmeet.entity.enums.UserStatus;
 import com.letsmeet.exception.BadRequestException;
 import com.letsmeet.exception.ConflictException;
 import com.letsmeet.exception.UnauthorizedException;
+import com.letsmeet.entity.EmailVerificationToken;
+import com.letsmeet.repository.EmailVerificationTokenRepository;
 import com.letsmeet.repository.PasswordResetTokenRepository;
 import com.letsmeet.repository.RefreshTokenRepository;
 import com.letsmeet.repository.RoleRepository;
@@ -64,6 +66,8 @@ public class AuthServiceTest {
     private RefreshTokenRepository refreshTokenRepository;
     @Mock
     private PasswordResetTokenRepository passwordResetTokenRepository;
+    @Mock
+    private EmailVerificationTokenRepository emailVerificationTokenRepository;
     @Mock
     private EmailService emailService;
     @Mock
@@ -121,6 +125,8 @@ public class AuthServiceTest {
         assertEquals("mock_refresh_jwt", res.getRefreshToken());
         verify(refreshTokenRepository, times(1)).save(any(RefreshToken.class));
         verify(emailService, times(1)).sendWelcomeEmail(any(), any());
+        verify(emailVerificationTokenRepository, times(1)).save(any(EmailVerificationToken.class));
+        verify(emailService, times(1)).sendEmailVerification(any(), any(), any());
     }
 
     @Test
@@ -358,5 +364,56 @@ public class AuthServiceTest {
         assertTrue(resetToken.isUsed());
         verify(userRepository, times(1)).save(sampleUser);
         verify(refreshTokenRepository, times(1)).revokeAllByUserId(eq(sampleUser.getId()), any());
+    }
+
+    @Test
+    void verifyEmail_ValidToken_SetsEmailVerifiedTrue() {
+        String rawToken = "valid_email_token_12345";
+        String tokenHash = SecurityUtils.hashSha256(rawToken);
+
+        EmailVerificationToken token = new EmailVerificationToken(sampleUser, tokenHash, Instant.now().plusSeconds(3600));
+
+        when(emailVerificationTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(token));
+
+        authService.verifyEmail(rawToken);
+
+        assertTrue(sampleUser.isEmailVerified(), "User email must be marked as verified");
+        assertTrue(token.isUsed(), "Token must be marked as used");
+        assertNotNull(token.getUsedAt(), "Token usedAt must be set");
+        verify(userRepository, times(1)).save(sampleUser);
+        verify(emailVerificationTokenRepository, times(1)).save(token);
+    }
+
+    @Test
+    void verifyEmail_InvalidToken_ThrowsBadRequest() {
+        String rawToken = "unknown_token";
+        String tokenHash = SecurityUtils.hashSha256(rawToken);
+
+        when(emailVerificationTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.empty());
+
+        assertThrows(BadRequestException.class, () -> authService.verifyEmail(rawToken));
+    }
+
+    @Test
+    void verifyEmail_ExpiredToken_ThrowsBadRequest() {
+        String rawToken = "expired_token";
+        String tokenHash = SecurityUtils.hashSha256(rawToken);
+
+        EmailVerificationToken token = new EmailVerificationToken(sampleUser, tokenHash, Instant.now().minusSeconds(10));
+
+        when(emailVerificationTokenRepository.findByTokenHash(tokenHash)).thenReturn(Optional.of(token));
+
+        assertThrows(BadRequestException.class, () -> authService.verifyEmail(rawToken));
+    }
+
+    @Test
+    void resendVerificationEmail_SendsNewToken() {
+        when(userRepository.findById(sampleUser.getId())).thenReturn(Optional.of(sampleUser));
+
+        authService.resendVerificationEmail(sampleUser.getId(), null);
+
+        verify(emailVerificationTokenRepository, times(1)).deleteByUserId(sampleUser.getId());
+        verify(emailVerificationTokenRepository, times(1)).save(any(EmailVerificationToken.class));
+        verify(emailService, times(1)).sendEmailVerification(eq(sampleUser.getEmail()), any(), eq(sampleUser.getFullName()));
     }
 }
