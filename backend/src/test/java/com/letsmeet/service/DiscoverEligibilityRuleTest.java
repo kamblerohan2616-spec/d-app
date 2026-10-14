@@ -290,4 +290,24 @@ public class DiscoverEligibilityRuleTest {
 
         assertTrue(feed.isEmpty(), "Users must never discover themselves");
     }
+
+    @Test
+    @DisplayName("8. Identity verification alone without email or phone verification does not grant discovery eligibility")
+    void testIdentityVerificationAloneWithoutContactVerification_Excluded() {
+        UserProfile candidate = createCandidate(70L, "govonly@letsmeet.test", "GovOnly", "User",
+                Gender.FEMALE, LocalDate.now().minusYears(25), false, UserStatus.ACTIVE);
+        candidate.getUser().setIdentityVerified(true);
+        candidate.getUser().setEmailVerified(false);
+        candidate.getUser().setPhoneVerified(false);
+
+        when(profileRepository.findAll()).thenReturn(List.of(candidate));
+
+        List<DiscoveryProfileResponse> feed = discoveryService.getDiscoveryCandidatesFiltered(
+                10L, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                true, false
+        );
+
+        assertTrue(feed.isEmpty(), "User with only government ID but no verified email or phone must be excluded");
+        assertFalse(candidate.getUser().isEligibleForDiscovery(), "User entity isEligibleForDiscovery must return false");
+    }
 }

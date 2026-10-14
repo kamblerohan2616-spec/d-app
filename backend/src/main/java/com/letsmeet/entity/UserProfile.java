@@ -351,11 +351,14 @@ public class UserProfile {
     }
 
     public String getInterests() {
-        if (csvInterests != null) {
+        if (csvInterests != null && !csvInterests.trim().isEmpty()) {
             return csvInterests;
         }
         if (interests != null && !interests.isEmpty()) {
             return interests.stream().map(Interest::getName).collect(java.util.stream.Collectors.joining(", "));
+        }
+        if (user != null && user.getInterests() != null && !user.getInterests().isEmpty()) {
+            return user.getInterests().stream().map(Interest::getName).collect(java.util.stream.Collectors.joining(", "));
         }
         return null;
     }

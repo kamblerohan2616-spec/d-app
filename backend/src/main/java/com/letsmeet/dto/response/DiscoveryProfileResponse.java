@@ -52,6 +52,10 @@ public class DiscoveryProfileResponse {
     private String religion;
     private String community;
     private String motherTongue;
+    // Interaction status fields
+    private boolean liked;
+    private boolean matched;
+    private String previousAction;
 
     public DiscoveryProfileResponse() {}
 
@@ -204,4 +208,13 @@ public class DiscoveryProfileResponse {
 
     public String getMotherTongue() { return motherTongue; }
     public void setMotherTongue(String s) { this.motherTongue = s; }
+
+    public boolean isLiked() { return liked; }
+    public void setLiked(boolean liked) { this.liked = liked; }
+
+    public boolean isMatched() { return matched; }
+    public void setMatched(boolean matched) { this.matched = matched; }
+
+    public String getPreviousAction() { return previousAction; }
+    public void setPreviousAction(String previousAction) { this.previousAction = previousAction; }
 }

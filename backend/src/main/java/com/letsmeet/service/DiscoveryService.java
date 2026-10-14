@@ -2,6 +2,7 @@ package com.letsmeet.service;
 
 import com.letsmeet.dto.response.DiscoveryProfileResponse;
 import com.letsmeet.entity.*;
+import com.letsmeet.entity.enums.ActionType;
 import com.letsmeet.entity.enums.Gender;
 import com.letsmeet.entity.enums.ProfileVisibility;
 import com.letsmeet.entity.enums.RelationshipIntention;
@@ -132,14 +133,16 @@ public class DiscoveryService {
         UserProfile currentProfile = profileRepository.findByUserId(currentUserId).orElse(null);
         UserPreference currentPreference = preferenceRepository.findByUserId(currentUserId).orElse(null);
 
-        // 1. Gather all excluded IDs
+        // 1. Gather all excluded IDs and existing interactions
         Set<Long> excludedIds = new HashSet<>();
         excludedIds.add(currentUserId);
 
-        if (!includeInteracted) {
-            List<Like> interactions = likeRepository.findByUserId(currentUserId);
-            for (Like l : interactions) {
-                if (l.getTargetUser() != null) {
+        Map<Long, Like> userInteractions = new HashMap<>();
+        List<Like> interactions = likeRepository.findByUserId(currentUserId);
+        for (Like l : interactions) {
+            if (l.getTargetUser() != null) {
+                userInteractions.put(l.getTargetUser().getId(), l);
+                if (!includeInteracted) {
                     excludedIds.add(l.getTargetUser().getId());
                 }
             }
@@ -200,8 +203,7 @@ public class DiscoveryService {
             }
 
             boolean isVerifiedContact = Boolean.TRUE.equals(candidateUser.getEmailVerified())
-                    || Boolean.TRUE.equals(candidateUser.getPhoneVerified())
-                    || Boolean.TRUE.equals(candidateUser.getIdentityVerified());
+                    || Boolean.TRUE.equals(candidateUser.getPhoneVerified());
             if (!isVerifiedContact) {
                 continue;
             }
@@ -385,6 +387,7 @@ public class DiscoveryService {
             }
             Integer organicScore = result != null ? result.getScore() : null;
 
+            Like prevInteraction = userInteractions.get(candidateUser.getId());
             boolean isBoosted = profileBoostRepository.hasActiveBoost(candidateUser.getId(), now);
             double rankingScore = organicScore != null
                     ? organicScore + (isBoosted ? 15.0 : 0.0)
@@ -415,6 +418,14 @@ public class DiscoveryService {
             item.setEmailVerified(Boolean.TRUE.equals(candidateUser.getEmailVerified()));
             item.setCompatibilityScore(organicScore);
             item.setDiscoveryRankingScore(rankingScore);
+            if (prevInteraction != null) {
+                item.setPreviousAction(prevInteraction.getActionType() != null ? prevInteraction.getActionType().name() : null);
+                item.setLiked(prevInteraction.getActionType() == ActionType.LIKE || prevInteraction.getActionType() == ActionType.SPECIAL_INTEREST);
+            } else {
+                item.setPreviousAction(null);
+                item.setLiked(false);
+            }
+            item.setMatched(isMatched);
             if (result != null) {
                 item.setDistanceKm(result.getDistanceKm());
                 item.setWhyConnect(result.getWhyConnect());
@@ -467,6 +478,15 @@ public class DiscoveryService {
         }
 
         // Section filtering & sorting
+        Comparator<DiscoveryProfileResponse> defaultComparator = (a, b) -> {
+            boolean aInteracted = a.getPreviousAction() != null;
+            boolean bInteracted = b.getPreviousAction() != null;
+            if (aInteracted != bInteracted) {
+                return aInteracted ? 1 : -1;
+            }
+            return Double.compare(b.getDiscoveryRankingScore(), a.getDiscoveryRankingScore());
+        };
+
         if (sectionStr != null && !sectionStr.isBlank()) {
             switch (sectionStr.toLowerCase()) {
                 case "highest_compatibility":
@@ -507,11 +527,11 @@ public class DiscoveryService {
                             .collect(Collectors.toList());
                     break;
                 default:
-                    rankedCandidates.sort((a, b) -> Double.compare(b.getDiscoveryRankingScore(), a.getDiscoveryRankingScore()));
+                    rankedCandidates.sort(defaultComparator);
                     break;
             }
         } else {
-            rankedCandidates.sort((a, b) -> Double.compare(b.getDiscoveryRankingScore(), a.getDiscoveryRankingScore()));
+            rankedCandidates.sort(defaultComparator);
         }
 
         return rankedCandidates;

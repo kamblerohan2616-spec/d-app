@@ -19,8 +19,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.letsmeet.entity.Interest;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class UserProfileService {
@@ -38,6 +41,7 @@ public class UserProfileService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final AuditLogRepository auditLogRepository;
     private final DailyIntroductionRepository dailyIntroductionRepository;
+    private final InterestRepository interestRepository;
 
     @Autowired
     public UserProfileService(UserRepository userRepository,
@@ -52,7 +56,8 @@ public class UserProfileService {
                               PhotoAccessRequestRepository photoAccessRequestRepository,
                               RefreshTokenRepository refreshTokenRepository,
                               AuditLogRepository auditLogRepository,
-                              DailyIntroductionRepository dailyIntroductionRepository) {
+                              DailyIntroductionRepository dailyIntroductionRepository,
+                              @Autowired(required = false) InterestRepository interestRepository) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.preferenceRepository = preferenceRepository;
@@ -66,6 +71,7 @@ public class UserProfileService {
         this.refreshTokenRepository = refreshTokenRepository;
         this.auditLogRepository = auditLogRepository;
         this.dailyIntroductionRepository = dailyIntroductionRepository;
+        this.interestRepository = interestRepository;
     }
 
     public UserProfileService(UserRepository userRepository,
@@ -79,7 +85,7 @@ public class UserProfileService {
                               MembershipEntitlementService entitlementService) {
         this(userRepository, profileRepository, preferenceRepository, photoRepository,
              matchRepository, blockRepository, fileStorageService, authService,
-             entitlementService, null, null, null, null);
+             entitlementService, null, null, null, null, null);
     }
 
     public static class PhotoViewResult {
@@ -191,10 +197,14 @@ public class UserProfileService {
         if (request.getPhotoShieldEnabled() != null) {
             if (Boolean.TRUE.equals(request.getPhotoShieldEnabled())) {
                 if (entitlementService != null && !entitlementService.hasPhotoShield(userId)) {
-                    throw new ForbiddenException("Photo Shield is an exclusive feature for Let's Meet Plus/Premium members. Please upgrade your plan to enable Photo Shield.");
+                    // Gracefully prevent enabling without crashing profile edit for non-entitled members
+                    user.setPhotoShieldEnabled(false);
+                } else {
+                    user.setPhotoShieldEnabled(true);
                 }
+            } else {
+                user.setPhotoShieldEnabled(false);
             }
-            user.setPhotoShieldEnabled(request.getPhotoShieldEnabled());
         }
         if (request.getIsIncognito() != null) {
             user.setIsIncognito(request.getIsIncognito());
@@ -235,7 +245,23 @@ public class UserProfileService {
         if (request.getLifestyleSmoking() != null) profile.setLifestyleSmoking(request.getLifestyleSmoking());
         if (request.getLifestyleDrinking() != null) profile.setLifestyleDrinking(request.getLifestyleDrinking());
         if (request.getLifestyleExercise() != null) profile.setLifestyleExercise(request.getLifestyleExercise());
-        if (request.getInterests() != null) profile.setInterests(request.getInterests());
+        if (request.getInterests() != null) {
+            profile.setInterests(request.getInterests());
+            if (interestRepository != null) {
+                String[] parts = request.getInterests().split(",");
+                Set<Interest> userInterests = new HashSet<>();
+                for (String part : parts) {
+                    String clean = part.trim();
+                    if (!clean.isEmpty()) {
+                        Interest interest = interestRepository.findByName(clean)
+                                .orElseGet(() -> interestRepository.save(new Interest(clean, "GENERAL")));
+                        userInterests.add(interest);
+                    }
+                }
+                user.setInterests(userInterests);
+                userRepository.save(user);
+            }
+        }
         if (request.getPrimaryPhotoUrl() != null) profile.setPrimaryPhotoUrl(request.getPrimaryPhotoUrl());
 
         if (request.getDateOfBirth() != null) {
@@ -397,9 +423,12 @@ public class UserProfileService {
             throw new ForbiddenException("Unauthorized IDOR attempt: You do not own this photo.");
         }
 
-        if (photo.getPhotoUrl() != null && photo.getPhotoUrl().contains("/photos/view/")) {
-            String fileName = photo.getPhotoUrl().substring(photo.getPhotoUrl().lastIndexOf("/") + 1);
-            fileStorageService.deletePhoto(fileName);
+        if (photo.getPhotoUrl() != null) {
+            String url = photo.getPhotoUrl();
+            if (url.contains("/photos/view/") || url.contains("/uploads/")) {
+                String fileName = url.substring(url.lastIndexOf("/") + 1);
+                fileStorageService.deletePhoto(fileName);
+            }
         }
 
         photoRepository.delete(photo);

@@ -86,6 +86,7 @@ public class SecurityConfig {
                                 "/api/legal/grievance",
                                 "/api/legal/privacy-request",
                                 "/api/profile/photos/view/**",
+                                "/uploads/**",
                                 "/api/webhooks/**",
                                 "/ws/**",
                                 "/swagger-ui/**",

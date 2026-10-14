@@ -50,8 +50,10 @@ public class DiscoveryController {
             @RequestParam(required = false) String education,
             @RequestParam(required = false) String section,
             @RequestParam(required = false, defaultValue = "true") Boolean allProfiles,
-            @RequestParam(required = false, defaultValue = "false") Boolean includeInteracted
+            @RequestParam(required = false) Boolean includeInteracted
     ) {
+        boolean effectiveAllProfiles = allProfiles == null || allProfiles;
+        boolean effectiveIncludeInteracted = includeInteracted != null ? includeInteracted : effectiveAllProfiles;
         List<DiscoveryProfileResponse> candidates = discoveryService.getDiscoveryCandidatesFiltered(
                 userDetails.getId(),
                 minAge,
@@ -73,8 +75,8 @@ public class DiscoveryController {
                 motherTongue,
                 education,
                 section,
-                Boolean.TRUE.equals(allProfiles),
-                Boolean.TRUE.equals(includeInteracted)
+                effectiveAllProfiles,
+                effectiveIncludeInteracted
         );
         return ResponseEntity.ok(ApiResponse.success(candidates));
     }

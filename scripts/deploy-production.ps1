@@ -43,7 +43,7 @@ scp "$RootPath\deploy.tar.gz" $ServerDest
 # 5. Extract and Restart on VPS via SSH
 Write-Host "--> 5. Reloading application on Hostinger VPS..." -ForegroundColor Yellow
 Write-Host "Please enter your VPS root password one more time to reload services:" -ForegroundColor Green
-$RemoteCmd = 'cd /var/www/amoria ; tar -zxvf deploy.tar.gz ; mkdir -p /var/www/amoria/frontend/dist /var/www/amoria/backend /var/letsmeet/uploads/photos ; cp -rf dist/* /var/www/amoria/frontend/dist/ ; cp -rf dist/* /var/www/amoria/ ; cp -f app.jar /var/www/amoria/backend/app.jar ; cp -f amoria-backend-1.0.0-SNAPSHOT.jar /var/www/amoria/backend/ ; chown -R www-data:www-data /var/letsmeet/uploads ; chmod -R 755 /var/letsmeet/uploads ; systemctl restart amoria.service ; systemctl reload nginx'
+$RemoteCmd = 'cd /var/www/amoria ; tar -zxvf deploy.tar.gz ; mkdir -p /var/www/amoria/frontend/dist /var/www/amoria/backend /var/letsmeet/uploads/photos ; cp -rf dist/* /var/www/amoria/frontend/dist/ ; cp -rf dist/* /var/www/amoria/ ; cp -f app.jar /var/www/amoria/backend/app.jar ; cp -f amoria-backend-1.0.0-SNAPSHOT.jar /var/www/amoria/backend/ ; chown -R www-data:www-data /var/letsmeet/uploads ; chmod -R 775 /var/letsmeet/uploads ; chmod -R 777 /var/letsmeet/uploads/photos ; systemctl restart amoria.service ; systemctl reload nginx'
 ssh "root@$ServerIP" $RemoteCmd
 
 Write-Host "==========================================================" -ForegroundColor Green

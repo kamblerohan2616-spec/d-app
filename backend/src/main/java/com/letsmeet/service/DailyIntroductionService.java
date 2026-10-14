@@ -161,8 +161,7 @@ public class DailyIntroductionService {
             }
 
             boolean isVerifiedContact = Boolean.TRUE.equals(candidateUser.getEmailVerified())
-                    || Boolean.TRUE.equals(candidateUser.getPhoneVerified())
-                    || Boolean.TRUE.equals(candidateUser.getIdentityVerified());
+                    || Boolean.TRUE.equals(candidateUser.getPhoneVerified());
             if (!isVerifiedContact) {
                 continue;
             }

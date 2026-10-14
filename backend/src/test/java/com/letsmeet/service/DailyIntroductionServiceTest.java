@@ -69,9 +69,11 @@ public class DailyIntroductionServiceTest {
         candidateUser = new User("candidate@letsmeet.test", "hash");
         candidateUser.setId(2L);
         candidateUser.setStatus(UserStatus.ACTIVE);
-        candidateUser.setIdentityVerified(true);
+        candidateUser.setEmailVerified(true);
 
         candidateProfile = new UserProfile(candidateUser);
+        candidateProfile.setFirstName("Priya");
+        candidateProfile.setLastName("Sharma");
         candidateProfile.setGender(Gender.FEMALE);
         candidateProfile.setDateOfBirth(LocalDate.now().minusYears(26));
     }

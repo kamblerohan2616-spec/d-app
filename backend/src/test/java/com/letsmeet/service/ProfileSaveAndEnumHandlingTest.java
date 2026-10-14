@@ -49,6 +49,8 @@ public class ProfileSaveAndEnumHandlingTest {
     private MembershipEntitlementService entitlementService;
     @Mock
     private DailyIntroductionRepository dailyIntroductionRepository;
+    @Mock
+    private InterestRepository interestRepository;
 
     @InjectMocks
     private UserProfileService userProfileService;
@@ -153,5 +155,52 @@ public class ProfileSaveAndEnumHandlingTest {
         assertNotNull(response.getBody());
         assertEquals("INVALID_INPUT_FORMAT", response.getBody().getCode());
         assertFalse(response.getBody().isSuccess());
+    }
+
+    @Test
+    @DisplayName("Non-entitled user attempting to enable Photo Shield does not crash profile save; shield remains disabled")
+    void testPhotoShieldForNonEntitledUserGracefulFallback() {
+        User user = new User("free@letsmeet.test", "hash");
+        user.setId(20L);
+        UserProfile profile = new UserProfile(user);
+
+        when(userRepository.findById(20L)).thenReturn(Optional.of(user));
+        when(profileRepository.findByUserId(20L)).thenReturn(Optional.of(profile));
+        when(profileRepository.save(any(UserProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(entitlementService.hasPhotoShield(20L)).thenReturn(false);
+
+        UpdateProfileRequest req = new UpdateProfileRequest();
+        req.setPhotoShieldEnabled(true);
+        req.setBio("Updated bio");
+
+        assertDoesNotThrow(() -> userProfileService.updateProfile(20L, req));
+        assertFalse(user.isPhotoShieldEnabled(), "Photo shield must remain false for non-entitled member without throwing 403");
+        assertEquals("Updated bio", profile.getBio());
+    }
+
+    @Test
+    @DisplayName("Interests are persisted to both profile and user entity join records")
+    void testInterestsPersistedToUserAndUserProfile() {
+        User user = new User("user@letsmeet.test", "hash");
+        user.setId(30L);
+        UserProfile profile = new UserProfile(user);
+
+        when(userRepository.findById(30L)).thenReturn(Optional.of(user));
+        when(profileRepository.findByUserId(30L)).thenReturn(Optional.of(profile));
+        when(profileRepository.save(any(UserProfile.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        com.letsmeet.entity.Interest art = new com.letsmeet.entity.Interest("Art", "CULTURE");
+        com.letsmeet.entity.Interest yoga = new com.letsmeet.entity.Interest("Yoga", "FITNESS");
+        when(interestRepository.findByName("Art")).thenReturn(Optional.of(art));
+        when(interestRepository.findByName("Yoga")).thenReturn(Optional.of(yoga));
+
+        UpdateProfileRequest req = new UpdateProfileRequest();
+        req.setInterests("Art, Yoga");
+
+        userProfileService.updateProfile(30L, req);
+
+        assertEquals("Art, Yoga", profile.getInterests());
+        assertEquals(2, user.getInterests().size());
+        verify(userRepository, atLeastOnce()).save(user);
     }
 }

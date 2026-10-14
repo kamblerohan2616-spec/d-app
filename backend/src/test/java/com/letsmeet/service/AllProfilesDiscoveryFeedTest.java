@@ -68,8 +68,11 @@ public class AllProfilesDiscoveryFeedTest {
         userAlice.setId(101L);
         userAlice.setStatus(UserStatus.ACTIVE);
         userAlice.setVerified(true);
+        userAlice.setEmailVerified(true);
 
         profileAlice = new UserProfile(userAlice);
+        profileAlice.setFirstName("Alice");
+        profileAlice.setLastName("Sharma");
         profileAlice.setGender(Gender.FEMALE);
         profileAlice.setDateOfBirth(LocalDate.now().minusYears(28));
         profileAlice.setRelationshipIntention(RelationshipIntention.MARRIAGE);
@@ -86,8 +89,11 @@ public class AllProfilesDiscoveryFeedTest {
         userBob.setId(102L);
         userBob.setStatus(UserStatus.ACTIVE);
         userBob.setVerified(true);
+        userBob.setEmailVerified(true);
 
         profileBob = new UserProfile(userBob);
+        profileBob.setFirstName("Bob");
+        profileBob.setLastName("Jones");
         profileBob.setGender(Gender.MALE);
         profileBob.setDateOfBirth(LocalDate.now().minusYears(32));
         profileBob.setRelationshipIntention(RelationshipIntention.CASUAL);
@@ -104,8 +110,11 @@ public class AllProfilesDiscoveryFeedTest {
         userPriya.setId(201L);
         userPriya.setStatus(UserStatus.ACTIVE);
         userPriya.setVerified(true);
+        userPriya.setEmailVerified(true);
 
         publicCandidatePriya = new UserProfile(userPriya);
+        publicCandidatePriya.setFirstName("Priya");
+        publicCandidatePriya.setLastName("Deshmukh");
         publicCandidatePriya.setGender(Gender.FEMALE);
         publicCandidatePriya.setDateOfBirth(LocalDate.now().minusYears(29));
         publicCandidatePriya.setRelationshipIntention(RelationshipIntention.BUSINESS_NETWORKING);
@@ -212,20 +221,35 @@ public class AllProfilesDiscoveryFeedTest {
         blockedUser.setId(301L);
         blockedUser.setStatus(UserStatus.ACTIVE);
         blockedUser.setVerified(true);
+        blockedUser.setEmailVerified(true);
         UserProfile blockedProfile = new UserProfile(blockedUser);
+        blockedProfile.setFirstName("Blocked");
+        blockedProfile.setLastName("User");
+        blockedProfile.setGender(Gender.MALE);
+        blockedProfile.setDateOfBirth(LocalDate.now().minusYears(25));
 
         User incognitoUser = new User("incog@letsmeet.test", "hash");
         incognitoUser.setId(302L);
         incognitoUser.setStatus(UserStatus.ACTIVE);
         incognitoUser.setVerified(true);
+        incognitoUser.setEmailVerified(true);
         incognitoUser.setIsIncognito(true);
         UserProfile incognitoProfile = new UserProfile(incognitoUser);
+        incognitoProfile.setFirstName("Incog");
+        incognitoProfile.setLastName("User");
+        incognitoProfile.setGender(Gender.MALE);
+        incognitoProfile.setDateOfBirth(LocalDate.now().minusYears(25));
 
         User unverifiedUser = new User("unver@letsmeet.test", "hash");
         unverifiedUser.setId(303L);
         unverifiedUser.setStatus(UserStatus.ACTIVE);
         unverifiedUser.setVerified(false);
+        unverifiedUser.setEmailVerified(false);
         UserProfile unverifiedProfile = new UserProfile(unverifiedUser);
+        unverifiedProfile.setFirstName("Unverified");
+        unverifiedProfile.setLastName("User");
+        unverifiedProfile.setGender(Gender.MALE);
+        unverifiedProfile.setDateOfBirth(LocalDate.now().minusYears(25));
 
         when(profileRepository.findAll()).thenReturn(List.of(blockedProfile, incognitoProfile, unverifiedProfile));
 
@@ -235,5 +259,27 @@ public class AllProfilesDiscoveryFeedTest {
         );
 
         assertTrue(candidates.isEmpty(), "Blocked, incognito, and unverified users must never appear in discovery feeds");
+    }
+
+    @Test
+    @DisplayName("Explore All with includeInteracted returns previously liked candidates with interaction status")
+    void testExploreAllWithIncludeInteractedReturnsCandidatesWithStatus() {
+        when(profileRepository.findByUserId(101L)).thenReturn(Optional.of(profileAlice));
+        when(preferenceRepository.findByUserId(101L)).thenReturn(Optional.of(preferenceAlice));
+
+        com.letsmeet.entity.Like interaction = new com.letsmeet.entity.Like(userAlice, publicCandidatePriya.getUser(), com.letsmeet.entity.enums.ActionType.LIKE);
+        when(likeRepository.findByUserId(101L)).thenReturn(List.of(interaction));
+        when(blockRepository.findAllBlockedUserIdsForUser(101L)).thenReturn(Collections.emptyList());
+        when(profileRepository.findAll()).thenReturn(List.of(publicCandidatePriya));
+        when(photoRepository.findByUserIdIn(anyList())).thenReturn(Collections.emptyList());
+
+        List<DiscoveryProfileResponse> candidates = discoveryService.getDiscoveryCandidatesFiltered(
+                101L, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                true, true
+        );
+
+        assertEquals(1, candidates.size());
+        assertTrue(candidates.get(0).isLiked(), "Candidate must be flagged as previously liked");
+        assertEquals("LIKE", candidates.get(0).getPreviousAction());
     }
 }

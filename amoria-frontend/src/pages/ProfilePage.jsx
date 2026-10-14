@@ -54,11 +54,18 @@ export const ProfilePage = () => {
     gender: '',
     relationshipIntention: '',
     city: '',
+    state: '',
     country: '',
     profession: '',
+    company: '',
     education: '',
+    university: '',
+    heightCm: '',
     bio: '',
     interests: [],
+    lifestyleSmoking: '',
+    lifestyleDrinking: '',
+    lifestyleExercise: '',
     shieldPrivatePhotos: false,
     maritalStatus: '',
     childrenStatus: '',
@@ -91,11 +98,18 @@ export const ProfilePage = () => {
           gender: res.data.gender || '',
           relationshipIntention: res.data.relationshipIntention || 'FRIENDSHIP_SOCIAL',
           city: res.data.city || '',
+          state: res.data.state || '',
           country: res.data.country || '',
-          profession: res.data.profession || '',
-          education: res.data.education || '',
-          bio: res.data.bio || '',
+          profession: res.data.profession || res.data.occupation || '',
+          company: res.data.company || '',
+          education: res.data.education || res.data.educationLevel || '',
+          university: res.data.university || '',
+          heightCm: res.data.heightCm !== null && res.data.heightCm !== undefined ? res.data.heightCm : '',
+          bio: res.data.bio || res.data.aboutMe || '',
           interests: interestList,
+          lifestyleSmoking: res.data.lifestyleSmoking || '',
+          lifestyleDrinking: res.data.lifestyleDrinking || '',
+          lifestyleExercise: res.data.lifestyleExercise || '',
           shieldPrivatePhotos: Boolean(res.data.shieldPrivatePhotos !== undefined ? res.data.shieldPrivatePhotos : res.data.photoShieldEnabled),
           maritalStatus: res.data.maritalStatus || '',
           childrenStatus: res.data.childrenStatus || '',
@@ -140,8 +154,12 @@ export const ProfilePage = () => {
     if (saving) return;
     setSaving(true);
     try {
+      const isEntitledToShield = profileData?.subscriptionPlan === 'PLUS' || profileData?.subscriptionPlan === 'PREMIUM';
+      const shieldValue = isEntitledToShield ? Boolean(editForm.shieldPrivatePhotos) : false;
+
       const payload = {
         ...editForm,
+        heightCm: editForm.heightCm ? parseInt(editForm.heightCm, 10) : null,
         childrenCount: editForm.childrenCount ? parseInt(editForm.childrenCount, 10) : null,
         interests: Array.isArray(editForm.interests) ? editForm.interests.join(',') : editForm.interests,
         maritalStatus: editForm.maritalStatus || null,
@@ -151,8 +169,8 @@ export const ProfilePage = () => {
         remarriageTimeline: editForm.remarriageTimeline || null,
         gender: editForm.gender || null,
         relationshipIntention: editForm.relationshipIntention || null,
-        shieldPrivatePhotos: Boolean(editForm.shieldPrivatePhotos),
-        photoShieldEnabled: Boolean(editForm.shieldPrivatePhotos),
+        shieldPrivatePhotos: shieldValue,
+        photoShieldEnabled: shieldValue,
         secondChancePrivacy: editForm.secondChancePrivacy || 'PUBLIC',
         remarriagePrivacy: editForm.secondChancePrivacy || 'PUBLIC',
       };
@@ -183,8 +201,8 @@ export const ProfilePage = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.warning('Photo file size must be under 5MB.');
+    if (file.size > 10 * 1024 * 1024) {
+      toast.warning('Photo file size must be under 10MB.');
       return;
     }
 

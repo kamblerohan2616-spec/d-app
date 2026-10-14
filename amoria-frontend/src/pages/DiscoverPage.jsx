@@ -14,6 +14,7 @@ import {
   MoreVertical,
   CheckCircle2,
   Compass,
+  RotateCcw,
 } from 'lucide-react';
 import discoveryApi from '../api/discoveryApi';
 import safetyApi from '../api/safetyApi';
@@ -36,7 +37,7 @@ export const DiscoverPage = () => {
   const navigate = useNavigate();
 
   const [candidates, setCandidates] = useState([]);
-  const [curatedMode, setCuratedMode] = useState('daily'); // 'daily' | 'all'
+  const [curatedMode, setCuratedMode] = useState('all'); // 'all' | 'daily'
   const [currentIndex, setCurrentIndex] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -125,6 +126,7 @@ export const DiscoverPage = () => {
       const queryFilters = {
         ...appliedFilters,
         allProfiles: mode === 'all',
+        includeInteracted: mode === 'all',
       };
       const res = await discoveryApi.getCandidates(queryFilters);
       if (res.success && Array.isArray(res.data)) {
@@ -142,7 +144,7 @@ export const DiscoverPage = () => {
   };
 
   useEffect(() => {
-    fetchCandidates('daily');
+    fetchCandidates('all');
   }, []);
 
   const currentCandidate = candidates[currentIndex] || null;
@@ -414,12 +416,20 @@ export const DiscoverPage = () => {
           <EmptyState
             icon={Sparkles}
             title={curatedMode === 'daily' ? t('discover.noCuratedTitle', 'No More Daily Introductions') : t('discover.allPassedTitle', 'No Matching Profiles Available')}
-            description={curatedMode === 'daily' ? t('discover.noCuratedDesc', 'You have reviewed all of your curated introductions for today. New introductions are generated every 24 hours.') : t('discover.allPassedDesc', 'Broaden your search preferences or check back later.')}
-            actionLabel={curatedMode === 'daily' ? t('discover.noCuratedCta', 'Explore All Recommendations') : t('common.retry', 'Refresh Introductions')}
+            description={curatedMode === 'daily' ? t('discover.noCuratedDesc', 'You have reviewed all of your curated introductions for today. New introductions are generated every 24 hours.') : Object.values(filters).some(Boolean) ? 'No candidates match your current filter criteria. Try resetting filters to explore all eligible members.' : t('discover.allPassedDesc', 'Broaden your search preferences or check back later.')}
+            actionLabel={curatedMode === 'daily' ? t('discover.noCuratedCta', 'Explore All Recommendations') : Object.values(filters).some(Boolean) ? 'Reset Filters' : t('common.retry', 'Refresh Introductions')}
             onAction={() => {
               if (curatedMode === 'daily') {
                 setCuratedMode('all');
                 fetchCandidates('all');
+              } else if (Object.values(filters).some(Boolean)) {
+                const emptyFilters = {
+                  minAge: '', maxAge: '', gender: '', intention: '',
+                  maritalStatus: '', childrenStatus: '', remarriageTimeline: '',
+                  religion: '', distanceKm: '', section: ''
+                };
+                setFilters(emptyFilters);
+                fetchCandidates('all', emptyFilters);
               } else {
                 fetchCandidates('all');
               }
@@ -463,6 +473,10 @@ export const DiscoverPage = () => {
             <img
               src={currentPhoto}
               alt={candidateName}
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=800';
+              }}
               style={{
                 width: '100%',
                 height: '100%',
@@ -577,7 +591,17 @@ export const DiscoverPage = () => {
                 tier={currentCandidate.compatibilityLabel}
                 size="md"
               />
-              <div style={{ pointerEvents: 'auto' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', pointerEvents: 'auto' }}>
+                {currentCandidate?.liked && (
+                  <span style={{ fontSize: '11px', fontWeight: '700', padding: '3px 8px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(184, 50, 79, 0.85)', color: '#FFFFFF', backdropFilter: 'blur(4px)' }}>
+                    Connected
+                  </span>
+                )}
+                {!currentCandidate?.liked && currentCandidate?.previousAction === 'PASS' && (
+                  <span style={{ fontSize: '11px', fontWeight: '700', padding: '3px 8px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(0, 0, 0, 0.65)', color: '#FFFFFF', backdropFilter: 'blur(4px)' }}>
+                    Passed
+                  </span>
+                )}
                 <VerificationBadge status={currentCandidate?.verificationStatus || (currentCandidate?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="md" showText={false} />
               </div>
             </div>
@@ -849,6 +873,22 @@ export const DiscoverPage = () => {
                   {heart.emoji}
                 </span>
               ))}
+
+              {/* Rewind / Previous Candidate */}
+              {currentIndex > 0 && (
+                <IconButton
+                  icon={RotateCcw}
+                  onClick={() => {
+                    setCurrentIndex((prev) => Math.max(0, prev - 1));
+                    setPhotoIndex(0);
+                  }}
+                  disabled={actionLoading}
+                  label="Previous Candidate"
+                  size={44}
+                  variant="secondary"
+                  className="discover-action-btn-icon"
+                />
+              )}
 
               {/* Pass Button */}
               <IconButton

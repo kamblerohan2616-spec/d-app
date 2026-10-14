@@ -145,6 +145,7 @@ public class User {
     public void setIsIncognito(Boolean isIncognito) { this.isIncognito = isIncognito; }
 
     public Boolean getPhotoShieldEnabled() { return photoShieldEnabled; }
+    public boolean isPhotoShieldEnabled() { return Boolean.TRUE.equals(photoShieldEnabled); }
     public void setPhotoShieldEnabled(Boolean photoShieldEnabled) { this.photoShieldEnabled = photoShieldEnabled; }
 
     public LocalDateTime getLastLoginAt() { return lastLoginAt; }
@@ -204,8 +205,7 @@ public class User {
             return false;
         }
         boolean isVerifiedContact = Boolean.TRUE.equals(emailVerified)
-                || Boolean.TRUE.equals(phoneVerified)
-                || Boolean.TRUE.equals(identityVerified);
+                || Boolean.TRUE.equals(phoneVerified);
         if (!isVerifiedContact) {
             return false;
         }

@@ -66,6 +66,7 @@ public class DiscoveryServiceTest {
         currentUser.setId(1L);
         currentUser.setStatus(UserStatus.ACTIVE);
         currentUser.setVerified(true);
+        currentUser.setEmailVerified(true);
 
         currentProfile = new UserProfile(currentUser);
         currentProfile.setGender(Gender.MALE);
@@ -92,6 +93,7 @@ public class DiscoveryServiceTest {
         u.setId(userId);
         u.setStatus(status);
         u.setVerified(verified);
+        u.setEmailVerified(verified);
 
         UserProfile p = new UserProfile(u);
         p.setGender(gender);
