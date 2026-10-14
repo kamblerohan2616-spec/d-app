@@ -33,7 +33,7 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "--> 3. Creating deploy.tar.gz..." -ForegroundColor Yellow
 Copy-Item "$RootPath\backend\target\lets-meet-backend-1.0.0-SNAPSHOT.jar" "$RootPath\backend\target\amoria-backend-1.0.0-SNAPSHOT.jar" -Force
 Copy-Item "$RootPath\backend\target\lets-meet-backend-1.0.0-SNAPSHOT.jar" "$RootPath\backend\target\app.jar" -Force
-tar -czvf deploy.tar.gz -C "$RootPath\backend\target" amoria-backend-1.0.0-SNAPSHOT.jar app.jar -C "$RootPath\amoria-frontend" dist
+tar -czvf deploy.tar.gz -C "$RootPath/backend/target" amoria-backend-1.0.0-SNAPSHOT.jar app.jar -C "$RootPath/amoria-frontend" dist
 
 # 4. Upload via SCP
 Write-Host "--> 4. Uploading to Hostinger VPS ($ServerIP)..." -ForegroundColor Yellow
