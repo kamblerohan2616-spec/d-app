@@ -68,7 +68,8 @@ public class DiscoveryService {
     @Transactional(readOnly = true)
     public List<DiscoveryProfileResponse> getDiscoveryCandidates(Long currentUserId, Integer minAge, Integer maxAge, String genderStr, String intentionStr) {
         return getDiscoveryCandidatesFiltered(currentUserId, minAge, maxAge, genderStr, intentionStr,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                false, false);
     }
 
     @Transactional(readOnly = true)
@@ -94,6 +95,40 @@ public class DiscoveryService {
             String educationStr,
             String sectionStr
     ) {
+        return getDiscoveryCandidatesFiltered(
+                currentUserId, minAge, maxAge, genderStr, intentionStr,
+                maritalStatusStr, childrenStatusStr, wantsChildrenStr, remarriageTimelineStr,
+                cityStr, stateStr, countryStr, distanceKm, smokingStr, drinkingStr,
+                religionStr, communityStr, motherTongueStr, educationStr, sectionStr,
+                true, false
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<DiscoveryProfileResponse> getDiscoveryCandidatesFiltered(
+            Long currentUserId,
+            Integer minAge,
+            Integer maxAge,
+            String genderStr,
+            String intentionStr,
+            String maritalStatusStr,
+            String childrenStatusStr,
+            String wantsChildrenStr,
+            String remarriageTimelineStr,
+            String cityStr,
+            String stateStr,
+            String countryStr,
+            Integer distanceKm,
+            String smokingStr,
+            String drinkingStr,
+            String religionStr,
+            String communityStr,
+            String motherTongueStr,
+            String educationStr,
+            String sectionStr,
+            boolean allProfiles,
+            boolean includeInteracted
+    ) {
         UserProfile currentProfile = profileRepository.findByUserId(currentUserId).orElse(null);
         UserPreference currentPreference = preferenceRepository.findByUserId(currentUserId).orElse(null);
 
@@ -101,10 +136,12 @@ public class DiscoveryService {
         Set<Long> excludedIds = new HashSet<>();
         excludedIds.add(currentUserId);
 
-        List<Like> interactions = likeRepository.findByUserId(currentUserId);
-        for (Like l : interactions) {
-            if (l.getTargetUser() != null) {
-                excludedIds.add(l.getTargetUser().getId());
+        if (!includeInteracted) {
+            List<Like> interactions = likeRepository.findByUserId(currentUserId);
+            for (Like l : interactions) {
+                if (l.getTargetUser() != null) {
+                    excludedIds.add(l.getTargetUser().getId());
+                }
             }
         }
 
@@ -114,31 +151,35 @@ public class DiscoveryService {
         Gender targetGender = null;
         if (genderStr != null && !genderStr.trim().isEmpty()) {
             try { targetGender = Gender.valueOf(genderStr.toUpperCase()); } catch (Exception ignored) {}
-        } else if (currentPreference != null && currentPreference.getPreferredGender() != null) {
+        } else if (!allProfiles && currentPreference != null && currentPreference.getPreferredGender() != null) {
             targetGender = currentPreference.getPreferredGender();
         }
 
-        int filterMinAge = minAge != null ? minAge : (currentPreference != null ? currentPreference.getPreferredMinAge() : 18);
-        int filterMaxAge = maxAge != null ? maxAge : (currentPreference != null ? currentPreference.getPreferredMaxAge() : 99);
+        Integer filterMinAge = minAge != null ? minAge : (!allProfiles && currentPreference != null ? currentPreference.getPreferredMinAge() : null);
+        Integer filterMaxAge = maxAge != null ? maxAge : (!allProfiles && currentPreference != null ? currentPreference.getPreferredMaxAge() : null);
 
         RelationshipIntention intentionFilter = null;
         if (intentionStr != null && !intentionStr.trim().isEmpty()) {
             try { intentionFilter = RelationshipIntention.valueOf(intentionStr.toUpperCase()); } catch (Exception ignored) {}
-        } else if (currentPreference != null && currentPreference.getRelationshipIntention() != null) {
+        } else if (!allProfiles && currentPreference != null && currentPreference.getRelationshipIntention() != null) {
             intentionFilter = currentPreference.getRelationshipIntention();
         }
 
-        int maxDistKm = distanceKm != null ? distanceKm : (currentPreference != null && currentPreference.getMaxDistanceKm() != null
-                ? currentPreference.getMaxDistanceKm() : 100);
+        Integer maxDistKm = distanceKm != null ? distanceKm : (!allProfiles && currentPreference != null && currentPreference.getMaxDistanceKm() != null
+                ? currentPreference.getMaxDistanceKm() : null);
 
         // 3. Query candidate profiles
         List<UserProfile> allCandidates = profileRepository.findAll();
         List<UserProfile> validCandidates = new ArrayList<>();
         List<Long> validUserIds = new ArrayList<>();
+        Set<Long> seenCandidateUserIds = new HashSet<>();
 
         for (UserProfile candidateProfile : allCandidates) {
             User candidateUser = candidateProfile.getUser();
             if (candidateUser == null || excludedIds.contains(candidateUser.getId())) {
+                continue;
+            }
+            if (!seenCandidateUserIds.add(candidateUser.getId())) {
                 continue;
             }
             if (blockRepository.isBlocked(candidateUser.getId(), currentUserId)) {
@@ -169,7 +210,7 @@ public class DiscoveryService {
             }
 
             Integer age = candidateProfile.getAge();
-            if (age != null && (age < filterMinAge || age > filterMaxAge)) {
+            if (age != null && ((filterMinAge != null && age < filterMinAge) || (filterMaxAge != null && age > filterMaxAge))) {
                 continue;
             }
 
@@ -282,13 +323,14 @@ public class DiscoveryService {
                 }
             }
 
-            // Dealbreaker check
-            if (isDealbreakerViolated(currentPreference, candidateProfile)) {
+            // Dealbreaker check (only applies in preference-driven discovery mode)
+            if (!allProfiles && isDealbreakerViolated(currentPreference, candidateProfile)) {
                 continue;
             }
 
             // Distance filter
-            if (CompatibilityService.isValidCoordinate(currentProfile != null ? currentProfile.getLatitude() : null, currentProfile != null ? currentProfile.getLongitude() : null)
+            if (maxDistKm != null
+                    && CompatibilityService.isValidCoordinate(currentProfile != null ? currentProfile.getLatitude() : null, currentProfile != null ? currentProfile.getLongitude() : null)
                     && CompatibilityService.isValidCoordinate(candidateProfile.getLatitude(), candidateProfile.getLongitude())) {
                 double dist = CompatibilityService.calculateHaversineDistanceKm(
                         currentProfile.getLatitude(), currentProfile.getLongitude(),
@@ -319,13 +361,18 @@ public class DiscoveryService {
         for (UserProfile candidateProfile : validCandidates) {
             User candidateUser = candidateProfile.getUser();
 
-            CompatibilityService.CompatibilityResult result = compatibilityService.calculateCompatibility(currentProfile, candidateProfile);
+            CompatibilityService.CompatibilityResult result = null;
+            try {
+                result = compatibilityService.calculateCompatibility(currentProfile, candidateProfile);
+            } catch (Exception ex) {
+                // Do not suppress candidates when recommendation computation fails
+            }
             Integer organicScore = result != null ? result.getScore() : null;
 
             boolean isBoosted = profileBoostRepository.hasActiveBoost(candidateUser.getId(), now);
             double rankingScore = organicScore != null
                     ? organicScore + (isBoosted ? 15.0 : 0.0)
-                    : -1.0;
+                    : (isBoosted ? 15.0 : 0.0);
 
             DiscoveryProfileResponse item = new DiscoveryProfileResponse();
             item.setId(candidateUser.getId());

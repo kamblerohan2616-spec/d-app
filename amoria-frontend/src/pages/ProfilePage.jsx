@@ -96,7 +96,7 @@ export const ProfilePage = () => {
           education: res.data.education || '',
           bio: res.data.bio || '',
           interests: interestList,
-          shieldPrivatePhotos: Boolean(res.data.shieldPrivatePhotos),
+          shieldPrivatePhotos: Boolean(res.data.shieldPrivatePhotos !== undefined ? res.data.shieldPrivatePhotos : res.data.photoShieldEnabled),
           maritalStatus: res.data.maritalStatus || '',
           childrenStatus: res.data.childrenStatus || '',
           childrenCount: res.data.childrenCount !== null && res.data.childrenCount !== undefined ? res.data.childrenCount : '',
@@ -106,7 +106,7 @@ export const ProfilePage = () => {
           blendedFamilyReadiness: res.data.blendedFamilyReadiness || '',
           religion: res.data.religion || '',
           community: res.data.community || '',
-          secondChancePrivacy: res.data.secondChancePrivacy || 'PUBLIC',
+          secondChancePrivacy: res.data.secondChancePrivacy || res.data.remarriagePrivacy || 'PUBLIC',
         });
       }
     } catch {
@@ -137,12 +137,24 @@ export const ProfilePage = () => {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     try {
       const payload = {
         ...editForm,
         childrenCount: editForm.childrenCount ? parseInt(editForm.childrenCount, 10) : null,
         interests: Array.isArray(editForm.interests) ? editForm.interests.join(',') : editForm.interests,
+        maritalStatus: editForm.maritalStatus || null,
+        childrenStatus: editForm.childrenStatus || null,
+        childrenLivingArrangement: editForm.childrenLivingArrangement || null,
+        futureChildrenPreference: editForm.futureChildrenPreference || null,
+        remarriageTimeline: editForm.remarriageTimeline || null,
+        gender: editForm.gender || null,
+        relationshipIntention: editForm.relationshipIntention || null,
+        shieldPrivatePhotos: Boolean(editForm.shieldPrivatePhotos),
+        photoShieldEnabled: Boolean(editForm.shieldPrivatePhotos),
+        secondChancePrivacy: editForm.secondChancePrivacy || 'PUBLIC',
+        remarriagePrivacy: editForm.secondChancePrivacy || 'PUBLIC',
       };
 
       const res = await profileApi.updateMyProfile(payload);
@@ -151,10 +163,17 @@ export const ProfilePage = () => {
         await refreshUser();
         loadProfile();
       } else {
-        toast.error(res.message || 'Failed to update profile.');
+        let msg = res.message || 'Failed to update profile.';
+        if (res.errors && typeof res.errors === 'object') {
+          const details = Object.entries(res.errors)
+            .map(([k, v]) => `${k}: ${v}`)
+            .join(', ');
+          msg = `${msg} (${details})`;
+        }
+        toast.error(msg);
       }
-    } catch {
-      toast.error('Network error during save.');
+    } catch (err) {
+      toast.error(err.message || 'Error occurred while saving profile.');
     } finally {
       setSaving(false);
     }

@@ -33,7 +33,7 @@ public class LocalFileStorageService implements FileStorageService {
     private static final List<String> ALLOWED_EXTENSIONS = Arrays.asList("jpg", "jpeg", "png", "webp");
     private static final List<String> ALLOWED_MIME_TYPES = Arrays.asList("image/jpeg", "image/png", "image/webp");
 
-    @Value("${app.upload.dir:uploads/photos}")
+    @Value("${app.upload.dir:${UPLOAD_DIR:/var/letsmeet/uploads/photos}}")
     private String uploadDir;
 
     private Path storageLocation;
@@ -70,7 +70,8 @@ public class LocalFileStorageService implements FileStorageService {
         }
 
         String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_MIME_TYPES.contains(contentType.toLowerCase(Locale.ROOT))) {
+        String normalizedContentType = contentType != null ? contentType.split(";")[0].trim().toLowerCase(Locale.ROOT) : "";
+        if (!ALLOWED_MIME_TYPES.contains(normalizedContentType) && !normalizedContentType.equals("image/jpg")) {
             throw new BadRequestException("MIME type not recognized as a valid image.");
         }
 

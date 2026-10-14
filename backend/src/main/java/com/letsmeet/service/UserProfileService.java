@@ -203,6 +203,18 @@ public class UserProfileService {
         UserProfile profile = profileRepository.findByUserId(userId)
                 .orElseGet(() -> profileRepository.save(new UserProfile(user)));
 
+        if (request.getFirstName() != null && !request.getFirstName().trim().isEmpty()) {
+            profile.setFirstName(request.getFirstName().trim());
+        }
+        if (request.getLastName() != null && !request.getLastName().trim().isEmpty()) {
+            profile.setLastName(request.getLastName().trim());
+        }
+        if (profile.getFirstName() != null && !profile.getFirstName().trim().isEmpty()) {
+            String combinedName = (profile.getFirstName() + " " + (profile.getLastName() != null ? profile.getLastName() : "")).trim();
+            user.setFullName(combinedName);
+            userRepository.save(user);
+        }
+
         if (request.getBio() != null) profile.setBio(request.getBio());
         if (request.getAboutMe() != null) profile.setAboutMe(request.getAboutMe());
         if (request.getBioHeadline() != null) profile.setBioHeadline(request.getBioHeadline());

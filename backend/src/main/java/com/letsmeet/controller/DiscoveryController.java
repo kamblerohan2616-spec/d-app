@@ -48,7 +48,9 @@ public class DiscoveryController {
             @RequestParam(required = false) String community,
             @RequestParam(required = false) String motherTongue,
             @RequestParam(required = false) String education,
-            @RequestParam(required = false) String section
+            @RequestParam(required = false) String section,
+            @RequestParam(required = false, defaultValue = "true") Boolean allProfiles,
+            @RequestParam(required = false, defaultValue = "false") Boolean includeInteracted
     ) {
         List<DiscoveryProfileResponse> candidates = discoveryService.getDiscoveryCandidatesFiltered(
                 userDetails.getId(),
@@ -70,7 +72,9 @@ public class DiscoveryController {
                 community,
                 motherTongue,
                 education,
-                section
+                section,
+                Boolean.TRUE.equals(allProfiles),
+                Boolean.TRUE.equals(includeInteracted)
         );
         return ResponseEntity.ok(ApiResponse.success(candidates));
     }

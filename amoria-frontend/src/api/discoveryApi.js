@@ -13,6 +13,8 @@ export const discoveryApi = {
     if (filters.religion) params.append('religion', filters.religion);
     if (filters.distanceKm) params.append('distanceKm', filters.distanceKm);
     if (filters.section) params.append('section', filters.section);
+    if (filters.allProfiles !== undefined) params.append('allProfiles', filters.allProfiles);
+    if (filters.includeInteracted !== undefined) params.append('includeInteracted', filters.includeInteracted);
 
     const queryString = params.toString();
     const endpoint = queryString ? `/discovery?${queryString}` : '/discovery';

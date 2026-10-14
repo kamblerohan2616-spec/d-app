@@ -40,6 +40,10 @@ export const RegisterPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [registeredToken, setRegisteredToken] = useState(null);
+  const [photoUploadFailed, setPhotoUploadFailed] = useState(false);
+  const [photoUploadError, setPhotoUploadError] = useState('');
+  const [retryingUpload, setRetryingUpload] = useState(false);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -54,7 +58,12 @@ export const RegisterPage = () => {
     setPhotoError('');
     if (!file) return;
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
+    const fileType = (file.type || '').toLowerCase();
+    const ext = file.name ? file.name.substring(file.name.lastIndexOf('.') + 1).toLowerCase() : '';
+    const isAllowedMime = ALLOWED_TYPES.includes(fileType) || fileType.startsWith('image/jpeg') || fileType.startsWith('image/jpg') || fileType.startsWith('image/png') || fileType.startsWith('image/webp');
+    const isAllowedExt = ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
+
+    if (!isAllowedMime && !isAllowedExt) {
       setPhotoError('Please upload a valid JPEG, PNG, or WebP image.');
       return;
     }
@@ -191,23 +200,30 @@ export const RegisterPage = () => {
       });
 
       if (res.success) {
+        setRegisteredToken(res.token);
         // Upload profile photo after successful registration if one was selected
         if (profilePhoto) {
           try {
             const photoRes = await profileApi.uploadPhoto(profilePhoto, true, false, res.token);
             if (photoRes && (photoRes.success || photoRes.id || photoRes.status === 200)) {
               toast.success("Account created and profile photo uploaded!");
+              navigate('/onboarding');
             } else {
-              const reason = photoRes?.message || "Storage error";
-              toast.warning(`Account created! Photo upload did not complete: ${reason}. You can add it anytime from your profile.`);
+              const reason = photoRes?.message || "Storage error during photo upload.";
+              setPhotoUploadFailed(true);
+              setPhotoUploadError(reason);
+              toast.warning(`Account created! Photo upload did not complete: ${reason}.`);
             }
-          } catch {
-            toast.warning("Account created! Photo upload encountered a network issue, but you can add it anytime from your profile.");
+          } catch (uploadErr) {
+            const reason = uploadErr.message || "Network issue during photo upload.";
+            setPhotoUploadFailed(true);
+            setPhotoUploadError(reason);
+            toast.warning(`Account created! Photo upload did not complete: ${reason}.`);
           }
         } else {
           toast.success("Account created! Welcome to Let's Meet.");
+          navigate('/onboarding');
         }
-        navigate('/onboarding');
       } else {
         const fieldErrors = res.errors && typeof res.errors === 'object'
           ? Object.values(res.errors).join('. ')
@@ -221,6 +237,29 @@ export const RegisterPage = () => {
     }
   };
 
+  const handleRetryPhotoUpload = async () => {
+    if (!profilePhoto || !registeredToken) return;
+    setRetryingUpload(true);
+    try {
+      const photoRes = await profileApi.uploadPhoto(profilePhoto, true, false, registeredToken);
+      if (photoRes && (photoRes.success || photoRes.id || photoRes.status === 200)) {
+        toast.success("Profile photo uploaded successfully!");
+        setPhotoUploadFailed(false);
+        navigate('/onboarding');
+      } else {
+        const reason = photoRes?.message || "Storage error during photo upload retry.";
+        setPhotoUploadError(reason);
+        toast.error(reason);
+      }
+    } catch (err) {
+      const reason = err.message || "Network issue during photo upload retry.";
+      setPhotoUploadError(reason);
+      toast.error(reason);
+    } finally {
+      setRetryingUpload(false);
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div style={{ textAlign: 'center', marginBottom: '4px' }}>
@@ -231,6 +270,54 @@ export const RegisterPage = () => {
           Create your verified profile to join intentional introductions.
         </p>
       </div>
+
+      {photoUploadFailed && (
+        <div
+          style={{
+            padding: '16px',
+            borderRadius: 'var(--radius-lg, 12px)',
+            backgroundColor: '#FFFBEB',
+            border: '1px solid #F59E0B',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#B45309', fontWeight: '700', fontSize: '14px' }}>
+            <AlertCircle size={20} />
+            <span>Account Created! Profile Photo Upload Needs Attention</span>
+          </div>
+          <p style={{ fontSize: '13px', color: '#92400E', margin: 0 }}>
+            Your account is verified and ready, but the initial photo upload encountered an issue: {photoUploadError || "Please retry upload or proceed to your dashboard."}
+          </p>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <PrimaryButton
+              type="button"
+              onClick={handleRetryPhotoUpload}
+              loading={retryingUpload}
+              disabled={retryingUpload}
+            >
+              {retryingUpload ? 'Retrying Upload...' : 'Retry Photo Upload'}
+            </PrimaryButton>
+            <button
+              type="button"
+              onClick={() => navigate('/onboarding')}
+              style={{
+                padding: '8px 16px',
+                borderRadius: 'var(--radius-md, 8px)',
+                border: '1px solid var(--color-border)',
+                backgroundColor: '#FFFFFF',
+                color: 'var(--color-text-secondary)',
+                fontWeight: '600',
+                cursor: 'pointer',
+                fontSize: '13px'
+              }}
+            >
+              Continue to Onboarding
+            </button>
+          </div>
+        </div>
+      )}
 
       {errorMsg && (
         <div

@@ -8,10 +8,8 @@ services:
     environment:
       MYSQL_DATABASE: letsmeet_db
       MYSQL_USER: letsmeet_user
-      MYSQL_PASSWORD: ${DATABASE_PASSWORD:-letsmeet_secure_pass_2026}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_secure_pass_2026}
-    ports:
-      - "3306:3306"
+      MYSQL_PASSWORD: ${DATABASE_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
     networks:
@@ -28,8 +26,8 @@ services:
     environment:
       DATABASE_URL: jdbc:mysql://mysql:3306/letsmeet_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       DATABASE_USERNAME: letsmeet_user
-      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-letsmeet_secure_pass_2026}
-      JWT_SECRET: ${JWT_SECRET:-d8a7c6b5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
       SPRING_PROFILES_ACTIVE: prod
       UPLOAD_DIR: /var/letsmeet/uploads/photos

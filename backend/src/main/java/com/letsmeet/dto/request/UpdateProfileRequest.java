@@ -157,6 +157,9 @@ public class UpdateProfileRequest {
     public Boolean getPhotoShieldEnabled() { return photoShieldEnabled; }
     public void setPhotoShieldEnabled(Boolean photoShieldEnabled) { this.photoShieldEnabled = photoShieldEnabled; }
 
+    public Boolean getShieldPrivatePhotos() { return photoShieldEnabled; }
+    public void setShieldPrivatePhotos(Boolean shieldPrivatePhotos) { this.photoShieldEnabled = shieldPrivatePhotos; }
+
     // Second-Chance Getters & Setters
     public MaritalStatus getMaritalStatus() { return maritalStatus; }
     public void setMaritalStatus(MaritalStatus s) { this.maritalStatus = s; }
@@ -192,4 +195,6 @@ public class UpdateProfileRequest {
     public void setFamilyChildrenPrivacy(SectionPrivacy s) { this.familyChildrenPrivacy = s; }
     public SectionPrivacy getRemarriagePrivacy() { return remarriagePrivacy; }
     public void setRemarriagePrivacy(SectionPrivacy s) { this.remarriagePrivacy = s; }
+    public SectionPrivacy getSecondChancePrivacy() { return remarriagePrivacy; }
+    public void setSecondChancePrivacy(SectionPrivacy s) { this.remarriagePrivacy = s; }
 }
