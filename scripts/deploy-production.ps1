@@ -31,16 +31,20 @@ if ($LASTEXITCODE -ne 0) {
 
 # 3. Create deploy.tar.gz bundle
 Write-Host "--> 3. Creating deploy.tar.gz..." -ForegroundColor Yellow
-Copy-Item "backend\target\lets-meet-backend-1.0.0-SNAPSHOT.jar" "backend\target\amoria-backend-1.0.0-SNAPSHOT.jar" -Force
-Copy-Item "backend\target\lets-meet-backend-1.0.0-SNAPSHOT.jar" "backend\target\app.jar" -Force
-tar -czvf deploy.tar.gz -C backend\target amoria-backend-1.0.0-SNAPSHOT.jar app.jar -C "$RootPath\amoria-frontend" dist
+Copy-Item "$RootPath\backend\target\lets-meet-backend-1.0.0-SNAPSHOT.jar" "$RootPath\backend\target\amoria-backend-1.0.0-SNAPSHOT.jar" -Force
+Copy-Item "$RootPath\backend\target\lets-meet-backend-1.0.0-SNAPSHOT.jar" "$RootPath\backend\target\app.jar" -Force
+tar -czvf deploy.tar.gz -C "$RootPath\backend\target" amoria-backend-1.0.0-SNAPSHOT.jar app.jar -C "$RootPath\amoria-frontend" dist
 
 # 4. Upload via SCP
 Write-Host "--> 4. Uploading to Hostinger VPS ($ServerIP)..." -ForegroundColor Yellow
 Write-Host "Please enter your VPS root password when prompted:" -ForegroundColor Green
 scp "$RootPath\deploy.tar.gz" $ServerDest
 
+# 5. Extract and Restart on VPS via SSH
+Write-Host "--> 5. Reloading application on Hostinger VPS..." -ForegroundColor Yellow
+Write-Host "Please enter your VPS root password one more time to reload services:" -ForegroundColor Green
+ssh root@$ServerIP "cd /var/www/amoria && tar -zxvf deploy.tar.gz && mkdir -p /var/www/amoria/frontend/dist /var/www/amoria/backend /var/letsmeet/uploads/photos && cp -rf dist/* /var/www/amoria/frontend/dist/ && cp -rf dist/* /var/www/amoria/ && cp -f app.jar /var/www/amoria/backend/app.jar && cp -f amoria-backend-1.0.0-SNAPSHOT.jar /var/www/amoria/backend/ && chown -R www-data:www-data /var/letsmeet/uploads && chmod -R 755 /var/letsmeet/uploads && systemctl restart amoria.service && systemctl reload nginx"
+
 Write-Host "==========================================================" -ForegroundColor Green
-Write-Host "  Upload Complete! Now run this on Hostinger Console:    " -ForegroundColor Green
+Write-Host "  DEPLOYMENT COMPLETE! Live at https://letsmeet.tech       " -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Green
-Write-Host "cd /var/www/amoria && tar -zxvf deploy.tar.gz && mkdir -p /var/www/amoria/frontend/dist /var/www/amoria/backend && cp -rf dist/* /var/www/amoria/frontend/dist/ && cp -rf dist/* /var/www/amoria/ && cp -f app.jar /var/www/amoria/backend/app.jar && cp -f amoria-backend-1.0.0-SNAPSHOT.jar /var/www/amoria/backend/ && systemctl restart amoria.service && systemctl reload nginx" -ForegroundColor White
