@@ -15,7 +15,10 @@ import {
   RefreshCw,
   X,
   CreditCard,
-  ArrowRight
+  ArrowRight,
+  Smartphone,
+  Download,
+  ExternalLink,
 } from 'lucide-react';
 import subscriptionApi from '../api/subscriptionApi';
 import { useAuth } from '../context/AuthContext';
@@ -237,6 +240,30 @@ export const MembershipPage = () => {
     } else {
       toast.info(`UPI ID: ${upiId}`);
     }
+  };
+
+  const handleDownloadQr = () => {
+    const qrUrl = '/images/upi_qr_rohan_kamble.jpg';
+    const a = document.createElement('a');
+    a.href = qrUrl;
+    a.download = 'letsmeet-upi-qr.jpg';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast.success('QR Code saved to your device. Open UPI app > Scan > Upload from Gallery.');
+  };
+
+  const getUpiIntentUrl = (appScheme = null) => {
+    const upiId = paymentRequest?.upiId || 'kamblerohan2616-3@okaxis';
+    const recipient = encodeURIComponent('Rohan Kamble');
+    const amt = Number(paymentRequest?.amount != null ? paymentRequest.amount : (isFemale ? 99 : 499)).toFixed(2);
+    const note = encodeURIComponent("Let's Meet Premium");
+    const baseParams = `pa=${upiId}&pn=${recipient}&am=${amt}&cu=INR&tn=${note}`;
+
+    if (appScheme === 'gpay') return `tez://upi/pay?${baseParams}`;
+    if (appScheme === 'phonepe') return `phonepe://pay?${baseParams}`;
+    if (appScheme === 'paytm') return `paytmmp://pay?${baseParams}`;
+    return `upi://pay?${baseParams}`;
   };
 
   // Cancel payment flow
@@ -854,7 +881,7 @@ export const MembershipPage = () => {
                     border: '1.5px solid var(--color-border)',
                     padding: '12px',
                     boxShadow: '0 6px 20px rgba(0, 0, 0, 0.06)',
-                    maxWidth: '260px',
+                    maxWidth: '240px',
                     width: '100%',
                     aspectRatio: '1 / 1.15',
                     display: 'flex',
@@ -875,11 +902,35 @@ export const MembershipPage = () => {
                     />
                   </div>
 
+                  {/* Save QR Image for in-app scanning */}
+                  <button
+                    type="button"
+                    onClick={handleDownloadQr}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '7px 14px',
+                      borderRadius: 'var(--radius-full)',
+                      backgroundColor: '#FFFFFF',
+                      border: '1.2px solid var(--color-border)',
+                      color: '#1F242C',
+                      fontSize: '11.5px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      marginTop: '10px',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
+                    }}
+                  >
+                    <Download size={13} color="#B8324F" />
+                    <span>Save QR to Gallery</span>
+                  </button>
+
                   <p style={{
                     fontSize: '12.5px',
                     color: 'var(--color-text-secondary)',
                     fontWeight: '600',
-                    margin: '12px 0 0 0'
+                    margin: '10px 0 0 0'
                   }}>
                     Scan to pay with any UPI app
                   </p>
@@ -966,16 +1017,119 @@ export const MembershipPage = () => {
                     </button>
                   </div>
 
+                  {/* Mobile 1-Tap UPI Intent Payment Card */}
+                  <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                    padding: '14px 16px',
+                    backgroundColor: '#FDF1F3',
+                    borderRadius: 'var(--radius-lg)',
+                    border: '1.5px solid rgba(184, 50, 79, 0.25)'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '12px', fontWeight: '800', color: '#B8324F', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <Smartphone size={14} />
+                        Paying on this Phone?
+                      </span>
+                      <span style={{ fontSize: '11px', color: '#9B253F', fontWeight: '600' }}>
+                        No scanning needed
+                      </span>
+                    </div>
+
+                    <a
+                      href={getUpiIntentUrl()}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        padding: '12px 18px',
+                        borderRadius: 'var(--radius-full)',
+                        background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
+                        color: '#FFFFFF',
+                        textDecoration: 'none',
+                        fontWeight: '700',
+                        fontSize: '13.5px',
+                        boxShadow: '0 4px 14px rgba(184, 50, 79, 0.28)'
+                      }}
+                    >
+                      <Smartphone size={16} />
+                      <span>Open Any Installed UPI App (1-Tap Pay)</span>
+                      <ExternalLink size={14} />
+                    </a>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+                      <a
+                        href={getUpiIntentUrl('gpay')}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '8px 4px',
+                          borderRadius: '8px',
+                          backgroundColor: '#FFFFFF',
+                          border: '1px solid rgba(184, 50, 79, 0.2)',
+                          color: '#1A1817',
+                          textDecoration: 'none',
+                          fontSize: '11.5px',
+                          fontWeight: '700',
+                          textAlign: 'center'
+                        }}
+                      >
+                        Google Pay
+                      </a>
+                      <a
+                        href={getUpiIntentUrl('phonepe')}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '8px 4px',
+                          borderRadius: '8px',
+                          backgroundColor: '#FFFFFF',
+                          border: '1px solid rgba(184, 50, 79, 0.2)',
+                          color: '#1A1817',
+                          textDecoration: 'none',
+                          fontSize: '11.5px',
+                          fontWeight: '700',
+                          textAlign: 'center'
+                        }}
+                      >
+                        PhonePe
+                      </a>
+                      <a
+                        href={getUpiIntentUrl('paytm')}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '8px 4px',
+                          borderRadius: '8px',
+                          backgroundColor: '#FFFFFF',
+                          border: '1px solid rgba(184, 50, 79, 0.2)',
+                          color: '#1A1817',
+                          textDecoration: 'none',
+                          fontSize: '11.5px',
+                          fontWeight: '700',
+                          textAlign: 'center'
+                        }}
+                      >
+                        Paytm
+                      </a>
+                    </div>
+                  </div>
+
                   {/* Step instructions */}
                   <div style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
                     <div style={{ fontWeight: '700', color: '#1F242C', marginBottom: '4px' }}>
-                      How to activate your membership:
+                      How to pay on mobile or desktop:
                     </div>
                     <ol style={{ margin: '0 0 0 16px', padding: 0 }}>
-                      <li>Open any UPI application (GPay, PhonePe, Paytm).</li>
-                      <li>Scan the QR code above or enter UPI ID <strong style={{ color: '#1F242C' }}>kamblerohan2616-3@okaxis</strong>.</li>
-                      <li>Complete the payment of <strong style={{ color: '#B8324F' }}>₹{paymentRequest?.amount != null ? paymentRequest.amount : (isFemale ? 99 : 499)}</strong>.</li>
-                      <li>Click the <strong style={{ color: '#1F242C' }}>"I've Completed Payment"</strong> button below and enter your 12-digit UTR number.</li>
+                      <li><strong>Option 1 (Fastest on Mobile):</strong> Tap <strong style={{ color: '#B8324F' }}>"Open Any Installed UPI App"</strong> above to pay directly without scanning.</li>
+                      <li><strong>Option 2 (Scan from Gallery):</strong> Click <strong style={{ color: '#1F242C' }}>"Save QR to Gallery"</strong>, open your UPI app, tap Scan QR, and select the image from your gallery.</li>
+                      <li><strong>Option 3 (Scan with Another Phone):</strong> Scan the QR code directly with any UPI camera.</li>
+                      <li>After paying, click <strong style={{ color: '#1F242C' }}>"I've Completed Payment"</strong> below and enter your 12-digit UPI UTR number.</li>
                     </ol>
                   </div>
 

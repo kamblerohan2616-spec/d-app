@@ -13,6 +13,8 @@ import {
   X,
   AlertCircle,
   RefreshCw,
+  Smartphone,
+  Download,
 } from 'lucide-react';
 import { subscriptionApi } from '../../api/subscriptionApi';
 import { useToast } from '../../context/ToastContext';
@@ -98,6 +100,30 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
     setCopiedUpi(true);
     toast.success('UPI ID copied to clipboard');
     setTimeout(() => setCopiedUpi(false), 2500);
+  };
+
+  const handleDownloadQr = () => {
+    const qrUrl = '/images/upi_qr_rohan_kamble.jpg';
+    const a = document.createElement('a');
+    a.href = qrUrl;
+    a.download = 'letsmeet-upi-qr.jpg';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast.success('QR Code image saved to your device. Open UPI app > Scan > Upload from Gallery.');
+  };
+
+  const getUpiIntentUrl = (appScheme = null) => {
+    const upiId = paymentRequest?.upiId || 'kamblerohan2616-3@okaxis';
+    const recipient = encodeURIComponent('Rohan Kamble');
+    const amt = Number(paymentRequest?.amount != null ? paymentRequest.amount : price).toFixed(2);
+    const note = encodeURIComponent("Let's Meet Premium");
+    const baseParams = `pa=${upiId}&pn=${recipient}&am=${amt}&cu=INR&tn=${note}`;
+
+    if (appScheme === 'gpay') return `tez://upi/pay?${baseParams}`;
+    if (appScheme === 'phonepe') return `phonepe://pay?${baseParams}`;
+    if (appScheme === 'paytm') return `paytmmp://pay?${baseParams}`;
+    return `upi://pay?${baseParams}`;
   };
 
   const handleConfirmPayment = async (e) => {
@@ -354,24 +380,136 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
                 </div>
               </div>
 
-              {/* QR Code Container */}
+              {/* Mobile 1-Tap UPI Payment Option */}
               <div
                 style={{
                   display: 'flex',
-                  justifyContent: 'center',
+                  flexDirection: 'column',
+                  gap: '10px',
+                  padding: '14px',
+                  backgroundColor: '#FDF1F3',
+                  borderRadius: 'var(--radius-lg, 12px)',
+                  border: '1.5px solid rgba(184, 50, 79, 0.25)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '12px', fontWeight: '800', color: '#B8324F', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <Smartphone size={14} />
+                    On Mobile? Pay in 1-Tap
+                  </span>
+                  <span style={{ fontSize: '11px', color: '#9B253F', fontWeight: '600' }}>
+                    No scanning needed
+                  </span>
+                </div>
+
+                {/* Primary 1-Tap Universal UPI Chooser */}
+                <a
+                  href={getUpiIntentUrl()}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    padding: '12px 16px',
+                    borderRadius: 'var(--radius-full)',
+                    background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
+                    color: '#FFFFFF',
+                    textDecoration: 'none',
+                    fontWeight: '700',
+                    fontSize: '13px',
+                    boxShadow: '0 4px 14px rgba(184, 50, 79, 0.28)',
+                  }}
+                >
+                  <Smartphone size={16} />
+                  <span>Open Any Installed UPI App</span>
+                  <ExternalLink size={14} />
+                </a>
+
+                {/* Direct App Launch Shortcuts */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+                  <a
+                    href={getUpiIntentUrl('gpay')}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '8px 4px',
+                      borderRadius: '8px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid rgba(184, 50, 79, 0.2)',
+                      color: '#1A1817',
+                      textDecoration: 'none',
+                      fontSize: '11.5px',
+                      fontWeight: '700',
+                      textAlign: 'center',
+                    }}
+                  >
+                    Google Pay
+                  </a>
+                  <a
+                    href={getUpiIntentUrl('phonepe')}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '8px 4px',
+                      borderRadius: '8px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid rgba(184, 50, 79, 0.2)',
+                      color: '#1A1817',
+                      textDecoration: 'none',
+                      fontSize: '11.5px',
+                      fontWeight: '700',
+                      textAlign: 'center',
+                    }}
+                  >
+                    PhonePe
+                  </a>
+                  <a
+                    href={getUpiIntentUrl('paytm')}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '8px 4px',
+                      borderRadius: '8px',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid rgba(184, 50, 79, 0.2)',
+                      color: '#1A1817',
+                      textDecoration: 'none',
+                      fontSize: '11.5px',
+                      fontWeight: '700',
+                      textAlign: 'center',
+                    }}
+                  >
+                    Paytm
+                  </a>
+                </div>
+              </div>
+
+              {/* QR Code Container with Save to Gallery */}
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
-                  padding: '12px',
+                  gap: '10px',
+                  padding: '14px',
                   backgroundColor: '#FAF8F5',
                   borderRadius: 'var(--radius-lg, 12px)',
                   border: '1px solid rgba(232, 229, 221, 0.8)',
                 }}
               >
+                <div style={{ fontSize: '12px', fontWeight: '700', color: '#1A1817' }}>
+                  Or Scan QR from Another Device / Gallery
+                </div>
+
                 <img
                   src="/images/upi_qr_rohan_kamble.jpg"
                   alt="UPI QR Code - Rohan Kamble"
                   style={{
-                    width: '210px',
-                    height: '210px',
+                    width: '190px',
+                    height: '190px',
                     objectFit: 'contain',
                     borderRadius: '8px',
                     boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)',
@@ -380,6 +518,29 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
                     e.target.src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi://pay?pa=kamblerohan2616-3@okaxis&pn=Rohan%20Kamble&am=${paymentRequest?.amount != null ? paymentRequest.amount : price}.00&cu=INR`;
                   }}
                 />
+
+                {/* Save QR Image Button */}
+                <button
+                  type="button"
+                  onClick={handleDownloadQr}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 16px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid var(--color-border)',
+                    color: '#1A1817',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
+                  }}
+                >
+                  <Download size={13} color="#B8324F" />
+                  <span>Save QR to Gallery (Scan in UPI App)</span>
+                </button>
               </div>
 
               {/* Payee Info & Copy UPI ID */}
