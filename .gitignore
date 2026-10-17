@@ -41,3 +41,12 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Database & local data
+backend/data/
+*.mv.db
+*.trace.db
+backend/uploads/
+backend/target/sources.txt
+backend/src/main/java/com/amoria/
+backend/src/test/java/com/amoria/

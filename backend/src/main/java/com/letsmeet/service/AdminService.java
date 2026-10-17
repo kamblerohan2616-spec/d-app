@@ -363,6 +363,8 @@ public class AdminService {
         plan.setHasReadReceipts(request.getHasReadReceipts() != null ? request.getHasReadReceipts() : false);
         plan.setHasConciergeService(request.getHasConciergeService() != null ? request.getHasConciergeService() : false);
         plan.setHasPriorityMatching(request.getHasPriorityMatching() != null ? request.getHasPriorityMatching() : false);
+        if (request.getFemaleMonthlyPrice() != null) plan.setFemaleMonthlyPrice(request.getFemaleMonthlyPrice());
+        if (request.getFemaleAnnualPrice() != null) plan.setFemaleAnnualPrice(request.getFemaleAnnualPrice());
         plan.setFeatures(request.getFeatures());
 
         com.letsmeet.entity.SubscriptionPlan saved = planRepository.save(plan);
@@ -393,6 +395,8 @@ public class AdminService {
         plan.setDescription(request.getDescription());
         plan.setMonthlyPrice(request.getMonthlyPrice());
         plan.setAnnualPrice(request.getAnnualPrice() != null ? request.getAnnualPrice() : request.getMonthlyPrice().multiply(new BigDecimal("10")));
+        if (request.getFemaleMonthlyPrice() != null) plan.setFemaleMonthlyPrice(request.getFemaleMonthlyPrice());
+        if (request.getFemaleAnnualPrice() != null) plan.setFemaleAnnualPrice(request.getFemaleAnnualPrice());
         plan.setDurationDays(request.getDurationDays() != null && request.getDurationDays() > 0 ? request.getDurationDays() : 30);
         if (request.getBillingCycle() != null) plan.setBillingCycle(request.getBillingCycle());
         if (request.getMaxDailyLikes() != null) plan.setMaxDailyLikes(request.getMaxDailyLikes());

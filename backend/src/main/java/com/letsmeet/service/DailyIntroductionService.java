@@ -142,8 +142,8 @@ public class DailyIntroductionService {
         // Exclude blocked members
         excludedIds.addAll(blockRepository.findAllBlockedUserIdsForUser(userId));
 
-        // Filter preferences
-        Gender targetGender = userPreference != null ? userPreference.getPreferredGender() : null;
+        // Filter preferences (No gender restriction: anyone can match with anyone)
+        Gender targetGender = null;
         int minAge = (userPreference != null && userPreference.getPreferredMinAge() != null) ? userPreference.getPreferredMinAge() : 18;
         int maxAge = (userPreference != null && userPreference.getPreferredMaxAge() != null) ? userPreference.getPreferredMaxAge() : 99;
 
@@ -160,10 +160,12 @@ public class DailyIntroductionService {
                 continue;
             }
 
-            boolean isVerifiedContact = Boolean.TRUE.equals(candidateUser.getEmailVerified())
-                    || Boolean.TRUE.equals(candidateUser.getPhoneVerified());
-            if (!isVerifiedContact) {
-                continue;
+            if (userPreference != null && Boolean.TRUE.equals(userPreference.getVerifiedOnly())) {
+                boolean isVerifiedContact = Boolean.TRUE.equals(candidateUser.getEmailVerified())
+                        || Boolean.TRUE.equals(candidateUser.getPhoneVerified());
+                if (!isVerifiedContact) {
+                    continue;
+                }
             }
 
             if (!candidateProfile.hasRequiredDiscoveryFields()) {

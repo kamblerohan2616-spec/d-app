@@ -263,7 +263,7 @@ public class AdminController {
     }
 
     @PutMapping("/payments/{id}/verify")
-    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Financial controls: Verify member payment and activate their subscription tier")
     public ResponseEntity<ApiResponse<PaymentResponse>> verifyPayment(
             @AuthenticationPrincipal CustomUserDetails adminDetails,
@@ -273,6 +273,19 @@ public class AdminController {
         String txnId = body != null && body.containsKey("transactionId") ? body.get("transactionId") : null;
         PaymentResponse response = paymentService.verifyAndActivatePayment(id, txnId, adminDetails.getId());
         return ResponseEntity.ok(ApiResponse.success("Payment verified and subscription activated successfully.", response));
+    }
+
+    @PostMapping("/membership-payments/{referenceId}/verify")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Financial controls: Verify UPI membership payment by reference ID and activate subscription")
+    public ResponseEntity<ApiResponse<com.letsmeet.dto.response.PaymentStatusResponse>> verifyMembershipPaymentByReference(
+            @AuthenticationPrincipal CustomUserDetails adminDetails,
+            @PathVariable("referenceId") String referenceId,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        String txnId = body != null && body.containsKey("transactionId") ? body.get("transactionId") : null;
+        com.letsmeet.dto.response.PaymentStatusResponse response = paymentService.verifyPaymentByReference(referenceId, txnId, adminDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success("Payment verified and membership activated.", response));
     }
 
     @PutMapping("/payments/{id}/reject")

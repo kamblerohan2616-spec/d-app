@@ -60,6 +60,7 @@ public class DataSeeder implements CommandLineRunner {
     private final com.letsmeet.repository.MeetupCategoryRepository meetupCategoryRepository;
     private final com.letsmeet.repository.MeetupRepository meetupRepository;
     private final com.letsmeet.repository.MeetupTicketTypeRepository meetupTicketTypeRepository;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     public DataSeeder(UserRepository userRepository,
                       RoleRepository roleRepository,
@@ -74,7 +75,8 @@ public class DataSeeder implements CommandLineRunner {
                       PasswordEncoder passwordEncoder,
                       com.letsmeet.repository.MeetupCategoryRepository meetupCategoryRepository,
                       com.letsmeet.repository.MeetupRepository meetupRepository,
-                      com.letsmeet.repository.MeetupTicketTypeRepository meetupTicketTypeRepository) {
+                      com.letsmeet.repository.MeetupTicketTypeRepository meetupTicketTypeRepository,
+                      org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.profileRepository = profileRepository;
@@ -89,12 +91,21 @@ public class DataSeeder implements CommandLineRunner {
         this.meetupCategoryRepository = meetupCategoryRepository;
         this.meetupRepository = meetupRepository;
         this.meetupTicketTypeRepository = meetupTicketTypeRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
         log.info("Checking Let's Meet database initialization and seeding...");
+
+        // Ensure payments.status column allows all statuses including UNDER_REVIEW and VERIFIED
+        try {
+            jdbcTemplate.execute("ALTER TABLE payments ALTER COLUMN status VARCHAR(50)");
+            log.info("Altered payments.status column to VARCHAR(50)");
+        } catch (Exception ex) {
+            log.debug("Note on payments.status column alteration: {}", ex.getMessage());
+        }
 
         // 1. Seed Roles
         Role roleUser = seedRole("ROLE_USER", "Standard Let's Meet Member");
@@ -149,41 +160,74 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedPlans() {
-        if (planRepository.count() == 0) {
-            SubscriptionPlan free = new SubscriptionPlan("Free Tier", "Essential intentional discovery & connection", BigDecimal.ZERO, "MONTHLY", 5, 2, false, false);
+        // 1. Synchronize Free Tier
+        SubscriptionPlan free = planRepository.findByCode("FREE").orElse(null);
+        if (free == null) {
+            free = new SubscriptionPlan("Free Tier", "Essential intentional discovery & connection", BigDecimal.ZERO, "MONTHLY", 5, 2, false, false);
             free.setCode("FREE");
             free.setDisplayOrder(0);
             free.setIsFeatured(false);
             free.setDurationDays(3650);
             free.setFeatures("[\"5 daily curated introductions\",\"Standard matching algorithm\",\"Community meetups browsing\"]");
+            free.setFemaleMonthlyPrice(BigDecimal.ZERO);
+            free.setFemaleAnnualPrice(BigDecimal.ZERO);
             planRepository.save(free);
+        } else {
+            free.setName("Free Tier");
+            free.setMonthlyPrice(BigDecimal.ZERO);
+            free.setAnnualPrice(BigDecimal.ZERO);
+            free.setFemaleMonthlyPrice(BigDecimal.ZERO);
+            free.setFemaleAnnualPrice(BigDecimal.ZERO);
+            free.setIsActive(true);
+            free.setIsPublic(true);
+            free.setDisplayOrder(0);
+            planRepository.save(free);
+        }
 
-            SubscriptionPlan plus = new SubscriptionPlan("Let's Meet Plus", "Expanded daily dossiers, read receipts & priority filters", new BigDecimal("29.00"), "MONTHLY", 15, 10, true, false);
-            plus.setCode("PLUS");
-            plus.setDisplayOrder(1);
-            plus.setIsFeatured(false);
-            plus.setDurationDays(30);
-            plus.setFeatures("[\"15 daily curated introductions\",\"Read receipts on messages\",\"Photo Shield protection\",\"Priority customer support\"]");
-            planRepository.save(plus);
-
-            SubscriptionPlan premium = new SubscriptionPlan("Let's Meet Premium", "Unlimited dossiers, travel passport & priority concierge", new BigDecimal("49.00"), "MONTHLY", 9999, 9999, true, true);
+        // 2. Synchronize Single Paid Model: Let's Meet Premium (Male: ₹499, Female: ₹199)
+        SubscriptionPlan premium = planRepository.findByCode("PREMIUM").orElse(null);
+        if (premium == null) {
+            premium = new SubscriptionPlan("Let's Meet Premium", "Elevated intentional membership with full privileges, direct letters, and priority matching", new BigDecimal("499.00"), "MONTHLY", 9999, 9999, true, true);
             premium.setCode("PREMIUM");
-            premium.setDisplayOrder(2);
+            premium.setDisplayOrder(1);
             premium.setIsFeatured(true);
             premium.setDurationDays(30);
-            premium.setFeatures("[\"Unlimited daily introductions\",\"Direct Special Interest notes\",\"Priority compatibility engine\",\"Concierge support & travel pass\",\"Discounted meetup tickets\"]");
+            premium.setMonthlyPrice(new BigDecimal("499.00"));
+            premium.setAnnualPrice(new BigDecimal("4990.00"));
+            premium.setFemaleMonthlyPrice(new BigDecimal("99.00"));
+            premium.setFemaleAnnualPrice(new BigDecimal("990.00"));
+            premium.setIsActive(true);
+            premium.setIsPublic(true);
+            premium.setFeatures("[\"Unlimited chat, voice & video calls\",\"Unlimited daily curated introductions (Beyond Top 5)\",\"Direct \\\"Special Interest\\\" notes before connecting\",\"Priority compatibility engine calibration\",\"Access to Photo Shield & private gallery requests\",\"Unlimited real-life meeting proposals & community coordination\",\"VIP concierge & priority customer support\",\"Deep neural compatibility alignment\"]");
             planRepository.save(premium);
-
-            SubscriptionPlan elite = new SubscriptionPlan("Concierge Elite", "Bespoke human matchmaking & curated quarterly introductions", new BigDecimal("99.00"), "MONTHLY", 9999, 9999, true, true);
-            elite.setCode("ELITE");
-            elite.setDisplayOrder(3);
-            elite.setIsFeatured(false);
-            elite.setDurationDays(30);
-            elite.setFeatures("[\"Bespoke human matchmaker\",\"Curated quarterly introductions\",\"VIP admission to flagship meetups\",\"Direct concierge hotline\"]");
-            planRepository.save(elite);
-
-            log.info("Seeded 4 comprehensive subscription plans");
+        } else {
+            premium.setName("Let's Meet Premium");
+            premium.setDescription("Elevated intentional membership with full privileges, direct letters, and priority matching");
+            premium.setMonthlyPrice(new BigDecimal("499.00"));
+            premium.setAnnualPrice(new BigDecimal("4990.00"));
+            premium.setFemaleMonthlyPrice(new BigDecimal("99.00"));
+            premium.setFemaleAnnualPrice(new BigDecimal("990.00"));
+            premium.setIsActive(true);
+            premium.setIsPublic(true);
+            premium.setIsFeatured(true);
+            premium.setDisplayOrder(1);
+            premium.setFeatures("[\"Unlimited chat, voice & video calls\",\"Unlimited daily curated introductions (Beyond Top 5)\",\"Direct \\\"Special Interest\\\" notes before connecting\",\"Priority compatibility engine calibration\",\"Access to Photo Shield & private gallery requests\",\"Unlimited real-life meeting proposals & community coordination\",\"VIP concierge & priority customer support\",\"Deep neural compatibility alignment\"]");
+            planRepository.save(premium);
         }
+
+        // 3. Deactivate old plus and elite tiers so only 1 paid tier is ever offered
+        planRepository.findByCode("PLUS").ifPresent(p -> {
+            p.setIsActive(false);
+            p.setIsPublic(false);
+            planRepository.save(p);
+        });
+        planRepository.findByCode("ELITE").ifPresent(p -> {
+            p.setIsActive(false);
+            p.setIsPublic(false);
+            planRepository.save(p);
+        });
+
+        log.info("Synchronized single premium subscription model: Male ₹499 / Female ₹99");
     }
 
     private void seedInterests() {

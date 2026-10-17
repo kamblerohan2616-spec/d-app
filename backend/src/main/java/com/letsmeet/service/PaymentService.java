@@ -76,4 +76,24 @@ public interface PaymentService {
     List<PaymentResponse> getPendingPayments();
 
     Page<PaymentResponse> getAllPayments(Pageable pageable);
+
+    /**
+     * UPI QR Payment Flow: Create or fetch pending payment request.
+     */
+    com.letsmeet.dto.response.PaymentStatusResponse createPaymentRequest(Long userId, com.letsmeet.dto.request.CreatePaymentRequest request);
+
+    /**
+     * UPI QR Payment Flow: Retrieve payment status by unique reference ID.
+     */
+    com.letsmeet.dto.response.PaymentStatusResponse getPaymentStatus(String referenceId, Long userId);
+
+    /**
+     * UPI QR Payment Flow: Member marks payment as completed and submits customer UTR reference.
+     */
+    com.letsmeet.dto.response.PaymentStatusResponse confirmPaymentSubmitted(String referenceId, String customerReference, Long userId);
+
+    /**
+     * UPI QR Payment Flow: Admin verifies payment by reference ID and activates subscription.
+     */
+    com.letsmeet.dto.response.PaymentStatusResponse verifyPaymentByReference(String referenceId, String transactionId, Long adminUserId);
 }

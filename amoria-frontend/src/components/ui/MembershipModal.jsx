@@ -1,0 +1,519 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Sparkles,
+  CheckCircle2,
+  Copy,
+  Check,
+  ShieldCheck,
+  Clock,
+  ArrowRight,
+  ExternalLink,
+  QrCode,
+  X,
+  AlertCircle,
+  RefreshCw,
+} from 'lucide-react';
+import { subscriptionApi } from '../../api/subscriptionApi';
+import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
+
+export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { user } = useAuth();
+  const isFemale = user?.gender?.toUpperCase() === 'FEMALE';
+  const price = isFemale ? 99 : 499;
+
+  const [initiatingPayment, setInitiatingPayment] = useState(false);
+  const [showQr, setShowQr] = useState(false);
+  const [paymentRequest, setPaymentRequest] = useState(null);
+  const [copiedUpi, setCopiedUpi] = useState(false);
+  const [utrNumber, setUtrNumber] = useState('');
+  const [confirmingUtr, setConfirmingUtr] = useState(false);
+  const [paymentStatusData, setPaymentStatusData] = useState(null);
+  const [pollingActive, setPollingActive] = useState(false);
+  const [refreshingStatus, setRefreshingStatus] = useState(false);
+
+  // Reset state on close
+  useEffect(() => {
+    if (!isOpen) {
+      setShowQr(false);
+      setPaymentRequest(null);
+      setPaymentStatusData(null);
+      setPollingActive(false);
+      setUtrNumber('');
+    }
+  }, [isOpen]);
+
+  // Polling for admin verification
+  useEffect(() => {
+    if (!pollingActive || !paymentRequest?.referenceId) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const res = await subscriptionApi.getPaymentStatus(paymentRequest.referenceId);
+        if (res.success && res.data) {
+          setPaymentStatusData(res.data);
+          if (res.data.status === 'VERIFIED' || res.data.status === 'SUCCESS' || res.data.isMembershipActive) {
+            setPollingActive(false);
+            toast.success("🎉 Payment verified! Let's Meet Premium has been activated!");
+            if (onSuccess) onSuccess();
+            onClose();
+          } else if (res.data.status === 'FAILED' || res.data.status === 'CANCELLED') {
+            setPollingActive(false);
+            toast.error('Payment request was not completed or was rejected.');
+          }
+        }
+      } catch {
+        // Polling network blip ignored
+      }
+    }, 6000);
+
+    return () => clearInterval(interval);
+  }, [pollingActive, paymentRequest, toast, onSuccess, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleInitiateQr = async () => {
+    setInitiatingPayment(true);
+    try {
+      const res = await subscriptionApi.createPaymentRequest({ planCode: 'PREMIUM', amount: price });
+      if (res.success && res.data) {
+        setPaymentRequest(res.data);
+        setShowQr(true);
+      } else {
+        toast.error(res.message || 'Unable to generate QR code at this time.');
+      }
+    } catch {
+      toast.error('Network connection issue. Please retry.');
+    } finally {
+      setInitiatingPayment(false);
+    }
+  };
+
+  const handleCopyUpi = () => {
+    const upi = paymentRequest?.upiId || 'kamblerohan2616-3@okaxis';
+    navigator.clipboard.writeText(upi);
+    setCopiedUpi(true);
+    toast.success('UPI ID copied to clipboard');
+    setTimeout(() => setCopiedUpi(false), 2500);
+  };
+
+  const handleConfirmPayment = async (e) => {
+    e.preventDefault();
+    const cleaned = utrNumber.trim();
+    if (!cleaned || cleaned.length < 8) {
+      toast.error('Please enter a valid 12-digit UPI UTR / Transaction reference number.');
+      return;
+    }
+
+    setConfirmingUtr(true);
+    try {
+      const res = await subscriptionApi.confirmPayment(paymentRequest.referenceId, cleaned);
+      if (res.success) {
+        setPaymentStatusData(res.data);
+        setPollingActive(true);
+        toast.success('UTR submitted! Status is now Under Review. Concierge will verify shortly.');
+      } else {
+        toast.error(res.message || 'Failed to submit transaction reference.');
+      }
+    } catch {
+      toast.error('Error submitting transaction reference. Please try again.');
+    } finally {
+      setConfirmingUtr(false);
+    }
+  };
+
+  const handleManualCheckStatus = async () => {
+    if (!paymentRequest?.referenceId) return;
+    setRefreshingStatus(true);
+    try {
+      const res = await subscriptionApi.getPaymentStatus(paymentRequest.referenceId);
+      if (res.success && res.data) {
+        setPaymentStatusData(res.data);
+        if (res.data.status === 'VERIFIED' || res.data.status === 'SUCCESS' || res.data.isMembershipActive) {
+          toast.success("🎉 Payment verified! Let's Meet Premium is active!");
+          if (onSuccess) onSuccess();
+          onClose();
+        } else {
+          toast.info(`Payment status: ${res.data.status}. Under concierge review.`);
+        }
+      }
+    } catch {
+      toast.error('Failed to refresh status.');
+    } finally {
+      setRefreshingStatus(false);
+    }
+  };
+
+  const benefits = [
+    'Unlimited daily curated introductions (Beyond Top 5)',
+    'Unlimited chat, voice & video calls',
+    'Direct "Special Interest" notes before connecting',
+    'Priority compatibility engine calibration',
+    'Access to Photo Shield & private gallery requests',
+    'VIP concierge & priority customer support',
+  ];
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(26, 24, 23, 0.75)',
+        backdropFilter: 'blur(6px)',
+        zIndex: 1050,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '16px',
+        overflowY: 'auto',
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '560px',
+          backgroundColor: '#FFFFFF',
+          borderRadius: 'var(--radius-2xl, 24px)',
+          boxShadow: '0 24px 64px -12px rgba(0, 0, 0, 0.35)',
+          border: '1px solid rgba(197, 160, 89, 0.35)',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          maxHeight: '90vh',
+        }}
+      >
+        {/* Header */}
+        <div
+          style={{
+            padding: '24px 28px 18px',
+            background: 'linear-gradient(135deg, #1A1817 0%, #2A2421 100%)',
+            color: '#FFFFFF',
+            position: 'relative',
+          }}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              position: 'absolute',
+              top: '20px',
+              right: '20px',
+              width: '32px',
+              height: '32px',
+              borderRadius: 'var(--radius-full)',
+              border: 'none',
+              backgroundColor: 'rgba(255, 255, 255, 0.12)',
+              color: '#FFFFFF',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'background 0.2s',
+            }}
+          >
+            <X size={18} />
+          </button>
+
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(197, 160, 89, 0.2)', border: '1px solid rgba(197, 160, 89, 0.4)', color: '#E5C07B', fontSize: '11px', fontWeight: '800', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '12px' }}>
+            <Sparkles size={12} />
+            Elevated Intentional Membership
+          </div>
+
+          <h2 style={{ fontFamily: 'var(--font-family-display)', fontSize: '24px', fontWeight: '400', margin: '0 0 6px 0', letterSpacing: '-0.02em', color: '#FAF8F5' }}>
+            Unlock Unlimited Connections
+          </h2>
+          <p style={{ margin: 0, fontSize: '13px', color: '#D4CEBF', lineHeight: 1.45 }}>
+            You've used all 5 free connections. Upgrade to Premium to continue connecting with exceptional, intentional candidates.
+          </p>
+        </div>
+
+        {/* Content body */}
+        <div style={{ padding: '24px 28px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          {/* Plan Highlight Card */}
+          <div
+            style={{
+              padding: '20px',
+              borderRadius: 'var(--radius-xl, 16px)',
+              backgroundColor: '#FAF8F5',
+              border: '1.5px solid rgba(197, 160, 89, 0.45)',
+              boxShadow: '0 8px 24px -6px rgba(197, 160, 89, 0.15)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '4px' }}>
+              <div>
+                <h3 style={{ margin: 0, fontFamily: 'var(--font-family-display)', fontSize: '20px', color: '#1A1817' }}>
+                  Let's Meet Premium
+                </h3>
+                <div style={{ fontSize: '11px', color: '#8C827A', fontWeight: '600', marginTop: '2px' }}>
+                  {isFemale
+                    ? "Special Women's Privilege Rate • Taxes included (18% GST)"
+                    : "Men's Standard Intentional Rate • Taxes included (18% GST)"}
+                </div>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                {isFemale && (
+                  <span style={{ textDecoration: 'line-through', color: '#8C827A', fontSize: '16px', marginRight: '6px' }}>
+                    ₹499
+                  </span>
+                )}
+                <span style={{ fontSize: '26px', fontWeight: '700', color: isFemale ? '#B8324F' : '#1A1817' }}>₹{price}</span>
+                <span style={{ fontSize: '12px', color: '#8C827A', marginLeft: '3px' }}>/ 1 mo</span>
+              </div>
+            </div>
+
+            {/* Benefits list */}
+            <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {benefits.map((b, idx) => (
+                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#3B3835' }}>
+                  <CheckCircle2 size={14} color="#8F6B2A" style={{ flexShrink: 0 }} />
+                  <span>{b}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* QR Payment View or CTA buttons */}
+          {!showQr ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={handleInitiateQr}
+                disabled={initiatingPayment}
+                style={{
+                  width: '100%',
+                  padding: '14px 20px',
+                  borderRadius: 'var(--radius-full)',
+                  background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  fontSize: '14px',
+                  fontWeight: '700',
+                  cursor: initiatingPayment ? 'wait' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 8px 24px rgba(184, 50, 79, 0.35)',
+                }}
+              >
+                <QrCode size={18} />
+                {initiatingPayment ? 'Initiating UPI Request...' : `Upgrade with UPI QR (₹${price})`}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigate('/membership');
+                }}
+                style={{
+                  width: '100%',
+                  padding: '12px 20px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: '#FFFFFF',
+                  color: '#1A1817',
+                  border: '1.5px solid var(--color-border)',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                }}
+              >
+                <span>View Full Membership Plans</span>
+                <ArrowRight size={15} />
+              </button>
+            </div>
+          ) : (
+            /* Inline QR Payment Section */
+            <div
+              style={{
+                borderRadius: 'var(--radius-xl, 16px)',
+                backgroundColor: '#FFFFFF',
+                border: '1.5px solid rgba(197, 160, 89, 0.5)',
+                padding: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+              }}
+            >
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '11px', fontWeight: '800', letterSpacing: '0.06em', textTransform: 'uppercase', color: '#8F6B2A' }}>
+                  Reference #{paymentRequest?.referenceId}
+                </div>
+                <div style={{ fontSize: '14px', fontWeight: '700', color: '#1A1817', marginTop: '2px' }}>
+                  Scan with any UPI App to Pay ₹{paymentRequest?.amount != null ? paymentRequest.amount : price}
+                </div>
+              </div>
+
+              {/* QR Code Container */}
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  padding: '12px',
+                  backgroundColor: '#FAF8F5',
+                  borderRadius: 'var(--radius-lg, 12px)',
+                  border: '1px solid rgba(232, 229, 221, 0.8)',
+                }}
+              >
+                <img
+                  src="/images/upi_qr_rohan_kamble.jpg"
+                  alt="UPI QR Code - Rohan Kamble"
+                  style={{
+                    width: '210px',
+                    height: '210px',
+                    objectFit: 'contain',
+                    borderRadius: '8px',
+                    boxShadow: '0 4px 14px rgba(0, 0, 0, 0.08)',
+                  }}
+                  onError={(e) => {
+                    e.target.src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=upi://pay?pa=kamblerohan2616-3@okaxis&pn=Rohan%20Kamble&am=${paymentRequest?.amount != null ? paymentRequest.amount : price}.00&cu=INR`;
+                  }}
+                />
+              </div>
+
+              {/* Payee Info & Copy UPI ID */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '10px 14px',
+                  backgroundColor: '#FAF8F5',
+                  borderRadius: 'var(--radius-md, 8px)',
+                  border: '1px solid rgba(232, 229, 221, 0.9)',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '11px', color: '#8C827A' }}>Recipient: Rohan Kamble</div>
+                  <div style={{ fontSize: '13px', fontWeight: '700', color: '#1A1817' }}>kamblerohan2616-3@okaxis</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyUpi}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 'var(--radius-full)',
+                    border: '1px solid #C5A059',
+                    backgroundColor: copiedUpi ? '#C5A059' : '#FFFFFF',
+                    color: copiedUpi ? '#FFFFFF' : '#8F6B2A',
+                    fontSize: '11px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                  }}
+                >
+                  {copiedUpi ? <Check size={12} /> : <Copy size={12} />}
+                  <span>{copiedUpi ? 'Copied!' : 'Copy UPI ID'}</span>
+                </button>
+              </div>
+
+              {/* Status Notice if Under Review */}
+              {paymentStatusData?.status === 'UNDER_REVIEW' ? (
+                <div
+                  style={{
+                    padding: '14px',
+                    borderRadius: 'var(--radius-lg, 12px)',
+                    backgroundColor: 'rgba(197, 160, 89, 0.1)',
+                    border: '1px solid rgba(197, 160, 89, 0.35)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#8F6B2A', fontWeight: '700', fontSize: '13px' }}>
+                    <Clock size={16} />
+                    <span>Payment Under Concierge Review</span>
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#5A544E', marginTop: '4px', lineHeight: 1.4 }}>
+                    UTR Ref: <strong>{paymentStatusData.customerReference}</strong>. Your payment is being verified by the trust & safety desk. Auto-refreshing status every 6 seconds.
+                  </div>
+                  <div style={{ marginTop: '10px', display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={handleManualCheckStatus}
+                      disabled={refreshingStatus}
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: 'var(--radius-full)',
+                        backgroundColor: '#8F6B2A',
+                        color: '#FFFFFF',
+                        border: 'none',
+                        fontSize: '11px',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                      }}
+                    >
+                      <RefreshCw size={12} className={refreshingStatus ? 'animate-spin' : ''} />
+                      <span>{refreshingStatus ? 'Checking...' : 'Check Status Now'}</span>
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                /* UTR Submission Form */
+                <form onSubmit={handleConfirmPayment} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#1A1817' }}>
+                    Enter 12-Digit UPI Transaction / UTR Number
+                  </label>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="text"
+                      placeholder="e.g. 512345678901"
+                      value={utrNumber}
+                      onChange={(e) => setUtrNumber(e.target.value.replace(/[^0-9A-Za-z]/g, ''))}
+                      maxLength={18}
+                      style={{
+                        flex: 1,
+                        padding: '10px 14px',
+                        borderRadius: 'var(--radius-lg, 12px)',
+                        border: '1.5px solid var(--color-border)',
+                        fontSize: '13px',
+                        fontFamily: 'monospace',
+                        outline: 'none',
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      disabled={confirmingUtr || !utrNumber.trim()}
+                      style={{
+                        padding: '10px 18px',
+                        borderRadius: 'var(--radius-lg, 12px)',
+                        background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
+                        color: '#FFFFFF',
+                        border: 'none',
+                        fontSize: '12px',
+                        fontWeight: '700',
+                        cursor: confirmingUtr || !utrNumber.trim() ? 'not-allowed' : 'pointer',
+                        opacity: confirmingUtr || !utrNumber.trim() ? 0.6 : 1,
+                      }}
+                    >
+                      {confirmingUtr ? 'Submitting...' : "I've Paid"}
+                    </button>
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#8C827A', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <ShieldCheck size={13} color="#2A7B4C" />
+                    <span>Verified by authorized concierge • Premium unlocks immediately upon approval</span>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MembershipModal;

@@ -20,6 +20,10 @@ public class UpdateSubscriptionPlanRequest {
 
     private BigDecimal annualPrice;
 
+    private BigDecimal femaleMonthlyPrice;
+
+    private BigDecimal femaleAnnualPrice;
+
     private Integer durationDays = 30;
 
     private String billingCycle = "MONTHLY";
@@ -62,6 +66,12 @@ public class UpdateSubscriptionPlanRequest {
 
     public BigDecimal getAnnualPrice() { return annualPrice; }
     public void setAnnualPrice(BigDecimal annualPrice) { this.annualPrice = annualPrice; }
+
+    public BigDecimal getFemaleMonthlyPrice() { return femaleMonthlyPrice; }
+    public void setFemaleMonthlyPrice(BigDecimal femaleMonthlyPrice) { this.femaleMonthlyPrice = femaleMonthlyPrice; }
+
+    public BigDecimal getFemaleAnnualPrice() { return femaleAnnualPrice; }
+    public void setFemaleAnnualPrice(BigDecimal femaleAnnualPrice) { this.femaleAnnualPrice = femaleAnnualPrice; }
 
     public Integer getDurationDays() { return durationDays; }
     public void setDurationDays(Integer durationDays) { this.durationDays = durationDays; }

@@ -19,6 +19,7 @@ import {
 import discoveryApi from '../api/discoveryApi';
 import safetyApi from '../api/safetyApi';
 import favoriteApi from '../api/favoriteApi';
+import connectionApi from '../api/connectionApi';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
@@ -28,6 +29,7 @@ import { VerificationBadge, CompatibilityBadge, Badge } from '../components/ui/B
 import { EmptyState, ErrorState, SkeletonLoader } from '../components/ui/Feedback';
 import { SegmentedControl } from '../components/ui/FormControls';
 import { MatchCelebration } from '../components/ui/MatchCelebration';
+import { MembershipModal } from '../components/ui/MembershipModal';
 import { getIntentionLabel, getIntentionIcon } from '../utils/connectionCategories';
 
 export const DiscoverPage = () => {
@@ -45,6 +47,10 @@ export const DiscoverPage = () => {
   const [error, setError] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
   const [cardAnimation, setCardAnimation] = useState(null); // 'swiping-left' | 'swiping-right' | 'super-like' | null
+
+  // Free Connection Allowance & Membership state
+  const [connectionUsage, setConnectionUsage] = useState(null);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
   // Filters state
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -171,25 +177,70 @@ export const DiscoverPage = () => {
     setIsFavorite(false);
   };
 
-  // Like flow
+  const fetchConnectionUsage = async () => {
+    if (!user) {
+      setConnectionUsage(null);
+      return;
+    }
+    try {
+      const res = await connectionApi.getUsage();
+      if (res.success && res.data) {
+        setConnectionUsage(res.data);
+      }
+    } catch {
+      // Ignored
+    }
+  };
+
+  useEffect(() => {
+    fetchConnectionUsage();
+  }, [user]);
+
+  // Connect / Like flow
   const handleLike = async (note = '') => {
+    // 1. Authentication check
+    if (!user) {
+      toast.info('Please sign in or create an account to send connection requests.');
+      navigate('/login', { state: { from: '/discover' } });
+      return;
+    }
+
     if (!currentCandidate || actionLoading) return;
+
+    // 2. Free connection allowance check
+    if (connectionUsage && !connectionUsage.membership?.isPremium && connectionUsage.remaining <= 0) {
+      setUpgradeModalOpen(true);
+      return;
+    }
+
     setActionLoading(true);
 
     try {
       const candidateId = currentCandidate.userId || currentCandidate.id;
-      const res = await discoveryApi.like(candidateId, note);
+      const res = await connectionApi.sendRequest(candidateId, note);
       if (res.success) {
         triggerFloatingHearts();
+
+        // Decrement remaining allowance immediately
+        if (res.data?.usage) {
+          setConnectionUsage(res.data.usage);
+        } else {
+          setConnectionUsage((prev) => prev ? {
+            ...prev,
+            used: prev.used + 1,
+            remaining: Math.max(0, prev.remaining - 1),
+          } : prev);
+        }
+
         if (res.data?.match || res.data?.isMatch) {
           // Mutual match!
           setMatchModalData({
-            match: res.data.match,
+            match: res.data.match || res.data.matchDetails,
             candidate: currentCandidate,
           });
           handleNextCandidate();
         } else {
-          toast.success(note ? 'Special note & interest sent.' : 'Interest expressed.');
+          toast.success(note ? 'Special note & connection request sent.' : 'Connection request sent successfully.');
           setCardAnimation('swiping-right');
           setTimeout(() => {
             handleNextCandidate();
@@ -197,10 +248,22 @@ export const DiscoverPage = () => {
           }, 240);
         }
       } else {
-        toast.error(res.message || 'Failed to express interest.');
+        if (res.code === 'FORBIDDEN' || res.message?.includes('5 free connections')) {
+          setUpgradeModalOpen(true);
+          toast.error("You've used all 5 free connections. Upgrade to Premium to continue connecting.");
+        } else {
+          toast.error(res.message || 'Failed to send connection request.');
+        }
       }
-    } catch {
-      toast.error('Network error. Please retry.');
+    } catch (err) {
+      if (err.response?.status === 403 || err.response?.data?.message?.includes('5 free connections')) {
+        setUpgradeModalOpen(true);
+        toast.error("You've used all 5 free connections. Upgrade to Premium to continue connecting.");
+      } else if (err.response?.status === 409) {
+        toast.info('You have already sent a connection request to this member.');
+      } else {
+        toast.error(err.response?.data?.message || 'Network error. Please retry.');
+      }
     } finally {
       setActionLoading(false);
       setNoteModalOpen(false);
@@ -347,6 +410,82 @@ export const DiscoverPage = () => {
         <p style={{ fontFamily: 'var(--font-family-editorial)', fontSize: '15px', fontStyle: 'italic', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
           {candidates.length > 0 ? `Candidate ${currentIndex + 1} of ${candidates.length} • Foundational alignment for committed partnership` : 'Discovering intentional matches'}
         </p>
+
+        {/* Free Connection Allowance Counter / Premium Status Pill */}
+        {user && connectionUsage && (
+          <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'center' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '6px 14px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: connectionUsage.membership?.isPremium
+                  ? 'rgba(197, 160, 89, 0.12)'
+                  : connectionUsage.remaining === 0
+                  ? 'rgba(184, 50, 79, 0.1)'
+                  : 'rgba(232, 229, 221, 0.5)',
+                border: connectionUsage.membership?.isPremium
+                  ? '1px solid rgba(197, 160, 89, 0.4)'
+                  : connectionUsage.remaining === 0
+                  ? '1px solid rgba(184, 50, 79, 0.35)'
+                  : '1px solid rgba(232, 229, 221, 0.95)',
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
+                cursor: connectionUsage.remaining === 0 && !connectionUsage.membership?.isPremium ? 'pointer' : 'default',
+                transition: 'all 0.2s ease',
+              }}
+              onClick={() => {
+                if (connectionUsage.remaining === 0 && !connectionUsage.membership?.isPremium) {
+                  setUpgradeModalOpen(true);
+                }
+              }}
+              title={
+                connectionUsage.membership?.isPremium
+                  ? 'Unlimited intentional connections with Premium'
+                  : `Free connections remaining: ${connectionUsage.remaining}/${connectionUsage.freeLimit}`
+              }
+            >
+              {connectionUsage.membership?.isPremium ? (
+                <>
+                  <Sparkles size={13} color="#C5A059" />
+                  <span style={{ fontSize: '12px', fontWeight: '700', color: '#8F6B2A' }}>
+                    Premium Member • Unlimited Connections
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Heart size={13} color={connectionUsage.remaining === 0 ? '#B8324F' : 'var(--color-accent-rose)'} />
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      color: connectionUsage.remaining === 0 ? '#B8324F' : 'var(--color-text-primary)',
+                    }}
+                  >
+                    Free connections remaining: {connectionUsage.remaining}/{connectionUsage.freeLimit}
+                  </span>
+                  {connectionUsage.remaining === 0 && (
+                    <span
+                      style={{
+                        fontSize: '10px',
+                        fontWeight: '800',
+                        textTransform: 'uppercase',
+                        padding: '2px 7px',
+                        borderRadius: 'var(--radius-full)',
+                        backgroundColor: '#B8324F',
+                        color: '#FFFFFF',
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      Upgrade
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Mode Switcher & Filter Trigger */}
@@ -356,7 +495,7 @@ export const DiscoverPage = () => {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: '12px',
-          marginBottom: '20px',
+          marginBottom: '16px',
           width: '100%',
           boxSizing: 'border-box',
         }}
@@ -405,6 +544,57 @@ export const DiscoverPage = () => {
           <span>{t('common.filter', 'Filter')}</span>
         </button>
       </div>
+
+      {/* Zero Free Connections Upgrade Alert Banner */}
+      {user && connectionUsage && !connectionUsage.membership?.isPremium && connectionUsage.remaining === 0 && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            padding: '12px 18px',
+            marginBottom: '18px',
+            borderRadius: 'var(--radius-xl, 16px)',
+            backgroundColor: '#FFF7F8',
+            border: '1.5px solid rgba(184, 50, 79, 0.28)',
+            boxShadow: '0 4px 16px rgba(184, 50, 79, 0.08)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(184, 50, 79, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Heart size={16} color="#B8324F" />
+            </div>
+            <div>
+              <div style={{ fontSize: '13px', fontWeight: '700', color: '#1A1817' }}>
+                You've used all 5 free connections
+              </div>
+              <div style={{ fontSize: '12px', color: '#6A655F' }}>
+                Upgrade to Premium to continue connecting with intentional candidates.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setUpgradeModalOpen(true)}
+            style={{
+              padding: '8px 16px',
+              borderRadius: 'var(--radius-full)',
+              background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
+              color: '#FFFFFF',
+              border: 'none',
+              fontSize: '12px',
+              fontWeight: '700',
+              cursor: 'pointer',
+              flexShrink: 0,
+              boxShadow: '0 4px 12px rgba(184, 50, 79, 0.25)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            Upgrade to Premium
+          </button>
+        </div>
+      )}
 
       {/* Main Discover Content Area */}
       {loading ? (
@@ -1241,6 +1431,13 @@ export const DiscoverPage = () => {
         description="They will no longer be able to view your profile, visit your page, or contact you."
         confirmText="Block Member"
         isDanger={true}
+      />
+
+      {/* Premium Membership Upgrade Modal */}
+      <MembershipModal
+        isOpen={upgradeModalOpen}
+        onClose={() => setUpgradeModalOpen(false)}
+        onSuccess={fetchConnectionUsage}
       />
 
       {/* Mobile Responsive Layout Styles */}

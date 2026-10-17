@@ -27,6 +27,12 @@ public class SubscriptionPlan {
     @Column(name = "annual_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal annualPrice = BigDecimal.ZERO;
 
+    @Column(name = "female_monthly_price", precision = 10, scale = 2)
+    private BigDecimal femaleMonthlyPrice = new BigDecimal("99.00");
+
+    @Column(name = "female_annual_price", precision = 10, scale = 2)
+    private BigDecimal femaleAnnualPrice = new BigDecimal("990.00");
+
     @Column(name = "duration_days", nullable = false)
     private Integer durationDays = 30;
 
@@ -118,6 +124,34 @@ public class SubscriptionPlan {
 
     public BigDecimal getAnnualPrice() { return annualPrice; }
     public void setAnnualPrice(BigDecimal annualPrice) { this.annualPrice = annualPrice; }
+
+    public BigDecimal getFemaleMonthlyPrice() {
+        return femaleMonthlyPrice != null ? femaleMonthlyPrice : new BigDecimal("99.00");
+    }
+    public void setFemaleMonthlyPrice(BigDecimal femaleMonthlyPrice) {
+        this.femaleMonthlyPrice = femaleMonthlyPrice;
+    }
+
+    public BigDecimal getFemaleAnnualPrice() {
+        return femaleAnnualPrice != null ? femaleAnnualPrice : new BigDecimal("990.00");
+    }
+    public void setFemaleAnnualPrice(BigDecimal femaleAnnualPrice) {
+        this.femaleAnnualPrice = femaleAnnualPrice;
+    }
+
+    public BigDecimal getEffectivePriceForGender(com.letsmeet.entity.enums.Gender gender, boolean isAnnual) {
+        if (BigDecimal.ZERO.compareTo(monthlyPrice != null ? monthlyPrice : BigDecimal.ZERO) == 0) {
+            return BigDecimal.ZERO;
+        }
+        if (gender == com.letsmeet.entity.enums.Gender.FEMALE) {
+            return isAnnual && femaleAnnualPrice != null && femaleAnnualPrice.compareTo(BigDecimal.ZERO) > 0
+                    ? femaleAnnualPrice
+                    : (femaleMonthlyPrice != null ? femaleMonthlyPrice : new BigDecimal("99.00"));
+        }
+        return isAnnual && annualPrice != null && annualPrice.compareTo(BigDecimal.ZERO) > 0
+                ? annualPrice
+                : (monthlyPrice != null ? monthlyPrice : new BigDecimal("499.00"));
+    }
 
     public Integer getDurationDays() { return durationDays; }
     public void setDurationDays(Integer durationDays) { this.durationDays = durationDays; }

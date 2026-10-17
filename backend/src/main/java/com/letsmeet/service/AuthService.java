@@ -148,7 +148,7 @@ public class AuthService {
 
         User user = new User(normalizedEmail, passwordEncoder.encode(request.getPassword()));
         user.setStatus(UserStatus.ACTIVE);
-        user.setEmailVerified(false);
+        user.setEmailVerified(true);
         user.setRoles(new HashSet<>(Collections.singletonList(userRole)));
         User savedUser = userRepository.save(user);
 
@@ -175,12 +175,10 @@ public class AuthService {
         profile.setRelationshipIntention(request.getRelationshipIntention());
         UserProfile savedProfile = profileRepository.save(profile);
 
-        // Auto-initialize preference
+        // Auto-initialize preference (No gender restriction: open to all genders)
         UserPreference preference = preferenceRepository.findByUserId(savedUser.getId())
                 .orElseGet(() -> new UserPreference(savedUser));
-        if (request.getGender() != null) {
-            preference.setPreferredGender(request.getGender().getOpposite());
-        }
+        preference.setPreferredGender(null);
         if (request.getRelationshipIntention() != null) {
             preference.setRelationshipIntention(request.getRelationshipIntention());
         }

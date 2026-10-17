@@ -10,6 +10,7 @@ import {
   ArrowRight,
   ShieldCheck,
   Check,
+  Crown,
 } from 'lucide-react';
 import profileApi from '../api/profileApi';
 import { useAuth } from '../context/AuthContext';
@@ -428,42 +429,121 @@ export const OnboardingPage = () => {
         )}
 
         {/* Step 4: Celebration & Welcome */}
-        {step === 4 && (
-          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '18px', padding: '16px 0' }}>
-            <div
-              style={{
-                width: '72px',
-                height: '72px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: 'var(--color-accent-gold-soft)',
-                color: 'var(--color-accent-gold-text)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 16px rgba(197, 160, 89, 0.2)',
-              }}
-            >
-              <ShieldCheck size={40} />
+        {step === 4 && (() => {
+          const isFemale = (form.gender || user?.gender)?.toUpperCase() === 'FEMALE';
+          return (
+            <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '18px', padding: '16px 0', width: '100%' }}>
+              <div
+                style={{
+                  width: '72px',
+                  height: '72px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'var(--color-accent-gold-soft)',
+                  color: 'var(--color-accent-gold-text)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 4px 16px rgba(197, 160, 89, 0.2)',
+                }}
+              >
+                <ShieldCheck size={40} />
+              </div>
+
+              <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text-primary)', margin: 0 }}>
+                Welcome to Let's Meet
+              </h2>
+
+              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6', maxWidth: '420px', margin: 0 }}>
+                Your intentional profile is ready! Begin discovering genuine partners committed to intentional relationships.
+              </p>
+
+              {/* Onboarding Subscription Privilege Offer Card */}
+              <div
+                style={{
+                  width: '100%',
+                  maxWidth: '440px',
+                  borderRadius: 'var(--radius-xl)',
+                  background: isFemale
+                    ? 'linear-gradient(135deg, rgba(236, 72, 153, 0.08) 0%, rgba(244, 63, 94, 0.12) 100%)'
+                    : 'linear-gradient(135deg, rgba(184, 50, 79, 0.06) 0%, rgba(197, 160, 89, 0.12) 100%)',
+                  border: isFemale ? '1.5px solid #FBCFE8' : '1.5px solid var(--color-gold-soft)',
+                  padding: '20px',
+                  textAlign: 'left',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Crown size={20} style={{ color: isFemale ? '#BE185D' : 'var(--color-gold-text)' }} />
+                    <span style={{ fontSize: '13px', fontWeight: '700', color: isFemale ? '#9D174D' : 'var(--color-text-primary)' }}>
+                      {isFemale ? "Special Women's Onboarding Privilege" : "Elevate Your Membership"}
+                    </span>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      padding: '2px 8px',
+                      borderRadius: 'var(--radius-full)',
+                      backgroundColor: isFemale ? '#FCE7F3' : 'rgba(197, 160, 89, 0.2)',
+                      color: isFemale ? '#9D174D' : 'var(--color-gold-text)'
+                    }}
+                  >
+                    {isFemale ? '₹99 / mo' : '₹499 / mo'}
+                  </span>
+                </div>
+
+                <p style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                  {isFemale
+                    ? 'Unlock Let\'s Meet Premium for only ₹99 (Standard ₹499). Enjoy unlimited chat, voice & video calls, curated introductions, Photo Shield private gallery unblur, and direct Special Interest letters.'
+                    : 'Upgrade to Let\'s Meet Premium for ₹499. Experience unlimited chat, voice & video calls, daily curated dossiers, priority compatibility alignment, and VIP concierge assistance.'}
+                </p>
+
+                <PrimaryButton
+                  onClick={() => navigate('/membership')}
+                  fullWidth
+                  size="md"
+                  icon={Crown}
+                  style={{
+                    background: isFemale ? 'linear-gradient(135deg, #E11D48, #DB2777)' : 'var(--gradient-romantic)',
+                    boxShadow: isFemale ? '0 4px 14px rgba(219, 39, 119, 0.3)' : 'var(--shadow-romantic)'
+                  }}
+                >
+                  {isFemale ? 'Unlock Premium for ₹99' : 'Unlock Premium for ₹499'}
+                </PrimaryButton>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', maxWidth: '360px', marginTop: '6px' }}>
+                <SecondaryButton onClick={() => navigate('/discover')} fullWidth size="md" icon={Compass}>
+                  Continue with Free Tier
+                </SecondaryButton>
+                <button
+                  type="button"
+                  onClick={() => navigate('/questionnaire')}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--color-primary)',
+                    fontSize: '12.5px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    padding: '6px'
+                  }}
+                >
+                  <Sparkles size={14} />
+                  <span>Or Complete 5-Pillar Compatibility First</span>
+                </button>
+              </div>
             </div>
-
-            <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text-primary)' }}>
-              Welcome to Let's Meet
-            </h2>
-
-            <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6', maxWidth: '420px' }}>
-              Your intentional profile is active. You can now explore your daily curated introductions, or dive deeper into the 5-pillar compatibility questionnaire.
-            </p>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', maxWidth: '320px', marginTop: '10px' }}>
-              <PrimaryButton onClick={() => navigate('/discover')} fullWidth size="md" icon={Compass}>
-                Explore Curated Introductions
-              </PrimaryButton>
-              <SecondaryButton onClick={() => navigate('/questionnaire')} fullWidth size="md" icon={Sparkles}>
-                Complete 5-Pillar Questionnaire
-              </SecondaryButton>
-            </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     </div>
   );

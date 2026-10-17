@@ -19,6 +19,13 @@ import com.letsmeet.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.letsmeet.entity.ConnectionRequest;
+import com.letsmeet.entity.Subscription;
+import com.letsmeet.exception.ForbiddenException;
+import com.letsmeet.repository.ConnectionRequestRepository;
+import com.letsmeet.repository.SubscriptionRepository;
+
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 @Service
@@ -32,6 +39,8 @@ public class InteractionService {
     private final NotificationRepository notificationRepository;
     private final CompatibilityService compatibilityService;
     private final MembershipEntitlementService entitlementService;
+    private final ConnectionRequestRepository connectionRequestRepository;
+    private final SubscriptionRepository subscriptionRepository;
 
     public InteractionService(UserRepository userRepository,
                               UserProfileRepository profileRepository,
@@ -40,7 +49,9 @@ public class InteractionService {
                               BlockRepository blockRepository,
                               NotificationRepository notificationRepository,
                               CompatibilityService compatibilityService,
-                              MembershipEntitlementService entitlementService) {
+                              MembershipEntitlementService entitlementService,
+                              ConnectionRequestRepository connectionRequestRepository,
+                              SubscriptionRepository subscriptionRepository) {
         this.userRepository = userRepository;
         this.profileRepository = profileRepository;
         this.likeRepository = likeRepository;
@@ -49,6 +60,8 @@ public class InteractionService {
         this.notificationRepository = notificationRepository;
         this.compatibilityService = compatibilityService;
         this.entitlementService = entitlementService;
+        this.connectionRequestRepository = connectionRequestRepository;
+        this.subscriptionRepository = subscriptionRepository;
     }
 
     public static class InteractionResult {
@@ -79,22 +92,53 @@ public class InteractionService {
             throw new BadRequestException("Interaction is unavailable with this profile.");
         }
 
+        // Check if user has active premium subscription
+        Optional<Subscription> activeSub = subscriptionRepository.findActiveSubscription(currentUserId, LocalDateTime.now());
+        boolean isPremium = activeSub.isPresent() &&
+                activeSub.get().getPlan() != null &&
+                !"FREE".equalsIgnoreCase(activeSub.get().getPlan().getCode());
+
+        // Check if duplicate connection request
+        boolean alreadyConnected = connectionRequestRepository.existsBySenderIdAndReceiverId(currentUserId, targetUserId);
+        if (!alreadyConnected) {
+            if (!isPremium) {
+                long used = connectionRequestRepository.countBySenderId(currentUserId);
+                if (used >= 5) {
+                    throw new ForbiddenException("You've used all 5 free connections. Upgrade to Premium to continue connecting.");
+                }
+            }
+            // Record connection request
+            connectionRequestRepository.save(new ConnectionRequest(currentUser, targetUser, note, !isPremium));
+        }
+
         // Server-side daily like entitlement enforcement
         entitlementService.checkAndConsumeDailyLike(currentUserId, targetUserId);
+
+        return recordLikeFromConnection(currentUser, targetUser, note);
+    }
+
+    @Transactional
+    public InteractionResult recordLikeFromConnection(User currentUser, User targetUser, String note) {
+        Long currentUserId = currentUser.getId();
+        Long targetUserId = targetUser.getId();
 
         Optional<Like> existingLike = likeRepository.findByUserIdAndTargetUserId(currentUserId, targetUserId);
         if (existingLike.isPresent()) {
             if (existingLike.get().getAction() == ActionType.LIKE) {
-                // Already liked; return status
                 Optional<Match> existingMatch = matchRepository.findBetweenUsers(currentUserId, targetUserId);
                 return new InteractionResult(existingMatch.isPresent(), existingMatch.map(m -> mapToMatchResponse(m, currentUserId)).orElse(null));
             } else {
-                // If previously passed, update to LIKE
                 existingLike.get().setAction(ActionType.LIKE);
+                if (note != null && !note.isBlank()) {
+                    existingLike.get().setSpecialNote(note);
+                }
                 likeRepository.save(existingLike.get());
             }
         } else {
             Like like = new Like(currentUser, targetUser, ActionType.LIKE);
+            if (note != null && !note.isBlank()) {
+                like.setSpecialNote(note);
+            }
             likeRepository.save(like);
         }
 

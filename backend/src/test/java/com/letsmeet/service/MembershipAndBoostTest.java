@@ -52,6 +52,8 @@ public class MembershipAndBoostTest {
     private PaymentService paymentService;
     @Mock
     private MembershipEntitlementService entitlementService;
+    @Mock
+    private UserProfileRepository profileRepository;
 
     @InjectMocks
     private MembershipService membershipService;

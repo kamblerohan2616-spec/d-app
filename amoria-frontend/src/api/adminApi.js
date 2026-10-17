@@ -48,6 +48,10 @@ export const adminApi = {
     return api.put(`/admin/payments/${paymentId}/verify`, transactionId ? { transactionId } : {});
   },
 
+  verifyMembershipPaymentByReference: async (referenceId, transactionId = null) => {
+    return api.post(`/admin/membership-payments/${referenceId}/verify`, transactionId ? { transactionId } : {});
+  },
+
   rejectPayment: async (paymentId, reason = '') => {
     return api.put(`/admin/payments/${paymentId}/reject`, { reason });
   },

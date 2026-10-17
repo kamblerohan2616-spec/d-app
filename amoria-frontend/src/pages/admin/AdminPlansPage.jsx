@@ -58,8 +58,10 @@ export const AdminPlansPage = () => {
     code: '',
     name: '',
     description: '',
-    monthlyPrice: '0.00',
-    annualPrice: '0.00',
+    monthlyPrice: '499.00',
+    annualPrice: '4990.00',
+    femaleMonthlyPrice: '99.00',
+    femaleAnnualPrice: '990.00',
     durationDays: 30,
     billingCycle: 'MONTHLY',
     maxDailyLikes: 10,
@@ -103,21 +105,23 @@ export const AdminPlansPage = () => {
       code: '',
       name: '',
       description: '',
-      monthlyPrice: '29.00',
-      annualPrice: '290.00',
+      monthlyPrice: '499.00',
+      annualPrice: '4990.00',
+      femaleMonthlyPrice: '99.00',
+      femaleAnnualPrice: '990.00',
       durationDays: 30,
       billingCycle: 'MONTHLY',
-      maxDailyLikes: 15,
-      maxDailyProfiles: 25,
+      maxDailyLikes: 9999,
+      maxDailyProfiles: 9999,
       displayOrder: plans.length,
       isActive: true,
       isPublic: true,
-      isFeatured: false,
+      isFeatured: true,
       hasPhotoShield: true,
       hasReadReceipts: true,
-      hasConciergeService: false,
+      hasConciergeService: true,
       hasPriorityMatching: true,
-      featuresText: 'Curated Introductions\nPhoto Shield Protection\nRead Receipts\nPriority Matching Engine',
+      featuresText: 'Unlimited daily curated introductions\nDirect Special Interest notes\nPriority compatibility engine calibration\nAccess to Photo Shield\nDedicated concierge support',
     });
     setFormModalOpen(true);
   };
@@ -145,6 +149,8 @@ export const AdminPlansPage = () => {
       description: plan.description || '',
       monthlyPrice: plan.monthlyPrice != null ? String(plan.monthlyPrice) : '0.00',
       annualPrice: plan.annualPrice != null ? String(plan.annualPrice) : '0.00',
+      femaleMonthlyPrice: plan.femaleMonthlyPrice != null ? String(plan.femaleMonthlyPrice) : '99.00',
+      femaleAnnualPrice: plan.femaleAnnualPrice != null ? String(plan.femaleAnnualPrice) : '990.00',
       durationDays: plan.durationDays || 30,
       billingCycle: plan.billingCycle || 'MONTHLY',
       maxDailyLikes: plan.maxDailyLikes != null ? plan.maxDailyLikes : 10,
@@ -177,6 +183,8 @@ export const AdminPlansPage = () => {
       description: formData.description.trim(),
       monthlyPrice: Number(formData.monthlyPrice) || 0,
       annualPrice: Number(formData.annualPrice) || (Number(formData.monthlyPrice) || 0) * 10,
+      femaleMonthlyPrice: Number(formData.femaleMonthlyPrice) || 99,
+      femaleAnnualPrice: Number(formData.femaleAnnualPrice) || (Number(formData.femaleMonthlyPrice) || 99) * 10,
       durationDays: Number(formData.durationDays) || 30,
       billingCycle: formData.billingCycle || 'MONTHLY',
       maxDailyLikes: Number(formData.maxDailyLikes) || 10,
@@ -571,6 +579,11 @@ export const AdminPlansPage = () => {
                       <div style={{ fontWeight: '700', color: 'var(--color-text-primary)' }}>
                         {formatCurrency(plan.monthlyPrice, 'INR')} / mo
                       </div>
+                      {plan.femaleMonthlyPrice != null && Number(plan.femaleMonthlyPrice) > 0 && (
+                        <div style={{ fontSize: '11.5px', color: '#BE185D', fontWeight: '600', marginTop: '2px' }}>
+                          Female: {formatCurrency(plan.femaleMonthlyPrice, 'INR')} / mo
+                        </div>
+                      )}
                       <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
                         {formatCurrency(plan.annualPrice, 'INR')} / yr
                       </div>
@@ -888,6 +901,50 @@ export const AdminPlansPage = () => {
                   borderRadius: '8px',
                   border: '1px solid var(--color-border)',
                   backgroundColor: 'var(--color-surface)',
+                }}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', padding: '12px', borderRadius: '8px', backgroundColor: 'rgba(236, 72, 153, 0.04)', border: '1px solid #FBCFE8' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px', color: '#BE185D' }}>
+                Female Monthly Price (INR ₹)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.femaleMonthlyPrice}
+                onChange={(e) => setFormData({ ...formData, femaleMonthlyPrice: e.target.value })}
+                placeholder="99.00"
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #FBCFE8',
+                  backgroundColor: '#FFFFFF',
+                }}
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px', color: '#BE185D' }}>
+                Female Annual Price (INR ₹)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={formData.femaleAnnualPrice}
+                onChange={(e) => setFormData({ ...formData, femaleAnnualPrice: e.target.value })}
+                placeholder="990.00"
+                style={{
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #FBCFE8',
+                  backgroundColor: '#FFFFFF',
                 }}
               />
             </div>

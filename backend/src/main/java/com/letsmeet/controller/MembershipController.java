@@ -40,8 +40,11 @@ public class MembershipController {
 
     @GetMapping("/plans")
     @Operation(summary = "Get all available Let's Meet membership plans and tier privileges")
-    public ResponseEntity<ApiResponse<List<SubscriptionPlan>>> getPlans() {
-        List<SubscriptionPlan> plans = membershipService.getPlans();
+    public ResponseEntity<ApiResponse<List<SubscriptionPlan>>> getPlans(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        Long userId = userDetails != null ? userDetails.getId() : null;
+        List<SubscriptionPlan> plans = membershipService.getPlansForUser(userId);
         return ResponseEntity.ok(ApiResponse.success(plans));
     }
 
@@ -52,6 +55,16 @@ public class MembershipController {
     ) {
         SubscriptionResponse current = membershipService.getCurrentSubscription(userDetails.getId());
         return ResponseEntity.ok(ApiResponse.success(current));
+    }
+
+    @GetMapping("/status")
+    @Operation(summary = "Get verified membership status, plan name, and active status")
+    public ResponseEntity<ApiResponse<com.letsmeet.dto.response.MembershipStatusResponse>> getMembershipStatus(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        Long userId = userDetails != null ? userDetails.getId() : null;
+        com.letsmeet.dto.response.MembershipStatusResponse status = membershipService.getMembershipStatus(userId);
+        return ResponseEntity.ok(ApiResponse.success(status));
     }
 
     @PostMapping("/subscribe")
@@ -99,7 +112,7 @@ public class MembershipController {
     @Operation(summary = "Submit your payment reference/receipt for concierge verification — status remains PENDING")
     public ResponseEntity<ApiResponse<PaymentResponse>> submitPaymentReference(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @PathVariable Long paymentId,
+            @PathVariable("paymentId") Long paymentId,
             @RequestBody(required = false) Map<String, String> body
     ) {
         String reference = body != null && body.containsKey("reference") ? body.get("reference") : null;
@@ -117,10 +130,44 @@ public class MembershipController {
     @Operation(summary = "Verify member payment using official Razorpay signature and activate subscription")
     public ResponseEntity<ApiResponse<PaymentResponse>> verifyPayment(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @PathVariable Long paymentId,
+            @PathVariable("paymentId") Long paymentId,
             @RequestBody com.letsmeet.dto.request.VerifyPaymentRequest request
     ) {
         PaymentResponse response = paymentService.verifyMembershipPayment(userDetails.getId(), paymentId, request);
         return ResponseEntity.ok(ApiResponse.success("Payment verified! Your membership is now active.", response));
+    }
+
+    @PostMapping("/payment-requests")
+    @Operation(summary = "Initiate UPI QR payment request for membership")
+    public ResponseEntity<ApiResponse<com.letsmeet.dto.response.PaymentStatusResponse>> createPaymentRequest(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody(required = false) com.letsmeet.dto.request.CreatePaymentRequest request
+    ) {
+        com.letsmeet.dto.response.PaymentStatusResponse response = paymentService.createPaymentRequest(userDetails.getId(), request);
+        return ResponseEntity.ok(ApiResponse.success("UPI payment request initiated.", response));
+    }
+
+    @GetMapping("/payment-status/{referenceId}")
+    @Operation(summary = "Get membership payment status by reference ID")
+    public ResponseEntity<ApiResponse<com.letsmeet.dto.response.PaymentStatusResponse>> getPaymentStatus(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable("referenceId") String referenceId
+    ) {
+        com.letsmeet.dto.response.PaymentStatusResponse response = paymentService.getPaymentStatus(referenceId, userDetails != null ? userDetails.getId() : null);
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @PostMapping("/payment-requests/{referenceId}/confirm")
+    @Operation(summary = "Member marks payment completed and submits customer UTR reference")
+    public ResponseEntity<ApiResponse<com.letsmeet.dto.response.PaymentStatusResponse>> confirmPayment(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable("referenceId") String referenceId,
+            @RequestBody(required = false) Map<String, String> body
+    ) {
+        String ref = body != null && body.containsKey("customerReference")
+                ? body.get("customerReference")
+                : (body != null ? body.get("reference") : null);
+        com.letsmeet.dto.response.PaymentStatusResponse response = paymentService.confirmPaymentSubmitted(referenceId, ref, userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success("Payment submitted for concierge review.", response));
     }
 }

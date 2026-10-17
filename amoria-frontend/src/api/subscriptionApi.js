@@ -43,6 +43,27 @@ export const subscriptionApi = {
     });
   },
 
+  /**
+   * UPI QR Payment Flow: Initiate payment request.
+   */
+  createPaymentRequest: async (params = {}) => {
+    return api.post('/memberships/payment-requests', params);
+  },
+
+  /**
+   * UPI QR Payment Flow: Check payment status by unique reference ID.
+   */
+  getPaymentStatus: async (referenceId) => {
+    return api.get(`/memberships/payment-status/${referenceId}`);
+  },
+
+  /**
+   * UPI QR Payment Flow: Member confirms payment completed with UTR reference.
+   */
+  confirmPayment: async (referenceId, customerReference) => {
+    return api.post(`/memberships/payment-requests/${referenceId}/confirm`, { customerReference });
+  },
+
   applyBoost: async (boostType = 'STANDARD', durationHours = 24) => {
     return api.post('/boosts', { boostType, durationHours });
   },

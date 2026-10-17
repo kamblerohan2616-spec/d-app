@@ -26,6 +26,16 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+
+import com.letsmeet.dto.request.CreatePaymentRequest;
+import com.letsmeet.dto.response.PaymentStatusResponse;
+import com.letsmeet.entity.SubscriptionPlan;
+import com.letsmeet.entity.UserProfile;
+import com.letsmeet.entity.enums.Gender;
+import com.letsmeet.repository.SubscriptionPlanRepository;
+import com.letsmeet.repository.UserProfileRepository;
+import java.util.UUID;
 
 @Service
 public class DefaultPaymentService implements PaymentService {
@@ -38,6 +48,10 @@ public class DefaultPaymentService implements PaymentService {
     private NotificationRepository notificationRepository;
     @Autowired(required = false)
     private com.letsmeet.service.payment.RazorpayClientService razorpayClientService;
+    @Autowired(required = false)
+    private SubscriptionPlanRepository planRepository;
+    @Autowired(required = false)
+    private UserProfileRepository profileRepository;
 
     @Autowired
     public DefaultPaymentService(PaymentRepository paymentRepository,
@@ -505,6 +519,210 @@ public class DefaultPaymentService implements PaymentService {
             response.setKeyId(razorpayClientService.getKeyId());
         }
         return response;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // UPI QR PAYMENT FLOW
+    // ─────────────────────────────────────────────────────────────────────────
+
+    @Override
+    @Transactional
+    public PaymentStatusResponse createPaymentRequest(Long userId, CreatePaymentRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Member not found: " + userId));
+
+        SubscriptionPlan plan = null;
+        if (request != null && request.getPlanId() != null) {
+            plan = planRepository != null ? planRepository.findById(request.getPlanId()).orElse(null) : null;
+        }
+        if (plan == null && planRepository != null) {
+            plan = planRepository.findByCode("PREMIUM")
+                    .orElseGet(() -> planRepository.findAll().stream()
+                            .filter(p -> p.getMonthlyPrice() != null && p.getMonthlyPrice().compareTo(BigDecimal.ZERO) > 0)
+                            .findFirst()
+                            .orElse(null));
+        }
+
+        UserProfile profile = profileRepository != null ? profileRepository.findByUserId(userId).orElse(null) : null;
+        Gender gender = profile != null ? profile.getGender() : null;
+
+        BigDecimal effectivePrice = (plan != null)
+                ? plan.getEffectivePriceForGender(gender, false)
+                : new BigDecimal("499.00");
+
+        if (request != null && request.getAmount() != null && request.getAmount().compareTo(BigDecimal.ZERO) > 0) {
+            effectivePrice = request.getAmount();
+        }
+
+        // Create or find an inactive/pending subscription for this user
+        Subscription subscription = subscriptionRepository.findActiveSubscription(userId, LocalDateTime.now())
+                .orElse(null);
+
+        if (subscription == null || !"ACTIVE".equalsIgnoreCase(subscription.getStatus())) {
+            subscription = new Subscription(user, plan, LocalDateTime.now(), LocalDateTime.now().plusDays(plan != null && plan.getDurationDays() != null ? plan.getDurationDays() : 30));
+            subscription.setStatus("PENDING_VERIFICATION");
+            subscription = subscriptionRepository.save(subscription);
+        }
+
+        // Generate unique reference ID
+        String refId = "PAY-REQ-" + System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+
+        PaymentStatus status = (request != null && request.getCustomerReference() != null && !request.getCustomerReference().isBlank())
+                ? PaymentStatus.UNDER_REVIEW
+                : PaymentStatus.PENDING;
+
+        Payment payment = new Payment(user, subscription, effectivePrice, "INR", status);
+        payment.setProvider("UPI_QR");
+        payment.setProviderOrderId(refId);
+        if (request != null && request.getCustomerReference() != null) {
+            payment.setCustomerReference(request.getCustomerReference().trim());
+        }
+        Payment saved = paymentRepository.save(payment);
+
+        return mapToPaymentStatusResponse(saved, plan, request != null ? request.getUpiId() : null, request != null ? request.getRecipientName() : null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PaymentStatusResponse getPaymentStatus(String referenceId, Long userId) {
+        Payment payment = findPaymentByReferenceOrId(referenceId);
+
+        // Security check: Customer can only inspect their own payment status (unless admin)
+        if (userId != null && payment.getUser() != null && !payment.getUser().getId().equals(userId)) {
+            User queryingUser = userRepository.findById(userId).orElse(null);
+            boolean isAdmin = queryingUser != null && queryingUser.getRoles() != null &&
+                    queryingUser.getRoles().stream().anyMatch(r -> "ROLE_ADMIN".equals(r.getName()) || "ROLE_SUPER_ADMIN".equals(r.getName()));
+            if (!isAdmin) {
+                throw new AccessDeniedException("You are not authorized to view this payment status.");
+            }
+        }
+
+        SubscriptionPlan plan = payment.getSubscription() != null ? payment.getSubscription().getPlan() : null;
+        return mapToPaymentStatusResponse(payment, plan, "kamblerohan2616-3@okaxis", "Rohan Kamble");
+    }
+
+    @Override
+    @Transactional
+    public PaymentStatusResponse confirmPaymentSubmitted(String referenceId, String customerReference, Long userId) {
+        Payment payment = findPaymentByReferenceOrId(referenceId);
+
+        if (!payment.getUser().getId().equals(userId)) {
+            throw new AccessDeniedException("You are not authorized to update this payment.");
+        }
+
+        if (payment.getStatus() == PaymentStatus.SUCCESS || payment.getStatus() == PaymentStatus.VERIFIED) {
+            SubscriptionPlan plan = payment.getSubscription() != null ? payment.getSubscription().getPlan() : null;
+            return mapToPaymentStatusResponse(payment, plan, "kamblerohan2616-3@okaxis", "Rohan Kamble");
+        }
+
+        if (customerReference != null && !customerReference.isBlank()) {
+            payment.setCustomerReference(customerReference.trim());
+        }
+        payment.setStatus(PaymentStatus.UNDER_REVIEW);
+        payment.setUpdatedAt(LocalDateTime.now());
+        Payment saved = paymentRepository.save(payment);
+
+        SubscriptionPlan plan = payment.getSubscription() != null ? payment.getSubscription().getPlan() : null;
+        return mapToPaymentStatusResponse(saved, plan, "kamblerohan2616-3@okaxis", "Rohan Kamble");
+    }
+
+    @Override
+    @Transactional
+    public PaymentStatusResponse verifyPaymentByReference(String referenceId, String transactionId, Long adminUserId) {
+        Payment payment = findPaymentByReferenceOrId(referenceId);
+
+        // Transition to VERIFIED and SUCCESS
+        payment.setStatus(PaymentStatus.VERIFIED);
+        if (transactionId != null && !transactionId.isBlank()) {
+            payment.setTransactionId(transactionId.trim());
+        } else if (payment.getCustomerReference() != null && !payment.getCustomerReference().isBlank()) {
+            payment.setTransactionId(payment.getCustomerReference().trim());
+        } else {
+            payment.setTransactionId("UPI-VERIFIED-" + System.currentTimeMillis());
+        }
+        payment.setCompletedAt(LocalDateTime.now());
+        payment.setUpdatedAt(LocalDateTime.now());
+        Payment savedPayment = paymentRepository.save(payment);
+
+        // Activate the linked subscription
+        Subscription sub = payment.getSubscription();
+        if (sub != null) {
+            subscriptionRepository.findActiveSubscription(payment.getUser().getId(), LocalDateTime.now())
+                    .ifPresent(active -> {
+                        if (!active.getId().equals(sub.getId())) {
+                            active.setStatus("CANCELLED");
+                            subscriptionRepository.save(active);
+                        }
+                    });
+
+            sub.setStatus("ACTIVE");
+            sub.setCurrentPeriodStart(LocalDateTime.now());
+            int durationDays = (sub.getPlan() != null && sub.getPlan().getDurationDays() != null) ? sub.getPlan().getDurationDays() : 30;
+            sub.setCurrentPeriodEnd(LocalDateTime.now().plusDays(durationDays));
+            subscriptionRepository.save(sub);
+        }
+
+        // Audit log
+        User admin = userRepository.findById(adminUserId).orElse(null);
+        auditLogRepository.save(new AuditLog(admin, "MEMBERSHIP_PAYMENT_VERIFIED", "Payment",
+                savedPayment.getId(), "Admin verified UPI payment reference " + referenceId + ". Subscription activated.", Severity.HIGH));
+
+        // Member notification
+        if (notificationRepository != null && savedPayment.getUser() != null) {
+            Notification notif = new Notification();
+            notif.setUser(savedPayment.getUser());
+            notif.setType("MEMBERSHIP_ACTIVATED");
+            notif.setTitle("Let's Meet Premium Activated");
+            notif.setMessage("Your UPI payment was verified! Premium privileges, unlimited chat, voice & video calls, and curated introductions are now active.");
+            notif.setLink("/membership");
+            notif.setRead(false);
+            notificationRepository.save(notif);
+        }
+
+        SubscriptionPlan plan = sub != null ? sub.getPlan() : null;
+        return mapToPaymentStatusResponse(savedPayment, plan, "kamblerohan2616-3@okaxis", "Rohan Kamble");
+    }
+
+    private Payment findPaymentByReferenceOrId(String ref) {
+        if (ref == null || ref.isBlank()) {
+            throw new BadRequestException("Payment reference ID is required.");
+        }
+        Optional<Payment> opt = paymentRepository.findByProviderOrderId(ref.trim());
+        if (opt.isPresent()) return opt.get();
+
+        try {
+            Long id = Long.parseLong(ref.trim());
+            return paymentRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Payment not found for reference: " + ref));
+        } catch (NumberFormatException ignored) {
+            throw new ResourceNotFoundException("Payment not found for reference: " + ref);
+        }
+    }
+
+    private PaymentStatusResponse mapToPaymentStatusResponse(Payment payment, SubscriptionPlan plan, String upiId, String recipientName) {
+        PaymentStatusResponse res = new PaymentStatusResponse();
+        res.setReferenceId(payment.getProviderOrderId() != null ? payment.getProviderOrderId() : String.valueOf(payment.getId()));
+        res.setPaymentId(payment.getId());
+        res.setUserId(payment.getUser() != null ? payment.getUser().getId() : null);
+        res.setPlanId(plan != null ? plan.getId() : (payment.getSubscription() != null && payment.getSubscription().getPlan() != null ? payment.getSubscription().getPlan().getId() : null));
+        res.setPlanName(plan != null ? plan.getName() : (payment.getSubscription() != null && payment.getSubscription().getPlan() != null ? payment.getSubscription().getPlan().getName() : "Let's Meet Premium"));
+        res.setAmount(payment.getAmount());
+        res.setCurrency(payment.getCurrency() != null ? payment.getCurrency() : "INR");
+        res.setStatus(payment.getStatus() != null ? payment.getStatus().name() : "PENDING");
+        res.setCustomerReference(payment.getCustomerReference());
+        res.setTransactionId(payment.getTransactionId());
+
+        boolean isActive = payment.getSubscription() != null && "ACTIVE".equalsIgnoreCase(payment.getSubscription().getStatus());
+        if (payment.getStatus() == PaymentStatus.SUCCESS || payment.getStatus() == PaymentStatus.VERIFIED) {
+            isActive = true;
+        }
+        res.setMembershipActive(isActive);
+
+        res.setUpiId(upiId != null ? upiId : "kamblerohan2616-3@okaxis");
+        res.setRecipientName(recipientName != null ? recipientName : "Rohan Kamble");
+        res.setCreatedAt(payment.getCreatedAt());
+        res.setCompletedAt(payment.getCompletedAt());
+        return res;
     }
 
 }

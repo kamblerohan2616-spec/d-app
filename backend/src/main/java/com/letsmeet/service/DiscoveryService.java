@@ -150,13 +150,12 @@ public class DiscoveryService {
 
         excludedIds.addAll(blockRepository.findAllBlockedUserIdsForUser(currentUserId));
 
-        // 2. Determine filter criteria
+        // 2. Determine filter criteria (No gender restriction: anyone can match with anyone)
         Gender targetGender = null;
-        if (genderStr != null && !genderStr.trim().isEmpty()) {
+        if (genderStr != null && !genderStr.trim().isEmpty() && !"ALL".equalsIgnoreCase(genderStr.trim())) {
             try { targetGender = Gender.valueOf(genderStr.toUpperCase()); } catch (Exception ignored) {}
-        } else if (!allProfiles && currentPreference != null && currentPreference.getPreferredGender() != null) {
-            targetGender = currentPreference.getPreferredGender();
         }
+
 
         Integer filterMinAge = minAge != null ? minAge : (!allProfiles && currentPreference != null ? currentPreference.getPreferredMinAge() : null);
         Integer filterMaxAge = maxAge != null ? maxAge : (!allProfiles && currentPreference != null ? currentPreference.getPreferredMaxAge() : null);
@@ -202,10 +201,12 @@ public class DiscoveryService {
                 continue;
             }
 
-            boolean isVerifiedContact = Boolean.TRUE.equals(candidateUser.getEmailVerified())
-                    || Boolean.TRUE.equals(candidateUser.getPhoneVerified());
-            if (!isVerifiedContact) {
-                continue;
+            if (currentPreference != null && Boolean.TRUE.equals(currentPreference.getVerifiedOnly())) {
+                boolean isVerifiedContact = Boolean.TRUE.equals(candidateUser.getEmailVerified())
+                        || Boolean.TRUE.equals(candidateUser.getPhoneVerified());
+                if (!isVerifiedContact) {
+                    continue;
+                }
             }
 
             if (!candidateProfile.hasRequiredDiscoveryFields()) {
