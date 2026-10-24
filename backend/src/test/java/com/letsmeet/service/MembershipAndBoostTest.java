@@ -15,6 +15,7 @@ import com.letsmeet.repository.PaymentRepository;
 import com.letsmeet.repository.ProfileBoostRepository;
 import com.letsmeet.repository.SubscriptionPlanRepository;
 import com.letsmeet.repository.SubscriptionRepository;
+import com.letsmeet.repository.UserProfileRepository;
 import com.letsmeet.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
