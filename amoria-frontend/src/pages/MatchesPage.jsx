@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MessageCircle, Heart, Sparkles, ChevronRight, Calendar } from 'lucide-react';
+import { Users, MessageCircle, Heart, Sparkles, ChevronRight, Calendar, Phone, Video } from 'lucide-react';
 import matchApi from '../api/matchApi';
 import { useTranslation } from '../i18n/LanguageContext';
+import { useCall } from '../calling';
 import { VerificationBadge, CompatibilityBadge } from '../components/ui/Badges';
 import { EmptyState, ErrorState, SkeletonLoader } from '../components/ui/Feedback';
 import { PrimaryButton } from '../components/ui/Buttons';
@@ -13,6 +14,7 @@ export const MatchesPage = () => {
   const [error, setError] = useState(null);
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { startCall } = useCall();
 
   const fetchMatches = async () => {
     setLoading(true);
@@ -143,13 +145,13 @@ export const MatchesPage = () => {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '10px', paddingTop: '12px', borderTop: '1px solid var(--color-border-subtle)' }}>
+                <div style={{ display: 'flex', gap: '8px', paddingTop: '12px', borderTop: '1px solid var(--color-border-subtle)', alignItems: 'center' }}>
                   <button
                     type="button"
                     onClick={() => navigate('/profile/' + (partner.id || partner.userId))}
                     style={{
                       flex: 1,
-                      padding: '10px 14px',
+                      padding: '10px 12px',
                       borderRadius: 'var(--radius-md)',
                       border: '1.5px solid var(--color-border)',
                       backgroundColor: 'var(--color-surface-subtle)',
@@ -176,10 +178,76 @@ export const MatchesPage = () => {
                     onClick={() => navigate('/messages/' + matchId)}
                     icon={MessageCircle}
                     size="sm"
-                    style={{ flex: 1.2 }}
+                    style={{ flex: 1.1 }}
                   >
                     {t('matches.startChat', 'Open Chat')}
                   </PrimaryButton>
+
+                  {/* Audio Call Button */}
+                  <button
+                    type="button"
+                    onClick={() => startCall(Number(matchId), 'AUDIO')}
+                    title={`Start HD Audio Call with ${displayName}`}
+                    aria-label={`Start Audio Call with ${displayName}`}
+                    style={{
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1.5px solid var(--color-primary-border)',
+                      backgroundColor: 'var(--color-primary-soft)',
+                      color: 'var(--color-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                      transition: 'all 0.2s ease',
+                      boxShadow: '0 1px 3px rgba(184, 50, 79, 0.1)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--color-primary)';
+                      e.currentTarget.style.color = '#FFFFFF';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--color-primary-soft)';
+                      e.currentTarget.style.color = 'var(--color-primary)';
+                    }}
+                  >
+                    <Phone size={16} />
+                  </button>
+
+                  {/* Video Call Button */}
+                  <button
+                    type="button"
+                    onClick={() => startCall(Number(matchId), 'VIDEO')}
+                    title={`Start HD Video Call with ${displayName}`}
+                    aria-label={`Start Video Call with ${displayName}`}
+                    style={{
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1.5px solid #BBF7D0',
+                      backgroundColor: '#F0FDF4',
+                      color: '#15803D',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                      transition: 'all 0.2s ease',
+                      boxShadow: '0 1px 3px rgba(21, 128, 61, 0.1)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#16A34A';
+                      e.currentTarget.style.color = '#FFFFFF';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#F0FDF4';
+                      e.currentTarget.style.color = '#15803D';
+                    }}
+                  >
+                    <Video size={16} />
+                  </button>
                 </div>
               </div>
             );

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircle, Users, ArrowRight } from 'lucide-react';
+import { MessageCircle, Users, ArrowRight, Phone, Video } from 'lucide-react';
 import matchApi from '../api/matchApi';
 import { useTranslation } from '../i18n/LanguageContext';
+import { useCall } from '../calling';
 import { VerificationBadge, CompatibilityBadge } from '../components/ui/Badges';
 import { EmptyState, ErrorState, SkeletonLoader } from '../components/ui/Feedback';
 
@@ -12,6 +13,7 @@ export const MessagesPage = () => {
   const [error, setError] = useState(null);
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { startCall } = useCall();
 
   const fetchMatches = async () => {
     setLoading(true);
@@ -132,8 +134,80 @@ export const MessagesPage = () => {
                   </div>
                 </div>
 
-                <div style={{ color: 'var(--color-primary)' }}>
-                  <ArrowRight size={18} />
+                {/* Quick Call Action Buttons */}
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    onClick={() => startCall(Number(matchId), 'AUDIO')}
+                    title={`Start HD Audio Call with ${displayName}`}
+                    aria-label={`Start Audio Call with ${displayName}`}
+                    style={{
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: 'var(--radius-full)',
+                      border: '1.5px solid var(--color-primary-border)',
+                      backgroundColor: 'var(--color-primary-soft)',
+                      color: 'var(--color-primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease',
+                      boxShadow: '0 1px 3px rgba(184, 50, 79, 0.1)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--color-primary)';
+                      e.currentTarget.style.color = '#FFFFFF';
+                      e.currentTarget.style.transform = 'scale(1.08)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--color-primary-soft)';
+                      e.currentTarget.style.color = 'var(--color-primary)';
+                      e.currentTarget.style.transform = 'scale(1)';
+                    }}
+                  >
+                    <Phone size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => startCall(Number(matchId), 'VIDEO')}
+                    title={`Start HD Video Call with ${displayName}`}
+                    aria-label={`Start Video Call with ${displayName}`}
+                    style={{
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: 'var(--radius-full)',
+                      border: '1.5px solid #BBF7D0',
+                      backgroundColor: '#F0FDF4',
+                      color: '#15803D',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease',
+                      boxShadow: '0 1px 3px rgba(21, 128, 61, 0.1)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#16A34A';
+                      e.currentTarget.style.color = '#FFFFFF';
+                      e.currentTarget.style.transform = 'scale(1.08)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#F0FDF4';
+                      e.currentTarget.style.color = '#15803D';
+                      e.currentTarget.style.transform = 'scale(1)';
+                    }}
+                  >
+                    <Video size={16} />
+                  </button>
+
+                  <div style={{ color: 'var(--color-text-muted)', marginLeft: '2px' }}>
+                    <ArrowRight size={18} />
+                  </div>
                 </div>
               </div>
             );

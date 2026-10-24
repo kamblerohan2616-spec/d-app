@@ -41,6 +41,32 @@ public class InteractionService {
     private final MembershipEntitlementService entitlementService;
     private final ConnectionRequestRepository connectionRequestRepository;
     private final SubscriptionRepository subscriptionRepository;
+    private final NotificationService notificationService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public InteractionService(UserRepository userRepository,
+                              UserProfileRepository profileRepository,
+                              LikeRepository likeRepository,
+                              MatchRepository matchRepository,
+                              BlockRepository blockRepository,
+                              NotificationRepository notificationRepository,
+                              CompatibilityService compatibilityService,
+                              MembershipEntitlementService entitlementService,
+                              @org.springframework.beans.factory.annotation.Autowired(required = false) ConnectionRequestRepository connectionRequestRepository,
+                              @org.springframework.beans.factory.annotation.Autowired(required = false) SubscriptionRepository subscriptionRepository,
+                              @org.springframework.beans.factory.annotation.Autowired(required = false) NotificationService notificationService) {
+        this.userRepository = userRepository;
+        this.profileRepository = profileRepository;
+        this.likeRepository = likeRepository;
+        this.matchRepository = matchRepository;
+        this.blockRepository = blockRepository;
+        this.notificationRepository = notificationRepository;
+        this.compatibilityService = compatibilityService;
+        this.entitlementService = entitlementService;
+        this.connectionRequestRepository = connectionRequestRepository;
+        this.subscriptionRepository = subscriptionRepository;
+        this.notificationService = notificationService;
+    }
 
     public InteractionService(UserRepository userRepository,
                               UserProfileRepository profileRepository,
@@ -52,16 +78,18 @@ public class InteractionService {
                               MembershipEntitlementService entitlementService,
                               ConnectionRequestRepository connectionRequestRepository,
                               SubscriptionRepository subscriptionRepository) {
-        this.userRepository = userRepository;
-        this.profileRepository = profileRepository;
-        this.likeRepository = likeRepository;
-        this.matchRepository = matchRepository;
-        this.blockRepository = blockRepository;
-        this.notificationRepository = notificationRepository;
-        this.compatibilityService = compatibilityService;
-        this.entitlementService = entitlementService;
-        this.connectionRequestRepository = connectionRequestRepository;
-        this.subscriptionRepository = subscriptionRepository;
+        this(userRepository, profileRepository, likeRepository, matchRepository, blockRepository, notificationRepository, compatibilityService, entitlementService, connectionRequestRepository, subscriptionRepository, null);
+    }
+
+    public InteractionService(UserRepository userRepository,
+                              UserProfileRepository profileRepository,
+                              LikeRepository likeRepository,
+                              MatchRepository matchRepository,
+                              BlockRepository blockRepository,
+                              NotificationRepository notificationRepository,
+                              CompatibilityService compatibilityService,
+                              MembershipEntitlementService entitlementService) {
+        this(userRepository, profileRepository, likeRepository, matchRepository, blockRepository, notificationRepository, compatibilityService, entitlementService, null, null, null);
     }
 
     public static class InteractionResult {
@@ -164,17 +192,29 @@ public class InteractionService {
             }
             Match savedMatch = matchRepository.save(match);
 
-            // Notify both users
+            // Notify both users of mutual match
             createNotification(targetUser, "MATCH", "It's a Mutual Match!",
-                    currentUser.getFullName() + " also expressed intentional interest in you.", "/matches");
+                    currentUser.getFullName() + " also expressed intentional interest in you.", "/messages/" + savedMatch.getId());
             createNotification(currentUser, "MATCH", "It's a Mutual Match!",
-                    "You and " + targetUser.getFullName() + " are now connected!", "/matches");
+                    "You and " + targetUser.getFullName() + " are now connected!", "/messages/" + savedMatch.getId());
 
             return new InteractionResult(true, mapToMatchResponse(savedMatch, currentUserId));
         } else {
-            // Unilateral like - notify target user discreetly
-            createNotification(targetUser, "LIKE", "New Intentional Admirer",
-                    "A member with high compatibility expressed intentional interest in your profile.", "/discover");
+            // Unilateral connection request / interest - notify target user with sender name and note
+            String senderName = currentUser.getFullName() != null && !currentUser.getFullName().isBlank()
+                    ? currentUser.getFullName() : "A member";
+            boolean hasNote = note != null && !note.trim().isEmpty();
+            String notifType = hasNote ? "SPECIAL_INTEREST" : "CONNECTION_REQUEST";
+            String title = hasNote ? "New Connection Request with Note" : "New Connection Request";
+            String preview = hasNote && note.trim().length() > 60
+                    ? note.trim().substring(0, 57) + "..."
+                    : (hasNote ? note.trim() : "");
+            String message = hasNote
+                    ? senderName + " sent you a connection request: \"" + preview + "\""
+                    : senderName + " sent you a connection request. View their profile to connect!";
+            String link = "/profile/" + currentUserId;
+
+            createNotification(targetUser, notifType, title, message, link);
             return new InteractionResult(false, null);
         }
     }
@@ -210,8 +250,12 @@ public class InteractionService {
     }
 
     private void createNotification(User recipient, String type, String title, String message, String link) {
-        Notification notification = new Notification(recipient, type, title, message, link);
-        notificationRepository.save(notification);
+        if (notificationService != null) {
+            notificationService.sendNotification(recipient, type, title, message, link);
+        } else if (notificationRepository != null) {
+            Notification notification = new Notification(recipient, type, title, message, link);
+            notificationRepository.save(notification);
+        }
     }
 
     private MatchResponse mapToMatchResponse(Match match, Long currentUserId) {

@@ -23,7 +23,9 @@ import { formatRelativeTime } from '../utils/formatters';
 
 const CATEGORY_MAP = {
   MATCH: { label: 'Mutual Match', icon: Heart, color: '#B8324F', path: '/matches' },
-  SPECIAL_INTEREST: { label: 'Special Interest', icon: Sparkles, color: '#C5A059', path: '/matches' },
+  CONNECTION_REQUEST: { label: 'Connection Request', icon: Heart, color: '#B8324F', path: '/discover' },
+  SPECIAL_INTEREST: { label: 'Special Interest', icon: Sparkles, color: '#C5A059', path: '/discover' },
+  LIKE: { label: 'New Admirer', icon: Sparkles, color: '#C5A059', path: '/discover' },
   MESSAGE: { label: 'New Message', icon: MessageCircle, color: '#2D8A66', path: '/messages' },
   DATE_PROPOSAL: { label: 'Date Invitation', icon: CalendarHeart, color: '#B8324F', path: '/dates' },
   DATE_ACCEPTED: { label: 'Date Accepted', icon: CalendarHeart, color: '#2D8A66', path: '/dates' },
@@ -69,6 +71,21 @@ export const NotificationsPage = () => {
 
   useEffect(() => {
     fetchNotifications();
+
+    const handleNewNotification = (event) => {
+      const newNotif = event.detail;
+      if (newNotif) {
+        setNotifications((prev) => {
+          if (prev.some((n) => n.id === newNotif.id)) return prev;
+          return [newNotif, ...prev];
+        });
+      }
+    };
+
+    window.addEventListener('letsmeet_notification_received', handleNewNotification);
+    return () => {
+      window.removeEventListener('letsmeet_notification_received', handleNewNotification);
+    };
   }, []);
 
   const handleMarkAsRead = async (id) => {
@@ -86,6 +103,7 @@ export const NotificationsPage = () => {
     try {
       await notificationApi.markAllAsRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      window.dispatchEvent(new CustomEvent('letsmeet_notifications_read'));
       toast.success('All notifications marked as read.');
     } catch {
       toast.error('Failed to mark all as read.');
@@ -106,7 +124,7 @@ export const NotificationsPage = () => {
   const filteredNotifications = useMemo(() => {
     if (activeTab === 'ALL') return notifications;
     if (activeTab === 'MATCHES') {
-      return notifications.filter(n => ['MATCH', 'SPECIAL_INTEREST', 'LIKE', 'PROFILE_VIEW'].includes(n.type));
+      return notifications.filter(n => ['MATCH', 'SPECIAL_INTEREST', 'CONNECTION_REQUEST', 'LIKE', 'PROFILE_VIEW'].includes(n.type));
     }
     if (activeTab === 'DATES') {
       return notifications.filter(n => ['DATE_PROPOSAL', 'DATE_ACCEPTED', 'DATE_CANCELLED'].includes(n.type));
@@ -249,7 +267,7 @@ export const NotificationsPage = () => {
                   <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <span style={{
-                        fontSize: '14px',
+                        fontSize: '14.5px',
                         fontWeight: n.read ? '600' : '700',
                         color: 'var(--color-text-primary)'
                       }}>
@@ -266,9 +284,9 @@ export const NotificationsPage = () => {
                       )}
                     </div>
 
-                    {n.body && (
-                      <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '3px', margin: 0 }}>
-                        {n.body}
+                    {(n.body || (n.message && n.title && n.message !== n.title)) && (
+                      <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px', margin: 0, lineHeight: '1.45' }}>
+                        {n.body || n.message}
                       </p>
                     )}
 

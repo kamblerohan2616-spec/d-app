@@ -15,10 +15,13 @@ import {
   RefreshCw,
   Smartphone,
   Download,
+  CreditCard,
+  Zap,
 } from 'lucide-react';
 import { subscriptionApi } from '../../api/subscriptionApi';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
+import { openRazorpayCheckout } from '../../utils/razorpay';
 
 export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
   const navigate = useNavigate();
@@ -75,7 +78,74 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
     return () => clearInterval(interval);
   }, [pollingActive, paymentRequest, toast, onSuccess, onClose]);
 
-  if (!isOpen) return null;
+  const [initiatingRazorpay, setInitiatingRazorpay] = useState(false);
+
+  const handleRazorpayCheckout = async () => {
+    setInitiatingRazorpay(true);
+    try {
+      // 1. Initiate subscription & Razorpay Order on backend
+      const subRes = await subscriptionApi.subscribe({ planCode: 'PREMIUM', billingCycle: 'MONTHLY' });
+      if (!subRes.success || !subRes.data) {
+        toast.error(subRes.message || 'Failed to initialize Razorpay order.');
+        setInitiatingRazorpay(false);
+        return;
+      }
+
+      const orderData = subRes.data;
+      if (!orderData.keyId || !orderData.providerOrderId) {
+        toast.error('Razorpay gateway is not configured on server. Please use the UPI QR option.');
+        setInitiatingRazorpay(false);
+        return;
+      }
+
+      // 2. Launch official Razorpay Checkout popup
+      await openRazorpayCheckout({
+        key: orderData.keyId,
+        orderId: orderData.providerOrderId,
+        amount: Math.round(Number(orderData.price != null ? orderData.price : price) * 100),
+        currency: orderData.currency || 'INR',
+        name: "Let's Meet",
+        description: `Let's Meet Premium (${isFemale ? "Women's Privilege" : "Intentional Rate"})`,
+        prefill: {
+          name: `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || user?.fullName || '',
+          email: user?.email || '',
+        },
+        onSuccess: async (rzpResponse) => {
+          try {
+            toast.info('Verifying payment with Let’s Meet...');
+            const verifyRes = await subscriptionApi.verifyPayment(orderData.paymentId, {
+              providerOrderId: rzpResponse.razorpay_order_id,
+              providerPaymentId: rzpResponse.razorpay_payment_id,
+              providerSignature: rzpResponse.razorpay_signature,
+            });
+
+            if (verifyRes.success) {
+              toast.success("🎉 Payment verified! Welcome to Let's Meet Premium!");
+              if (onSuccess) onSuccess();
+              onClose();
+            } else {
+              toast.error(verifyRes.message || 'Payment verification failed.');
+            }
+          } catch (err) {
+            toast.error(err.response?.data?.message || 'Payment verification encountered an issue.');
+          } finally {
+            setInitiatingRazorpay(false);
+          }
+        },
+        onDismiss: () => {
+          toast.info('Razorpay checkout window closed.');
+          setInitiatingRazorpay(false);
+        },
+        onError: (err) => {
+          toast.error(`Checkout issue: ${err.description || err.message || 'Payment failed'}`);
+          setInitiatingRazorpay(false);
+        },
+      });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not connect to payment server. Please try UPI QR.');
+      setInitiatingRazorpay(false);
+    }
+  };
 
   const handleInitiateQr = async () => {
     setInitiatingPayment(true);
@@ -304,32 +374,65 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
             </div>
           </div>
 
-          {/* QR Payment View or CTA buttons */}
+          {/* Dual Payment Options: Razorpay Online & Direct UPI QR */}
           {!showQr ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {/* Option 1: Razorpay Instant Online Payment (Cards, UPI, Netbanking) */}
               <button
                 type="button"
-                onClick={handleInitiateQr}
-                disabled={initiatingPayment}
+                onClick={handleRazorpayCheckout}
+                disabled={initiatingRazorpay || initiatingPayment}
                 style={{
                   width: '100%',
                   padding: '14px 20px',
                   borderRadius: 'var(--radius-full)',
+                  background: 'linear-gradient(135deg, #1A1817 0%, #2A2421 100%)',
+                  color: '#FFFFFF',
+                  border: '1.5px solid #C5A059',
+                  fontSize: '14px',
+                  fontWeight: '700',
+                  cursor: initiatingRazorpay ? 'wait' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 8px 24px rgba(26, 24, 23, 0.25)',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <Zap size={18} color="#E5C07B" />
+                <span>
+                  {initiatingRazorpay ? 'Opening Razorpay...' : `Pay Online with Razorpay (₹${price})`}
+                </span>
+              </button>
+              <div style={{ textAlign: 'center', fontSize: '11px', color: '#8C827A', marginTop: '-4px' }}>
+                ⚡ Instant Activation • Credit/Debit Cards, UPI, NetBanking & Wallets
+              </div>
+
+              {/* Option 2: Direct UPI QR / Mobile Intent */}
+              <button
+                type="button"
+                onClick={handleInitiateQr}
+                disabled={initiatingPayment || initiatingRazorpay}
+                style={{
+                  width: '100%',
+                  padding: '12px 20px',
+                  borderRadius: 'var(--radius-full)',
                   background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
                   color: '#FFFFFF',
                   border: 'none',
-                  fontSize: '14px',
+                  fontSize: '13.5px',
                   fontWeight: '700',
                   cursor: initiatingPayment ? 'wait' : 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '8px',
-                  boxShadow: '0 8px 24px rgba(184, 50, 79, 0.35)',
+                  boxShadow: '0 4px 16px rgba(184, 50, 79, 0.25)',
                 }}
               >
-                <QrCode size={18} />
-                {initiatingPayment ? 'Initiating UPI Request...' : `Upgrade with UPI QR (₹${price})`}
+                <QrCode size={16} />
+                <span>{initiatingPayment ? 'Initiating UPI Request...' : `Or Pay with UPI QR / App (₹${price})`}</span>
               </button>
 
               <button
@@ -340,22 +443,23 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
                 }}
                 style={{
                   width: '100%',
-                  padding: '12px 20px',
+                  padding: '10px 20px',
                   borderRadius: 'var(--radius-full)',
-                  backgroundColor: '#FFFFFF',
-                  color: '#1A1817',
-                  border: '1.5px solid var(--color-border)',
-                  fontSize: '13px',
+                  backgroundColor: 'transparent',
+                  color: '#8C827A',
+                  border: '1px solid var(--color-border)',
+                  fontSize: '12px',
                   fontWeight: '600',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '6px',
+                  marginTop: '2px',
                 }}
               >
-                <span>View Full Membership Plans</span>
-                <ArrowRight size={15} />
+                <span>View Full Membership Details</span>
+                <ArrowRight size={13} />
               </button>
             </div>
           ) : (

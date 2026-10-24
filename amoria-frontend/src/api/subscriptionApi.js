@@ -9,8 +9,11 @@ export const subscriptionApi = {
     return api.get('/memberships/current');
   },
 
-  subscribe: async (planId, billingCycle = 'MONTHLY') => {
-    return api.post('/memberships/subscribe', { planId, billingCycle });
+  subscribe: async (planOrParams, billingCycle = 'MONTHLY') => {
+    if (typeof planOrParams === 'object' && planOrParams !== null) {
+      return api.post('/memberships/subscribe', planOrParams);
+    }
+    return api.post('/memberships/subscribe', { planId: planOrParams, billingCycle });
   },
 
   cancelSubscription: async () => {

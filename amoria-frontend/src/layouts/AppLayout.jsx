@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../i18n/LanguageContext';
+import { useToast } from '../context/ToastContext';
+import wsService from '../api/websocket';
 import notificationApi from '../api/notificationApi';
 import chatApi from '../api/chatApi';
 import datePlanApi from '../api/datePlanApi';
@@ -29,6 +31,7 @@ import { VerificationBadge } from '../components/ui/Badges';
 export const AppLayout = () => {
   const { user, logout, isAdmin } = useAuth();
   const { t, language, setLanguage, availableLanguages } = useTranslation();
+  const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -75,6 +78,69 @@ export const AppLayout = () => {
       clearInterval(interval);
     };
   }, []);
+
+  // Real-time WebSocket notifications & unread counter
+  useEffect(() => {
+    if (!user?.id) return;
+
+    let notifSub = null;
+    let unreadSub = null;
+
+    const handleNotification = (notif) => {
+      if (!notif) return;
+
+      // Increment unread count locally
+      setUnreadNotifCount((prev) => prev + 1);
+
+      // Display real-time toast alert
+      const title = notif.title || '';
+      const message = notif.message || notif.body || '';
+      const displayMsg = title && message && title !== message
+        ? `${title}: ${message}`
+        : (message || title || 'You received a new notification');
+
+      toast.info(displayMsg, 5500);
+
+      // Dispatch custom event for notifications page
+      window.dispatchEvent(new CustomEvent('letsmeet_notification_received', { detail: notif }));
+    };
+
+    const handleUnreadCount = (count) => {
+      if (typeof count === 'number') {
+        setUnreadNotifCount(count);
+      }
+    };
+
+    const setupSubscriptions = () => {
+      if (notifSub) notifSub.unsubscribe();
+      if (unreadSub) unreadSub.unsubscribe();
+
+      notifSub = wsService.subscribe(`/topic/user.${user.id}.notifications`, handleNotification);
+      unreadSub = wsService.subscribe(`/topic/user.${user.id}.unread-count`, handleUnreadCount);
+    };
+
+    if (wsService.connected) {
+      setupSubscriptions();
+    }
+
+    const unsubStatus = wsService.addStatusListener((status) => {
+      if (status === 'connected') {
+        setupSubscriptions();
+      }
+    });
+
+    const handleNotificationsRead = () => {
+      setUnreadNotifCount(0);
+    };
+    window.addEventListener('letsmeet_notifications_read', handleNotificationsRead);
+
+    return () => {
+      if (notifSub) notifSub.unsubscribe();
+      if (unreadSub) unreadSub.unsubscribe();
+      unsubStatus();
+      window.removeEventListener('letsmeet_notifications_read', handleNotificationsRead);
+    };
+  }, [user?.id, toast]);
 
   const handleLogout = () => {
     logout();

@@ -157,8 +157,17 @@ public class MembershipService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        SubscriptionPlan plan = planRepository.findById(request.getPlanId())
-                .orElseThrow(() -> new ResourceNotFoundException("Subscription plan not found"));
+        SubscriptionPlan plan = null;
+        if (request != null && request.getPlanId() != null) {
+            plan = planRepository.findById(request.getPlanId()).orElse(null);
+        }
+        if (plan == null && request != null && request.getPlanCode() != null) {
+            plan = planRepository.findByCode(request.getPlanCode().toUpperCase()).orElse(null);
+        }
+        if (plan == null) {
+            plan = planRepository.findByCode("PREMIUM")
+                    .orElseThrow(() -> new ResourceNotFoundException("Subscription plan not found"));
+        }
 
         if (Boolean.FALSE.equals(plan.getIsActive())) {
             throw new com.letsmeet.exception.BadRequestException("This plan is currently archived or inactive.");

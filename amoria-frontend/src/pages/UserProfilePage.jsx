@@ -14,15 +14,19 @@ import {
   Lock,
   Unlock,
   Send,
+  Phone,
+  Video,
 } from 'lucide-react';
 import profileApi from '../api/profileApi';
 import discoveryApi from '../api/discoveryApi';
+import matchApi from '../api/matchApi';
 import safetyApi from '../api/safetyApi';
 import compatibilityApi from '../api/compatibilityApi';
 import favoriteApi from '../api/favoriteApi';
 import photoAccessApi from '../api/photoAccessApi';
 import visitorApi from '../api/visitorApi';
 import { useAuth } from '../context/AuthContext';
+import { useCall } from '../calling';
 import { useToast } from '../context/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { VerificationBadge, CompatibilityBadge, Badge } from '../components/ui/Badges';
@@ -57,6 +61,8 @@ export const UserProfilePage = () => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [hasPhotoAccess, setHasPhotoAccess] = useState(false);
   const [requestingPhotoAccess, setRequestingPhotoAccess] = useState(false);
+  const [matchedRecord, setMatchedRecord] = useState(null);
+  const { startCall } = useCall();
   const visitLoggedRef = useRef(false);
 
   // Floating Hearts Micro-Interaction state
@@ -120,6 +126,22 @@ export const UserProfilePage = () => {
             const accessRes = await photoAccessApi.checkAccess(userId);
             if (isMounted && accessRes.success) {
               setHasPhotoAccess(!!accessRes.data);
+            }
+          } catch {
+            // Non-critical
+          }
+
+          // Check if viewed member is an existing match for direct calling
+          try {
+            const matchRes = await matchApi.getMyMatches();
+            if (isMounted && matchRes.success && Array.isArray(matchRes.data)) {
+              const found = matchRes.data.find((m) => {
+                const partner = m.matchedUser || m.otherUser || m;
+                return String(partner?.id || partner?.userId) === String(userId);
+              });
+              if (found) {
+                setMatchedRecord(found);
+              }
             }
           } catch {
             // Non-critical
@@ -758,6 +780,58 @@ export const UserProfilePage = () => {
           variant={isFavorite ? 'gold' : 'secondary'}
           className="profile-bottom-btn"
         />
+
+        {matchedRecord && (
+          <>
+            <button
+              type="button"
+              onClick={() => startCall(Number(matchedRecord.id || matchedRecord.matchId), 'AUDIO')}
+              title="Start HD Audio Call"
+              aria-label="Start Audio Call"
+              className="profile-bottom-btn"
+              style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: 'var(--color-primary-soft)',
+                color: 'var(--color-primary)',
+                border: '1.5px solid var(--color-primary-border)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                flexShrink: 0,
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <Phone size={18} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => startCall(Number(matchedRecord.id || matchedRecord.matchId), 'VIDEO')}
+              title="Start HD Video Call"
+              aria-label="Start Video Call"
+              className="profile-bottom-btn"
+              style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: '#F0FDF4',
+                color: '#15803D',
+                border: '1.5px solid #BBF7D0',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                flexShrink: 0,
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <Video size={18} />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Special Interest Note Modal */}

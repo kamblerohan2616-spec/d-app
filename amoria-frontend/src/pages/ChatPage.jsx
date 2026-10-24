@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -402,7 +402,9 @@ export const ChatPage = () => {
       }}
     >
       {/* Top Header */}
+      {/* Top Header */}
       <div
+        className="chat-header-container"
         style={{
           padding: '12px 18px',
           borderBottom: '1px solid var(--color-border)',
@@ -411,9 +413,10 @@ export const ChatPage = () => {
           justifyContent: 'space-between',
           backgroundColor: 'rgba(255, 255, 255, 0.96)',
           backdropFilter: 'blur(8px)',
+          gap: '12px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
           <button
             type="button"
             onClick={() => navigate('/messages')}
@@ -423,6 +426,7 @@ export const ChatPage = () => {
               cursor: 'pointer',
               color: 'var(--color-text-secondary)',
               padding: '4px',
+              flexShrink: 0,
             }}
           >
             <ArrowLeft size={20} />
@@ -430,9 +434,9 @@ export const ChatPage = () => {
 
           <div
             onClick={() => partnerId && navigate('/profile/' + partnerId)}
-            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
+            style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', minWidth: 0 }}
           >
-            <div style={{ position: 'relative' }}>
+            <div style={{ position: 'relative', flexShrink: 0 }}>
               <img
                 src={photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200'}
                 alt={partnerName}
@@ -458,14 +462,24 @@ export const ChatPage = () => {
               />
             </div>
 
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <h3 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '15px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                <h3
+                  style={{
+                    fontFamily: 'var(--font-family-brand)',
+                    fontSize: '15px',
+                    fontWeight: '700',
+                    color: 'var(--color-text-primary)',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
                   {partnerName}
                 </h3>
                 <VerificationBadge status={partner?.verificationStatus || (partner?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="sm" showText={false} />
               </div>
-              <span style={{ fontSize: '11.5px', color: wsStatus === 'connected' ? 'var(--color-success)' : 'var(--color-text-tertiary)' }}>
+              <span style={{ fontSize: '11.5px', color: wsStatus === 'connected' ? 'var(--color-success)' : 'var(--color-text-tertiary)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {wsStatus === 'connected' ? t('chat.online', 'Online Now') : 'Encrypted Connection'}
               </span>
             </div>
@@ -473,78 +487,38 @@ export const ChatPage = () => {
         </div>
 
         {/* Action Buttons: Audio Call, Video Call, Propose a Date */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="chat-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
           <button
             type="button"
             onClick={() => startCall(Number(matchId), 'AUDIO')}
-            title="Start Audio Call"
-            aria-label="Start Audio Call"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '36px',
-              height: '36px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'var(--color-surface)',
-              color: 'var(--color-primary)',
-              border: '1px solid var(--color-border)',
-              cursor: 'pointer',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-              transition: 'all 0.2s ease',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-primary-soft)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-surface)'; }}
+            className="chat-header-btn audio-btn"
+            title="Start HD Audio Call"
+            aria-label="Start HD Audio Call"
           >
-            <Phone size={16} />
+            <Phone size={15} />
+            <span className="chat-btn-text">Audio</span>
           </button>
 
           <button
             type="button"
             onClick={() => startCall(Number(matchId), 'VIDEO')}
-            title="Start Video Call"
-            aria-label="Start Video Call"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '36px',
-              height: '36px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'var(--color-surface)',
-              color: 'var(--color-primary)',
-              border: '1px solid var(--color-border)',
-              cursor: 'pointer',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-              transition: 'all 0.2s ease',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-primary-soft)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-surface)'; }}
+            className="chat-header-btn video-btn"
+            title="Start HD Video Call"
+            aria-label="Start HD Video Call"
           >
-            <Video size={16} />
+            <Video size={15} />
+            <span className="chat-btn-text">Video</span>
           </button>
 
           <button
             type="button"
             onClick={() => setDateModalOpen(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 14px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'var(--color-accent-gold-soft)',
-              color: 'var(--color-accent-gold-text)',
-              border: '1px solid var(--color-accent-gold-border)',
-              fontSize: '12.5px',
-              fontFamily: 'var(--font-family-brand)',
-              fontWeight: '700',
-              cursor: 'pointer',
-              boxShadow: '0 1px 4px rgba(197, 160, 89, 0.15)',
-            }}
+            className="chat-header-btn date-btn"
+            title="Propose a Date"
+            aria-label="Propose a Date"
           >
-            <Calendar size={14} color="var(--color-accent-gold-text)" />
-            <span>{t('chat.proposeDateAction', 'Propose a Date')}</span>
+            <Calendar size={14} />
+            <span className="chat-btn-text">{t('chat.proposeDateAction', 'Date')}</span>
           </button>
         </div>
       </div>
@@ -609,15 +583,66 @@ export const ChatPage = () => {
 
         {messages.length === 0 ? (
           <div style={{ margin: 'auto 0', textAlign: 'center', padding: '36px 20px' }}>
-            <div style={{ width: '54px', height: '54px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px auto' }}>
-              <Heart size={26} fill="var(--color-primary)" />
+            <div style={{ width: '56px', height: '56px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px auto' }}>
+              <Heart size={28} fill="var(--color-primary)" />
             </div>
-            <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '17px', fontWeight: '700', marginBottom: '4px' }}>
+            <h4 style={{ fontFamily: 'var(--font-family-brand)', fontSize: '18px', fontWeight: '700', marginBottom: '6px' }}>
               {t('chat.noMessagesTitle', 'Begin Your Conversation')}
             </h4>
-            <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', maxWidth: '380px', margin: '0 auto' }}>
-              {t('chat.noMessagesDesc', 'Share what resonated with you about their values, passions, or relationship intentions.')}
+            <p style={{ fontSize: '13.5px', color: 'var(--color-text-secondary)', maxWidth: '400px', margin: '0 auto 20px auto', lineHeight: '1.5' }}>
+              {t('chat.noMessagesDesc', 'Connect with intentionality. Send a message, or connect face-to-face via encrypted voice or video call.')}
             </p>
+
+            {/* Quick Call Options in Chat Greeting */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', maxWidth: '440px', margin: '0 auto' }}>
+              <button
+                type="button"
+                onClick={() => startCall(Number(matchId), 'AUDIO')}
+                className="chat-starter-call-btn audio-starter"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '9px 16px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'var(--color-primary-soft)',
+                  color: 'var(--color-primary)',
+                  border: '1.5px solid var(--color-primary-border)',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  boxShadow: '0 1px 3px rgba(184, 50, 79, 0.1)',
+                }}
+              >
+                <Phone size={15} />
+                <span>Start Audio Call</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => startCall(Number(matchId), 'VIDEO')}
+                className="chat-starter-call-btn video-starter"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '9px 16px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: '#F0FDF4',
+                  color: '#15803D',
+                  border: '1.5px solid #BBF7D0',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s ease',
+                  boxShadow: '0 1px 3px rgba(21, 128, 61, 0.1)',
+                }}
+              >
+                <Video size={15} />
+                <span>Start Video Call</span>
+              </button>
+            </div>
           </div>
         ) : (
           messages.map((msg) => {
@@ -823,9 +848,57 @@ export const ChatPage = () => {
           backgroundColor: '#FFFFFF',
           display: 'flex',
           alignItems: 'center',
-          gap: '10px',
+          gap: '8px',
         }}
       >
+        {/* Quick Call Action triggers */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={() => startCall(Number(matchId), 'AUDIO')}
+            title="Start Audio Call"
+            aria-label="Start Audio Call"
+            className="composer-call-btn"
+            style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: 'var(--radius-full)',
+              border: '1.5px solid var(--color-primary-border)',
+              backgroundColor: 'var(--color-primary-soft)',
+              color: 'var(--color-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <Phone size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => startCall(Number(matchId), 'VIDEO')}
+            title="Start Video Call"
+            aria-label="Start Video Call"
+            className="composer-call-btn"
+            style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: 'var(--radius-full)',
+              border: '1.5px solid #BBF7D0',
+              backgroundColor: '#F0FDF4',
+              color: '#15803D',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+            }}
+          >
+            <Video size={16} />
+          </button>
+        </div>
+
         <input
           type="text"
           value={inputText}
@@ -833,14 +906,15 @@ export const ChatPage = () => {
           placeholder={t('chat.inputPlaceholder', 'Type a thoughtful, intentional message...')}
           style={{
             flex: 1,
-            height: '48px',
-            padding: '0 18px',
+            height: '46px',
+            padding: '0 16px',
             borderRadius: 'var(--radius-full)',
             border: '1.5px solid var(--color-border)',
             backgroundColor: 'var(--color-surface-subtle)',
             fontSize: '14px',
             outline: 'none',
             transition: 'all var(--transition-fast)',
+            minWidth: 0,
           }}
           onFocus={(e) => {
             e.currentTarget.style.backgroundColor = '#FFFFFF';
@@ -856,8 +930,8 @@ export const ChatPage = () => {
           type="submit"
           disabled={!inputText.trim() || sending}
           style={{
-            width: '48px',
-            height: '48px',
+            width: '46px',
+            height: '46px',
             borderRadius: 'var(--radius-full)',
             border: 'none',
             background: !inputText.trim() ? '#EAE7E1' : 'var(--gradient-romantic)',
@@ -1015,6 +1089,94 @@ export const ChatPage = () => {
           </div>
         </form>
       </Modal>
+
+      {/* Responsive Styles for Call & Header Actions */}
+      <style>{`
+        .chat-header-btn {
+          display: inline-flex;
+          align-items: center;
+          justifyContent: center;
+          gap: 6px;
+          height: 36px;
+          padding: 0 14px;
+          border-radius: var(--radius-full);
+          font-family: var(--font-family-brand);
+          font-weight: 700;
+          font-size: 12.5px;
+          cursor: pointer;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          flex-shrink: 0;
+          border: 1.5px solid;
+        }
+        .chat-header-btn.audio-btn {
+          background-color: var(--color-primary-soft);
+          color: var(--color-primary);
+          border-color: var(--color-primary-border);
+          box-shadow: 0 1px 3px rgba(184, 50, 79, 0.12);
+        }
+        .chat-header-btn.audio-btn:hover {
+          background-color: var(--color-primary);
+          color: #FFFFFF;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(184, 50, 79, 0.25);
+        }
+        .chat-header-btn.video-btn {
+          background-color: #F0FDF4;
+          color: #15803D;
+          border-color: #BBF7D0;
+          box-shadow: 0 1px 3px rgba(21, 128, 61, 0.12);
+        }
+        .chat-header-btn.video-btn:hover {
+          background-color: #16A34A;
+          color: #FFFFFF;
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+        }
+        .chat-header-btn.date-btn {
+          background-color: var(--color-accent-gold-soft);
+          color: var(--color-accent-gold-text);
+          border-color: var(--color-accent-gold-border);
+          box-shadow: 0 1px 4px rgba(197, 160, 89, 0.15);
+        }
+        .chat-header-btn.date-btn:hover {
+          background-color: var(--color-accent-gold);
+          color: #FFFFFF;
+          transform: translateY(-1px);
+        }
+        .composer-call-btn:hover {
+          transform: scale(1.08);
+        }
+        .chat-starter-call-btn:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        @media (max-width: 640px) {
+          .chat-header-container {
+            padding: 10px 12px !important;
+          }
+          .chat-header-btn {
+            width: 36px !important;
+            height: 36px !important;
+            padding: 0 !important;
+          }
+          .chat-header-btn .chat-btn-text {
+            display: none !important;
+          }
+          .chat-header-actions {
+            gap: 6px !important;
+          }
+        }
+        @media (max-width: 360px) {
+          .chat-header-btn {
+            width: 34px !important;
+            height: 34px !important;
+          }
+          .chat-header-actions {
+            gap: 4px !important;
+          }
+        }
+      `}</style>
     </div>
   );
 };
