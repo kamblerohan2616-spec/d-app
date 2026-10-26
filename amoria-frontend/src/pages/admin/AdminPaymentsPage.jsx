@@ -189,7 +189,7 @@ export const AdminPaymentsPage = () => {
                 ) : (
                   payments.map((p) => {
                     const paymentId = p.id || p.paymentId;
-                    const isPending = p.status === 'PENDING';
+                    const isPending = p.status === 'PENDING' || p.status === 'UNDER_REVIEW';
                     const isRefunded = p.status === 'REFUNDED';
                     const isSuccess = (p.status === 'SUCCESS' || p.status === 'VERIFIED') && !isRefunded;
 
@@ -288,6 +288,7 @@ export const AdminPaymentsPage = () => {
                               <PrimaryButton
                                 onClick={() => {
                                   setSelectedPayment(p);
+                                  setTransactionId(p.customerReference || '');
                                   setVerifyModalOpen(true);
                                 }}
                                 disabled={processingId === paymentId}
@@ -348,7 +349,7 @@ export const AdminPaymentsPage = () => {
             ) : (
               payments.map((p) => {
                 const paymentId = p.id || p.paymentId;
-                const isPending = p.status === 'PENDING';
+                const isPending = p.status === 'PENDING' || p.status === 'UNDER_REVIEW';
                 const isRefunded = p.status === 'REFUNDED';
                 const isSuccess = (p.status === 'SUCCESS' || p.status === 'VERIFIED') && !isRefunded;
 
@@ -436,8 +437,8 @@ export const AdminPaymentsPage = () => {
 
                     {p.customerReference && (
                       <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                        <strong>Reference:</strong>{' '}
-                        <span style={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                        <strong>Reference / UTR:</strong>{' '}
+                        <span style={{ fontFamily: 'monospace', wordBreak: 'break-all', fontWeight: '600', color: 'var(--color-primary)' }}>
                           {p.customerReference}
                         </span>
                       </div>
@@ -449,6 +450,7 @@ export const AdminPaymentsPage = () => {
                           <PrimaryButton
                             onClick={() => {
                               setSelectedPayment(p);
+                              setTransactionId(p.customerReference || '');
                               setVerifyModalOpen(true);
                             }}
                             disabled={processingId === paymentId}
@@ -532,13 +534,43 @@ export const AdminPaymentsPage = () => {
         subtitle="Confirm receipt of external funds and optionally link official transaction identifier."
       >
         <form onSubmit={handleVerifySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {selectedPayment && (
+            <div style={{
+              backgroundColor: 'var(--color-canvas)',
+              border: '1px solid var(--color-border)',
+              borderRadius: 'var(--radius-md)',
+              padding: '12px 14px',
+              fontSize: '13px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '6px'
+            }}>
+              <div><strong>Member:</strong> {selectedPayment.user?.email || selectedPayment.userEmail || `User #${selectedPayment.userId}`}</div>
+              <div><strong>Amount:</strong> {formatCurrency(selectedPayment.amount, selectedPayment.currency || 'INR')}</div>
+              {selectedPayment.customerReference && (
+                <div style={{
+                  marginTop: '4px',
+                  padding: '8px 10px',
+                  backgroundColor: 'var(--color-warning-soft)',
+                  border: '1px solid var(--color-warning-border)',
+                  borderRadius: 'var(--radius-sm)',
+                  color: 'var(--color-warning)',
+                  fontWeight: '600',
+                  fontSize: '12px'
+                }}>
+                  Submitted UTR / Ref: <span style={{ fontFamily: 'monospace' }}>{selectedPayment.customerReference}</span>
+                </div>
+              )}
+            </div>
+          )}
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            <label style={{ fontSize: '12px', fontWeight: '600' }}>Official Transaction ID (Optional)</label>
+            <label style={{ fontSize: '12px', fontWeight: '600' }}>Official Transaction ID / Bank Reference</label>
             <input
               type="text"
               value={transactionId}
               onChange={(e) => setTransactionId(e.target.value)}
-              placeholder="e.g. BANK-SETTLEMENT-129038"
+              placeholder="e.g. 12-digit UTR or Bank Settlement ID"
               style={{
                 height: '42px',
                 padding: '0 12px',

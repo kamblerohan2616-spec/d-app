@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import {
   ShieldCheck,
   Sparkles,
@@ -317,6 +317,7 @@ export const StatusBadge = ({
   const configs = {
     active: { label: label || 'Active', color: 'var(--color-success)', bg: 'var(--color-success-soft)', border: 'var(--color-success-border)' },
     pending: { label: label || 'Awaiting Response', color: 'var(--color-warning)', bg: 'var(--color-warning-soft)', border: 'var(--color-warning-border)' },
+    under_review: { label: label || 'Under Review', color: 'var(--color-warning)', bg: 'var(--color-warning-soft)', border: 'var(--color-warning-border)' },
     proposed: { label: label || 'Proposed', color: 'var(--color-warning)', bg: 'var(--color-warning-soft)', border: 'var(--color-warning-border)' },
     accepted: { label: label || 'Confirmed', color: 'var(--color-success)', bg: 'var(--color-success-soft)', border: 'var(--color-success-border)' },
     scheduled: { label: label || 'Scheduled', color: 'var(--color-info)', bg: 'var(--color-info-soft)', border: 'var(--color-info-border)' },

@@ -126,19 +126,22 @@ public class DefaultPaymentService implements PaymentService {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
 
-        if (payment.getStatus() != PaymentStatus.PENDING) {
-            throw new BadRequestException("Only pending payments can be verified. Current status: " + payment.getStatus());
+        if (payment.getStatus() != PaymentStatus.PENDING && payment.getStatus() != PaymentStatus.UNDER_REVIEW) {
+            throw new BadRequestException("Only pending or under-review payments can be verified. Current status: " + payment.getStatus());
         }
 
         // Transition to SUCCESS
         payment.setStatus(PaymentStatus.SUCCESS);
 
         // transactionId is the real external reference provided by the admin.
-        // We do NOT generate fake IDs. If admin didn't supply one, leave it null.
+        // If admin didn't supply one, fallback to customerReference (UTR) if available.
         if (externalTransactionId != null && !externalTransactionId.isBlank()) {
             payment.setTransactionId(externalTransactionId.trim());
+        } else if (payment.getCustomerReference() != null && !payment.getCustomerReference().isBlank()) {
+            payment.setTransactionId(payment.getCustomerReference().trim());
         }
         payment.setCompletedAt(LocalDateTime.now());
+        payment.setUpdatedAt(LocalDateTime.now());
         Payment savedPayment = paymentRepository.save(payment);
 
         // Activate the linked subscription
@@ -155,6 +158,8 @@ public class DefaultPaymentService implements PaymentService {
 
             sub.setStatus("ACTIVE");
             sub.setCurrentPeriodStart(LocalDateTime.now());
+            int durationDays = (sub.getPlan() != null && sub.getPlan().getDurationDays() != null) ? sub.getPlan().getDurationDays() : 30;
+            sub.setCurrentPeriodEnd(LocalDateTime.now().plusDays(durationDays));
             subscriptionRepository.save(sub);
         }
 
@@ -162,7 +167,7 @@ public class DefaultPaymentService implements PaymentService {
         User admin = userRepository.findById(adminUserId).orElse(null);
         String txnInfo = externalTransactionId != null && !externalTransactionId.isBlank()
                 ? "Txn: " + externalTransactionId
-                : "No external txn ID provided";
+                : (payment.getCustomerReference() != null ? "UTR: " + payment.getCustomerReference() : "No external txn ID provided");
         auditLogRepository.save(new AuditLog(admin, "PAYMENT_VERIFIED", "Payment",
                 savedPayment.getId(), "Payment verified and subscription activated. " + txnInfo, Severity.HIGH));
 
@@ -181,7 +186,7 @@ public class DefaultPaymentService implements PaymentService {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // ADMIN REJECTION — ADMIN ONLY, transitions PENDING→FAILED+CANCELLED
+    // ADMIN REJECTION — ADMIN ONLY, transitions PENDING/UNDER_REVIEW→FAILED+CANCELLED
     // ─────────────────────────────────────────────────────────────────────────
 
     @Override
@@ -190,11 +195,12 @@ public class DefaultPaymentService implements PaymentService {
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
 
-        if (payment.getStatus() != PaymentStatus.PENDING) {
-            throw new BadRequestException("Only pending payments can be rejected. Current status: " + payment.getStatus());
+        if (payment.getStatus() != PaymentStatus.PENDING && payment.getStatus() != PaymentStatus.UNDER_REVIEW) {
+            throw new BadRequestException("Only pending or under-review payments can be rejected. Current status: " + payment.getStatus());
         }
 
         payment.setStatus(PaymentStatus.FAILED);
+        payment.setUpdatedAt(LocalDateTime.now());
         Payment savedPayment = paymentRepository.save(payment);
 
         Subscription sub = payment.getSubscription();
@@ -235,7 +241,7 @@ public class DefaultPaymentService implements PaymentService {
         List<Payment> payments = paymentRepository.findAll();
         List<PaymentResponse> responses = new ArrayList<>();
         for (Payment p : payments) {
-            if (p.getStatus() == PaymentStatus.PENDING) {
+            if (p.getStatus() == PaymentStatus.PENDING || p.getStatus() == PaymentStatus.UNDER_REVIEW) {
                 responses.add(mapToPaymentResponse(p));
             }
         }

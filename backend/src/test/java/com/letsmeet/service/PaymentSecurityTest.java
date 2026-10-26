@@ -200,6 +200,28 @@ class PaymentSecurityTest {
     }
 
     @Test
+    @DisplayName("verifyAndActivatePayment: admin verifies payment with UNDER_REVIEW status (submitted UTR)")
+    void verifyAndActivatePayment_UnderReview_Success_SetsSuccessAndActivatesSubscription() {
+        pendingPayment.setStatus(PaymentStatus.UNDER_REVIEW);
+        pendingPayment.setCustomerReference("UTR123456789012");
+        when(paymentRepository.findById(1000L)).thenReturn(Optional.of(pendingPayment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+        when(subscriptionRepository.findActiveSubscription(eq(100L), any())).thenReturn(Optional.empty());
+
+        PaymentResponse response = paymentService.verifyAndActivatePayment(1000L, null, 1L);
+
+        assertNotNull(response);
+        assertEquals("SUCCESS", response.getStatus());
+        assertEquals("UTR123456789012", response.getTransactionId(), "Should fallback to customerReference UTR when externalTransactionId is null");
+        assertEquals("ACTIVE", subscription.getStatus(), "Linked subscription must be set to ACTIVE");
+
+        verify(paymentRepository).save(pendingPayment);
+        verify(subscriptionRepository).save(subscription);
+        verify(auditLogRepository).save(any(AuditLog.class));
+    }
+
+    @Test
     @DisplayName("verifyAndActivatePayment: throws BadRequestException if payment is already processed")
     void verifyAndActivatePayment_ThrowsBadRequest_WhenPaymentNotPending() {
         pendingPayment.setStatus(PaymentStatus.SUCCESS);
@@ -221,6 +243,25 @@ class PaymentSecurityTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
 
         PaymentResponse response = paymentService.rejectPayment(1000L, "Invalid bank wire confirmation", 1L);
+
+        assertNotNull(response);
+        assertEquals("FAILED", response.getStatus());
+        assertEquals("CANCELLED", subscription.getStatus(), "Subscription must be CANCELLED on payment rejection");
+
+        verify(paymentRepository).save(pendingPayment);
+        verify(subscriptionRepository).save(subscription);
+        verify(auditLogRepository).save(any(AuditLog.class));
+    }
+
+    @Test
+    @DisplayName("rejectPayment: admin rejects payment with UNDER_REVIEW status")
+    void rejectPayment_UnderReview_Success_SetsFailedAndCancelsSubscription() {
+        pendingPayment.setStatus(PaymentStatus.UNDER_REVIEW);
+        when(paymentRepository.findById(1000L)).thenReturn(Optional.of(pendingPayment));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(admin));
+
+        PaymentResponse response = paymentService.rejectPayment(1000L, "UTR invalid with bank statement", 1L);
 
         assertNotNull(response);
         assertEquals("FAILED", response.getStatus());
