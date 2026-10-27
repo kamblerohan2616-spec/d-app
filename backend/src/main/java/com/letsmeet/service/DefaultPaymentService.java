@@ -17,7 +17,9 @@ import com.letsmeet.repository.PaymentRepository;
 import com.letsmeet.repository.SubscriptionRepository;
 import com.letsmeet.repository.UserRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -251,7 +253,13 @@ public class DefaultPaymentService implements PaymentService {
     @Override
     @Transactional(readOnly = true)
     public Page<PaymentResponse> getAllPayments(Pageable pageable) {
-        return paymentRepository.findAll(pageable).map(this::mapToPaymentResponse);
+        Pageable sorted = pageable;
+        if (pageable == null || pageable.getSort().isUnsorted()) {
+            int pageNumber = pageable != null ? pageable.getPageNumber() : 0;
+            int pageSize = pageable != null ? pageable.getPageSize() : 20;
+            sorted = PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Direction.DESC, "id"));
+        }
+        return paymentRepository.findAll(sorted).map(this::mapToPaymentResponse);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

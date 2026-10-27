@@ -28,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -252,14 +253,23 @@ public class AdminController {
     }
 
     @GetMapping("/payments")
-    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
-    @Operation(summary = "Financial controls: Get paginated transaction records and pending concierge payment submissions")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Financial controls: Get paginated transaction records sorted newest first")
     public ResponseEntity<ApiResponse<Page<PaymentResponse>>> getPayments(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
-        Page<PaymentResponse> payments = paymentService.getAllPayments(safePage(page, size));
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 100), Sort.by(Sort.Direction.DESC, "id"));
+        Page<PaymentResponse> payments = paymentService.getAllPayments(pageable);
         return ResponseEntity.ok(ApiResponse.success(payments));
+    }
+
+    @GetMapping("/payments/pending")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') or hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Financial controls: Get all pending and under-review concierge payments")
+    public ResponseEntity<ApiResponse<List<PaymentResponse>>> getPendingPayments() {
+        List<PaymentResponse> pending = paymentService.getPendingPayments();
+        return ResponseEntity.ok(ApiResponse.success(pending));
     }
 
     @PutMapping("/payments/{id}/verify")

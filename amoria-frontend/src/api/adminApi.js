@@ -44,6 +44,10 @@ export const adminApi = {
     return api.get(`/admin/payments?page=${page}&size=${size}`);
   },
 
+  getPendingPayments: async () => {
+    return api.get('/admin/payments/pending');
+  },
+
   verifyPayment: async (paymentId, transactionId = null) => {
     return api.put(`/admin/payments/${paymentId}/verify`, transactionId ? { transactionId } : {});
   },

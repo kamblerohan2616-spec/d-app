@@ -190,9 +190,9 @@ function App() {
               <Route
                 path="payments"
                 element={
-                  <SuperAdminRoute>
+                  <AdminRoute>
                     <AdminPaymentsPage />
-                  </SuperAdminRoute>
+                  </AdminRoute>
                 }
               />
               <Route
