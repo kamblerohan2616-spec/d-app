@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, AlertCircle, Phone, KeyRound } from 'lucide-react';
 import authApi from '../api/authApi';
@@ -70,7 +70,20 @@ export const LoginPage = () => {
       const res = await loginWithOtp(phone.trim(), otp.trim());
       if (res.success) {
         toast.success('Signed in successfully.');
-        navigate(from);
+        const userRoles = Array.isArray(res.user?.roles)
+          ? res.user.roles
+          : (typeof res.user?.role === 'string' ? [res.user.role] : []);
+        const isUserAdmin =
+          userRoles.includes('ROLE_ADMIN') ||
+          userRoles.includes('ROLE_SUPER_ADMIN') ||
+          res.user?.role === 'ROLE_ADMIN' ||
+          res.user?.role === 'ROLE_SUPER_ADMIN';
+
+        if (isUserAdmin) {
+          navigate(from.startsWith('/admin') ? from : '/admin');
+        } else {
+          navigate(from.startsWith('/admin') ? '/discover' : from);
+        }
       } else {
         setErrorMsg(res.message || 'Invalid or expired verification code.');
       }
@@ -107,7 +120,7 @@ export const LoginPage = () => {
         if (isUserAdmin) {
           navigate(from.startsWith('/admin') ? from : '/admin');
         } else {
-          navigate(from);
+          navigate(from.startsWith('/admin') ? '/discover' : from);
         }
       } else {
         setErrorMsg(res.message || 'Invalid email or password.');

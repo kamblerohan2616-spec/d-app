@@ -48,6 +48,15 @@ public class ConnectionService {
                     new ConnectionUsageResponse.MembershipInfo("FREE", "ACTIVE", false));
         }
 
+        User currentUser = userRepository.findById(userId).orElse(null);
+        boolean isAdmin = currentUser != null && currentUser.getRoles().stream()
+                .anyMatch(r -> "ROLE_ADMIN".equals(r.getName()) || "ROLE_SUPER_ADMIN".equals(r.getName()));
+
+        if (isAdmin) {
+            return new ConnectionUsageResponse(9999, 0, 9999,
+                    new ConnectionUsageResponse.MembershipInfo("ADMIN_VIP", "ACTIVE", true));
+        }
+
         Optional<Subscription> activeSub = subscriptionRepository.findActiveSubscription(userId, LocalDateTime.now());
         boolean isPremium = activeSub.isPresent() &&
                 activeSub.get().getPlan() != null &&
@@ -58,7 +67,15 @@ public class ConnectionService {
         int remaining = isPremium ? 9999 : Math.max(0, freeLimit - (int) used);
 
         String planCode = isPremium ? activeSub.get().getPlan().getCode() : "FREE";
-        String status = isPremium ? activeSub.get().getStatus() : "ACTIVE";
+        String status = "ACTIVE";
+        if (isPremium) {
+            status = activeSub.get().getStatus();
+        } else {
+            Optional<Subscription> pendingSub = subscriptionRepository.findFirstByUserIdAndStatusOrderByCreatedAtDesc(userId, "PENDING_VERIFICATION");
+            if (pendingSub.isPresent()) {
+                status = "PENDING_VERIFICATION";
+            }
+        }
 
         ConnectionUsageResponse.MembershipInfo membership = new ConnectionUsageResponse.MembershipInfo(
                 planCode,
@@ -98,10 +115,13 @@ public class ConnectionService {
         }
 
         // Enforce 5 free connection limit for non-premium accounts
+        boolean isAdmin = currentUser.getRoles().stream()
+                .anyMatch(r -> "ROLE_ADMIN".equals(r.getName()) || "ROLE_SUPER_ADMIN".equals(r.getName()));
+
         Optional<Subscription> activeSub = subscriptionRepository.findActiveSubscription(currentUserId, LocalDateTime.now());
-        boolean isPremium = activeSub.isPresent() &&
+        boolean isPremium = isAdmin || (activeSub.isPresent() &&
                 activeSub.get().getPlan() != null &&
-                !"FREE".equalsIgnoreCase(activeSub.get().getPlan().getCode());
+                !"FREE".equalsIgnoreCase(activeSub.get().getPlan().getCode()));
 
         if (!isPremium) {
             long used = connectionRequestRepository.countBySenderId(currentUserId);

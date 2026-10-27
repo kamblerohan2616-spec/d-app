@@ -39,6 +39,33 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
   const [paymentStatusData, setPaymentStatusData] = useState(null);
   const [pollingActive, setPollingActive] = useState(false);
   const [refreshingStatus, setRefreshingStatus] = useState(false);
+  const [existingPendingPayment, setExistingPendingPayment] = useState(null);
+
+  // Check for any existing pending / under-review payments when modal opens
+  useEffect(() => {
+    if (!isOpen) {
+      setExistingPendingPayment(null);
+      return;
+    }
+
+    let isMounted = true;
+    subscriptionApi.getMyPayments()
+      .then((res) => {
+        if (isMounted && res.success && Array.isArray(res.data)) {
+          const pending = res.data.find(
+            (p) => p.status === 'UNDER_REVIEW' || (p.status === 'PENDING' && p.customerReference)
+          );
+          if (pending) {
+            setExistingPendingPayment(pending);
+          }
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen]);
 
   // Reset state on close
   useEffect(() => {
@@ -252,6 +279,8 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
     'VIP concierge & priority customer support',
   ];
 
+  if (!isOpen) return null;
+
   return (
     <div
       style={{
@@ -374,8 +403,128 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
             </div>
           </div>
 
-          {/* Dual Payment Options: Razorpay Online & Direct UPI QR */}
-          {!showQr ? (
+          {/* Payment Under Review Alert or Dual Payment Options */}
+          {existingPendingPayment ? (
+            <div
+              style={{
+                padding: '20px',
+                borderRadius: 'var(--radius-xl, 16px)',
+                backgroundColor: '#FFFBEB',
+                border: '1.5px solid #FCD34D',
+                textAlign: 'center',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '12px',
+              }}
+            >
+              <div
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '50%',
+                  backgroundColor: '#FEF3C7',
+                  color: '#D97706',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Clock size={26} />
+              </div>
+
+              <div>
+                <div style={{ fontSize: '11px', fontWeight: '800', color: '#B45309', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '4px' }}>
+                  Payment Under Review
+                </div>
+                <h4 style={{ margin: 0, fontSize: '17px', fontWeight: '700', color: '#1A1817' }}>
+                  Verification In Progress
+                </h4>
+              </div>
+
+              <p style={{ margin: 0, fontSize: '13px', color: '#78350F', lineHeight: '1.5', maxWidth: '420px' }}>
+                Your payment of <strong>₹{Number(existingPendingPayment.amount).toFixed(0)}</strong> with reference / UTR{' '}
+                <strong style={{ color: '#1A1817', wordBreak: 'break-all' }}>
+                  {existingPendingPayment.customerReference || existingPendingPayment.providerOrderId}
+                </strong>{' '}
+                is currently being verified by our Concierge team.
+              </p>
+
+              <div
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.75)',
+                  border: '1px solid rgba(245, 158, 11, 0.3)',
+                  borderRadius: '10px',
+                  padding: '10px 14px',
+                  fontSize: '12px',
+                  color: '#92400E',
+                  lineHeight: '1.4',
+                  textAlign: 'left',
+                  width: '100%',
+                  boxSizing: 'border-box',
+                }}
+              >
+                <strong>What happens next?</strong> Once our administrator confirms your transaction with bank records, your account will immediately unlock unlimited connections.
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await subscriptionApi.getMyPayments();
+                      if (res.success && Array.isArray(res.data)) {
+                        const pending = res.data.find(
+                          (p) => p.status === 'UNDER_REVIEW' || (p.status === 'PENDING' && p.customerReference)
+                        );
+                        if (!pending) {
+                          toast.success('Your subscription is now active!');
+                          if (onSuccess) onSuccess();
+                          onClose();
+                        } else {
+                          toast.info('Verification in progress. Please check again shortly.');
+                        }
+                      }
+                    } catch {
+                      toast.error('Network error checking status.');
+                    }
+                  }}
+                  style={{
+                    padding: '8px 18px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: '#1A1817',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <RefreshCw size={13} />
+                  Check Status
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  style={{
+                    padding: '8px 18px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: '#FFFFFF',
+                    color: '#1A1817',
+                    border: '1px solid #D1D5DB',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          ) : !showQr ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {/* Option 1: Razorpay Instant Online Payment (Cards, UPI, Netbanking) */}
               <button
