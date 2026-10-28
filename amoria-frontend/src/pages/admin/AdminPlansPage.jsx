@@ -121,7 +121,7 @@ export const AdminPlansPage = () => {
       hasReadReceipts: true,
       hasConciergeService: true,
       hasPriorityMatching: true,
-      featuresText: 'Unlimited daily curated introductions\nDirect Special Interest notes\nPriority compatibility engine calibration\nAccess to Photo Shield\nDedicated concierge support',
+      featuresText: 'Unlimited connections with verified members\nDirect messaging & unlimited chat\nEncrypted HD audio and video calling\nPriority profile placement\nDedicated concierge support',
     });
     setFormModalOpen(true);
   };

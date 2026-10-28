@@ -271,12 +271,12 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
   };
 
   const benefits = [
-    'Unlimited daily curated introductions (Beyond Top 5)',
-    'Unlimited chat, voice & video calls',
-    'Direct "Special Interest" notes before connecting',
-    'Priority compatibility engine calibration',
-    'Access to Photo Shield & private gallery requests',
-    'VIP concierge & priority customer support',
+    'Unlimited connections with verified members',
+    'Direct messaging & unlimited chat',
+    'Encrypted HD audio and video calling',
+    'Priority profile placement across community search',
+    'Access to community meetups and verified networking',
+    'VIP priority concierge & customer support',
   ];
 
   if (!isOpen) return null;
@@ -354,7 +354,7 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
             Unlock Unlimited Connections
           </h2>
           <p style={{ margin: 0, fontSize: '13px', color: '#D4CEBF', lineHeight: 1.45 }}>
-            You've used all 5 free daily connections. Upgrade to Premium to continue connecting with intentional members.
+            Upgrade to Premium to enjoy unlimited connections, direct messaging, and full access to verified member profiles.
           </p>
         </div>
 

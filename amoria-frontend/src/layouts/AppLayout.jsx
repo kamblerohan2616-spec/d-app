@@ -155,13 +155,6 @@ export const AppLayout = () => {
 
   const navLinks = [
     { to: '/discover', label: t('nav.discover', 'Discover'), icon: Compass },
-    { to: '/matches', label: t('nav.matches', 'Matches'), icon: Users },
-    {
-      to: '/messages',
-      label: t('nav.messages', 'Messages'),
-      icon: MessageCircle,
-      badge: unreadMsgCount,
-    },
     {
       to: '/meetups',
       label: t('nav.meetups', 'Meetups'),
@@ -169,19 +162,11 @@ export const AppLayout = () => {
     },
     { to: '/visitors', label: t('nav.visitors', 'Visitors'), icon: Eye },
     { to: '/favorites', label: t('nav.favorites', 'Favorites'), icon: Bookmark },
-    { to: '/matchmaker', label: t('nav.matchmaker', 'Matchmaker'), icon: Sparkles },
     ...(isAdmin ? [{ to: '/admin', label: 'Admin Console', icon: Shield }] : []),
   ];
 
   const mobileNavTabs = [
     { to: '/discover', label: t('nav.discover', 'Discover'), icon: Compass },
-    { to: '/matches', label: t('nav.matches', 'Matches'), icon: Users },
-    {
-      to: '/messages',
-      label: t('nav.messages', 'Messages'),
-      icon: MessageCircle,
-      badge: unreadMsgCount,
-    },
     {
       to: '/meetups',
       label: t('nav.meetups', 'Meetups'),
@@ -558,36 +543,12 @@ export const AppLayout = () => {
                       type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
-                        navigate('/matchmaker');
-                      }}
-                      className="menu-btn"
-                    >
-                      <Sparkles size={16} />
-                      <span>{t('nav.matchmaker', 'Matchmaker Recommendations')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUserMenuOpen(false);
                         navigate('/questionnaire');
                       }}
                       className="menu-btn"
                     >
                       <Sparkles size={16} />
                       <span>{t('nav.questionnaire', '5-Pillar Questionnaire')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        navigate('/meetups');
-                      }}
-                      className="menu-btn"
-                    >
-                      <Calendar size={16} />
-                      <span>{t('nav.meetups', 'Community Meetups')}</span>
                     </button>
 
                     <button

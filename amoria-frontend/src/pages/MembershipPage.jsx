@@ -30,16 +30,14 @@ import { Badge, StatusBadge } from '../components/ui/Badges';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import { openRazorpayCheckout } from '../utils/razorpay';
 
-// Official 8 Benefits specified in Section 1
+// Official Benefits for Let's Meet Premium
 const DEFAULT_BENEFITS = [
-  'Unlimited daily curated introductions (Beyond Top 5)',
-  'Direct "Special Interest" notes before connecting',
-  'Priority compatibility engine calibration',
-  'Access to Photo Shield & private gallery requests',
-  'Unlimited real-life meeting proposals & community coordination',
-  'VIP concierge & priority customer support',
-  'Encrypted HD audio & video calls',
-  'Deep neural compatibility alignment'
+  'Unlimited connections with verified members',
+  'Direct messaging & unlimited text chat',
+  'Encrypted HD audio and video calling',
+  'Priority profile placement across community search',
+  'Access to community meetups and verified networking',
+  'VIP priority concierge & customer support'
 ];
 
 export const MembershipPage = () => {
@@ -510,24 +508,14 @@ export const MembershipPage = () => {
                 </div>
               ) : (
                 plans
-                  .filter((p) => p.isActive !== false && p.isPublic !== false)
+                  .filter((p) => p.isActive !== false && p.isPublic !== false && Number(p.monthlyPrice != null ? p.monthlyPrice : p.price || 0) > 0)
                   .map((plan) => {
-                    const isPaid = Number(plan.monthlyPrice != null ? plan.monthlyPrice : plan.price || 0) > 0;
+                    const isPaid = true;
                     const isCurrent = currentSub && (currentSub.planId === plan.id || currentSub.planName === plan.name);
-                    const isPopular = isPaid || plan.isFeatured || plan.isPopular;
+                    const isPopular = true;
 
-                    const effectivePrice = isPaid
-                      ? (isFemale ? (plan.femaleMonthlyPrice || 99) : (plan.monthlyPrice || 499))
-                      : 0;
-
-                    // 8 Official Benefits specified in Section 1
-                    const featureItems = isPaid ? DEFAULT_BENEFITS : [
-                      '5 Daily Curated Matches',
-                      'Standard 5-Pillar Compatibility Evaluation',
-                      'In-App Audio & Video Calling',
-                      'Direct Special Interest Notes (1/wk)',
-                      'Access to Community Meetups'
-                    ];
+                    const effectivePrice = isFemale ? (plan.femaleMonthlyPrice || 99) : (plan.monthlyPrice || 499);
+                    const featureItems = DEFAULT_BENEFITS;
 
                     const isCardSelected = paymentSectionOpen && selectedPlanForPayment?.id === plan.id;
 
@@ -602,7 +590,7 @@ export const MembershipPage = () => {
                               )}
                             </div>
                             <p style={{ fontSize: '13.5px', color: 'var(--color-text-secondary)', marginTop: '6px', minHeight: '36px', lineHeight: 1.5 }}>
-                              {plan.description || 'Elevated intentional membership with full privileges, direct letters, and priority matching.'}
+                              Full premium access with unlimited verified connections, HD calling, and priority support.
                             </p>
                           </div>
 

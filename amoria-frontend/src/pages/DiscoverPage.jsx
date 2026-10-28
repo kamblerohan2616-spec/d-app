@@ -678,34 +678,6 @@ export const DiscoverPage = () => {
             }}
             className="discover-details-padding"
           >
-            {/* Intentional Purpose Ribbon */}
-            {currentCandidate.relationshipIntention && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '12px 16px',
-                  borderRadius: 'var(--radius-lg)',
-                  backgroundColor: '#FFF9FA',
-                  border: '1px solid rgba(184, 50, 79, 0.14)',
-                  boxShadow: '0 2px 8px rgba(184, 50, 79, 0.04)',
-                }}
-              >
-                <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: '18px' }}>
-                  {getIntentionIcon(currentCandidate.relationshipIntention)}
-                </div>
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <span style={{ fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: '700', color: 'var(--color-primary)', display: 'block', fontFamily: 'var(--font-family-brand)' }}>
-                    Connection Purpose
-                  </span>
-                  <span style={{ fontSize: '14.5px', fontWeight: '600', color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-serif)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
-                    Seeking {getIntentionLabel(currentCandidate.relationshipIntention)}
-                  </span>
-                </div>
-              </div>
-            )}
-
             {/* Literary Bio Feature Quote */}
             {(currentCandidate.intro || currentCandidate.bio) && (
               <div style={{ position: 'relative', padding: '10px 4px 6px 4px' }}>
@@ -738,62 +710,6 @@ export const DiscoverPage = () => {
                 </p>
               </div>
             )}
-
-            {/* Harmonic Resonance (5-Pillar Compatibility Visual Spectrum) */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', width: '100%', boxSizing: 'border-box' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(184, 50, 79, 0.08)', paddingBottom: '10px' }}>
-                <div>
-                  <span style={{ fontFamily: 'var(--font-family-serif)', fontSize: '16px', fontWeight: '600', color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Sparkles size={16} color="var(--color-accent-gold)" />
-                    Compatibility Score
-                  </span>
-                  <span style={{ fontSize: '11.5px', color: 'var(--color-text-tertiary)', marginTop: '2px', display: 'block' }}>
-                    Alignment across 5 compatibility pillars
-                  </span>
-                </div>
-                {compatibilityScore && (
-                  <span style={{
-                    fontFamily: 'var(--font-family-brand)',
-                    fontSize: '12.5px',
-                    fontWeight: '700',
-                    color: 'var(--color-primary)',
-                    backgroundColor: 'var(--color-primary-soft)',
-                    padding: '3px 10px',
-                    borderRadius: 'var(--radius-full)',
-                    border: '1px solid var(--color-primary-border)',
-                  }}>
-                    {compatibilityScore}% Match
-                  </span>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', boxSizing: 'border-box' }}>
-                {pillars.map((p, idx) => (
-                  <div key={idx} style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', minWidth: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', fontSize: '12px', color: 'var(--color-text-secondary)', width: '100%', minWidth: 0 }}>
-                      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-family-body)' }}>
-                        {p.label} <span style={{ color: 'var(--color-text-tertiary)', fontSize: '11px' }}>({p.weight})</span>
-                      </span>
-                      <span style={{ fontWeight: '600', color: p.score !== null ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)', flexShrink: 0 }}>
-                        {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'Awaiting answers')}
-                      </span>
-                    </div>
-                    <div style={{ width: '100%', height: '6px', backgroundColor: '#F4F1EA', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
-                      <div
-                        style={{
-                          width: p.score !== null ? `${p.score}%` : '0%',
-                          height: '100%',
-                          background: p.score !== null && p.score >= 80 ? 'linear-gradient(90deg, #C5A059 0%, #B8324F 100%)' : 'var(--color-primary)',
-                          boxShadow: p.score !== null && p.score >= 80 ? '0 0 8px rgba(184, 50, 79, 0.3)' : 'none',
-                          borderRadius: 'var(--radius-full)',
-                          transition: 'width 0.6s ease',
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
 
             {/* Why You May Resonate (What Draws You Together) */}
             {currentCandidate.whyConnect && currentCandidate.whyConnect.length > 0 && (
@@ -853,132 +769,54 @@ export const DiscoverPage = () => {
               </div>
             )}
 
-            {/* Thumb-Friendly Action Suite with Floating Hearts */}
+            {/* Clean Profile Navigation Footer */}
             <div
               style={{
-                position: 'relative',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                gap: '10px',
+                justifyContent: 'space-between',
                 paddingTop: '16px',
-                borderTop: '1px solid rgba(184, 50, 79, 0.08)',
+                borderTop: '1px solid rgba(0, 0, 0, 0.06)',
                 width: '100%',
                 boxSizing: 'border-box',
               }}
-              className="discover-action-suite"
             >
-              {/* Floating Hearts Particles */}
-              {floatingHearts.map((heart) => (
-                <span
-                  key={heart.id}
-                  style={{
-                    position: 'absolute',
-                    bottom: '50px',
-                    left: `calc(50% + ${heart.x}px)`,
-                    fontSize: `${heart.size}px`,
-                    pointerEvents: 'none',
-                    zIndex: 10,
-                    animation: 'floatHeart 1.4s ease-out forwards',
-                    animationDelay: `${heart.delay}ms`,
-                  }}
-                >
-                  {heart.emoji}
-                </span>
-              ))}
-
-              {/* Rewind / Previous Candidate */}
-              {currentIndex > 0 && (
-                <IconButton
-                  icon={RotateCcw}
-                  onClick={() => {
-                    setCurrentIndex((prev) => Math.max(0, prev - 1));
-                    setPhotoIndex(0);
-                  }}
-                  disabled={actionLoading}
-                  label="Previous Candidate"
-                  size={44}
-                  variant="secondary"
-                  className="discover-action-btn-icon"
-                />
-              )}
-
-              {/* Pass Button */}
-              <IconButton
-                icon={X}
-                onClick={handlePass}
-                disabled={actionLoading}
-                label={t('discover.pass', 'Pass with Respect')}
-                size={44}
-                variant="secondary"
-                className="discover-action-btn-icon"
-              />
-
-              {/* Express Special Interest with Note */}
-              <IconButton
-                icon={Sparkles}
-                onClick={() => {
-                  triggerFloatingHearts();
-                  setNoteModalOpen(true);
-                }}
-                disabled={actionLoading}
-                label={t('discover.specialInterest', 'Express Special Interest')}
-                size={44}
-                variant="gold"
-                className="discover-action-btn-icon"
-              />
-
-              {/* Connect / Like */}
-              <PrimaryButton
-                onClick={() => handleLike()}
-                disabled={actionLoading}
-                loading={actionLoading}
-                icon={Heart}
-                size="md"
-                className="discover-connect-btn"
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
-                  boxShadow: '0 8px 24px -4px rgba(184, 50, 79, 0.38)',
-                }}
-              >
-                {t('discover.connect', 'Connect')}
-              </PrimaryButton>
-
-              {/* Favorite Button */}
-              <IconButton
-                icon={Bookmark}
-                onClick={handleToggleFavorite}
-                label={isFavorite ? 'Remove Favorite' : 'Save Favorite'}
-                size={44}
-                variant={isFavorite ? 'gold' : 'secondary'}
-                className="discover-action-btn-icon"
-              />
-
-              {/* More Actions (Block/Report) */}
               <button
                 type="button"
-                onClick={() => setReportModalOpen(true)}
-                className="discover-more-btn"
+                onClick={() => {
+                  setCurrentIndex((prev) => Math.max(0, prev - 1));
+                  setPhotoIndex(0);
+                }}
+                disabled={currentIndex === 0}
                 style={{
-                  width: '36px',
-                  height: '36px',
+                  padding: '8px 16px',
+                  borderRadius: 'var(--radius-full)',
+                  border: '1px solid var(--color-border)',
+                  backgroundColor: '#FFFFFF',
+                  color: currentIndex === 0 ? 'var(--color-text-tertiary)' : 'var(--color-text-primary)',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  cursor: currentIndex === 0 ? 'not-allowed' : 'pointer'
+                }}
+              >
+                Previous Profile
+              </button>
+
+              <button
+                type="button"
+                onClick={handleNextCandidate}
+                style={{
+                  padding: '8px 20px',
                   borderRadius: 'var(--radius-full)',
                   border: 'none',
-                  backgroundColor: 'transparent',
-                  color: 'var(--color-text-tertiary)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  transition: 'all var(--transition-fast)',
+                  backgroundColor: '#B8324F',
+                  color: '#FFFFFF',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  cursor: 'pointer'
                 }}
-                title="Safety options"
-                aria-label="Safety options"
               >
-                <MoreVertical size={18} />
+                Next Profile
               </button>
             </div>
           </div>

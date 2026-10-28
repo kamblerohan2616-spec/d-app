@@ -498,8 +498,8 @@ export const OnboardingPage = () => {
 
                 <p style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
                   {isFemale
-                    ? 'Unlock Let\'s Meet Premium for only ₹99 (Standard ₹499). Enjoy unlimited chat, voice & video calls, curated introductions, Photo Shield private gallery unblur, and direct Special Interest letters.'
-                    : 'Upgrade to Let\'s Meet Premium for ₹499. Experience unlimited chat, voice & video calls, daily curated matches, priority compatibility alignment, and VIP concierge assistance.'}
+                    ? 'Unlock Let\'s Meet Premium for only ₹99 (Standard ₹499). Enjoy unlimited verified connections, direct messaging, HD audio & video calls, and priority support.'
+                    : 'Upgrade to Let\'s Meet Premium for ₹499. Enjoy unlimited verified connections, direct messaging, HD audio & video calls, and priority concierge support.'}
                 </p>
 
                 <PrimaryButton
