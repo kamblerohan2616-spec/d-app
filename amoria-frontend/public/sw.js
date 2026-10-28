@@ -1,5 +1,5 @@
 // Let's Meet Progressive Web App Service Worker (Network-First for instant updates)
-const CACHE_NAME = 'letsmeet-shell-v3';
+const CACHE_NAME = 'letsmeet-shell-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

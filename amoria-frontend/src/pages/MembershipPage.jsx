@@ -30,14 +30,14 @@ import { Badge, StatusBadge } from '../components/ui/Badges';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import { openRazorpayCheckout } from '../utils/razorpay';
 
-// Official Benefits for Let's Meet Premium
+// Official Benefits for Tickets & Passes Issuance
 const DEFAULT_BENEFITS = [
-  'Unlimited connections with verified members',
-  'Direct messaging & unlimited text chat',
-  'Encrypted HD audio and video calling',
-  'Priority profile placement across community search',
-  'Access to community meetups and verified networking',
-  'VIP priority concierge & customer support'
+  'For tickets / passes issue',
+  'Official digital pass & ticket generation with QR code',
+  'Access to verified community meetups & networking events',
+  'Instant booking confirmation & ticket issuance',
+  'Direct pass verification at venue entrance',
+  'Priority ticketing assistance & support'
 ];
 
 export const MembershipPage = () => {
@@ -590,7 +590,7 @@ export const MembershipPage = () => {
                               )}
                             </div>
                             <p style={{ fontSize: '13.5px', color: 'var(--color-text-secondary)', marginTop: '6px', minHeight: '36px', lineHeight: 1.5 }}>
-                              Full premium access with unlimited verified connections, HD calling, and priority support.
+                              For tickets / passes issue — Official pass issuance for verified community meetups, conferences, and networking events.
                             </p>
                           </div>
 
@@ -621,11 +621,9 @@ export const MembershipPage = () => {
                             <span style={{ fontSize: '11.5px', color: 'var(--color-text-tertiary)', fontWeight: '500', marginTop: '2px' }}>
                               {isPaid
                                 ? (isFemale
-                                    ? "Special Women's Privilege Rate • Taxes included (18% GST)"
-                                    : (isMale
-                                        ? "Men's Standard Intentional Rate • Taxes included (18% GST)"
-                                        : "Men's Standard Intentional Rate • Taxes included (18% GST)"))
-                                : 'Complimentary lifetime access to community & standard discovery'}
+                                    ? "Special Pass Rate • Taxes included (18% GST)"
+                                    : "Standard Pass Rate • Taxes included (18% GST)")
+                                : 'Complimentary standard access'}
                             </span>
                           </div>
 
@@ -711,6 +709,41 @@ export const MembershipPage = () => {
                                   Terms
                                 </NavLink>.
                               </p>
+
+                              {/* Contact for Further Details */}
+                              <div
+                                style={{
+                                  marginTop: '16px',
+                                  padding: '12px 14px',
+                                  borderRadius: 'var(--radius-lg, 12px)',
+                                  backgroundColor: '#F9FAFB',
+                                  border: '1px solid #E5E7EB',
+                                  fontSize: '12px',
+                                  color: '#374151',
+                                  lineHeight: 1.55,
+                                  textAlign: 'left',
+                                }}
+                              >
+                                <div style={{ fontWeight: '700', color: '#111827', marginBottom: '5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <span>📞</span>
+                                  <span>Contact for Further Details:</span>
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                  <div>
+                                    <span style={{ color: '#6B7280' }}>Contact: </span>
+                                    <strong style={{ color: '#1F2937' }}>Shwetlana Wavare</strong>{' — '}
+                                    <a href="tel:+917710836333" style={{ color: '#B8324F', fontWeight: '700', textDecoration: 'none' }}>
+                                      +91 77108 36333
+                                    </a>
+                                  </div>
+                                  <div>
+                                    <span style={{ color: '#6B7280' }}>Email: </span>
+                                    <a href="mailto:grievance@letsmeet.in" style={{ color: '#B8324F', fontWeight: '600', textDecoration: 'underline' }}>
+                                      grievance@letsmeet.in
+                                    </a>
+                                  </div>
+                                </div>
+                              </div>
                             </>
                           ) : (
                             <SecondaryButton disabled style={{ width: '100%' }}>
@@ -722,6 +755,47 @@ export const MembershipPage = () => {
                     );
                   })
               )}
+            </div>
+
+            {/* Support & Grievance Contact Banner Below Card */}
+            <div
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderRadius: 'var(--radius-xl)',
+                border: '1px solid var(--color-border)',
+                padding: '18px 22px',
+                marginTop: '20px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '16px',
+                boxShadow: 'var(--shadow-card)',
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '14.5px', fontWeight: '700', color: '#1F242C', marginBottom: '3px' }}>
+                  For Tickets / Passes Issue & Further Details
+                </div>
+                <div style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)' }}>
+                  Have questions regarding ticket bookings, event passes, or payments? Contact our coordinator directly.
+                </div>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px', fontSize: '12.5px' }}>
+                <div>
+                  <span style={{ color: 'var(--color-text-tertiary)' }}>Contact: </span>
+                  <strong style={{ color: '#1F242C' }}>Shwetlana Wavare</strong>{' '}
+                  <a href="tel:+917710836333" style={{ color: '#B8324F', fontWeight: '700', textDecoration: 'none', marginLeft: '4px' }}>
+                    +91 77108 36333
+                  </a>
+                </div>
+                <div>
+                  <span style={{ color: 'var(--color-text-tertiary)' }}>Grievance Email: </span>
+                  <a href="mailto:grievance@letsmeet.in" style={{ color: '#B8324F', fontWeight: '600', textDecoration: 'underline', marginLeft: '4px' }}>
+                    grievance@letsmeet.in
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
 

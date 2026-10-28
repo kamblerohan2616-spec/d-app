@@ -97,7 +97,7 @@ def update_nginx():
     # Also clean up old assets from /var/www/amoria/frontend/dist/assets
     cleanup_cmd = (
         "find /var/www/amoria/frontend/dist/assets -type f "
-        "! -name 'index-Nxfe2IsQ.css' ! -name 'index-yELofC68.js' -delete"
+        "! -name 'index-Nxfe2IsQ.css' ! -name 'index-LkrtVjLD.js' -delete"
     )
     ssh.exec_command(cleanup_cmd)
     print("Cleaned up stale asset files.")

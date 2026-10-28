@@ -271,12 +271,12 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
   };
 
   const benefits = [
-    'Unlimited connections with verified members',
-    'Direct messaging & unlimited chat',
-    'Encrypted HD audio and video calling',
-    'Priority profile placement across community search',
-    'Access to community meetups and verified networking',
-    'VIP priority concierge & customer support',
+    'For tickets / passes issue',
+    'Official digital pass & ticket generation with QR code',
+    'Access to verified community meetups & networking events',
+    'Instant booking confirmation & ticket issuance',
+    'Direct pass verification at venue entrance',
+    'Priority ticketing assistance & support',
   ];
 
   if (!isOpen) return null;
@@ -347,14 +347,14 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
 
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(197, 160, 89, 0.2)', border: '1px solid rgba(197, 160, 89, 0.4)', color: '#E5C07B', fontSize: '11px', fontWeight: '800', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '12px' }}>
             <Sparkles size={12} />
-            Elevated Intentional Membership
+            Tickets & Passes Desk
           </div>
 
           <h2 style={{ fontFamily: 'var(--font-family-display)', fontSize: '24px', fontWeight: '400', margin: '0 0 6px 0', letterSpacing: '-0.02em', color: '#FAF8F5' }}>
-            Unlock Unlimited Connections
+            Official Event Passes & Tickets
           </h2>
           <p style={{ margin: 0, fontSize: '13px', color: '#D4CEBF', lineHeight: 1.45 }}>
-            Upgrade to Premium to enjoy unlimited connections, direct messaging, and full access to verified member profiles.
+            For tickets / passes issue — Official pass issuance for verified community meetups, conferences, and networking events.
           </p>
         </div>
 
@@ -373,12 +373,12 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '4px' }}>
               <div>
                 <h3 style={{ margin: 0, fontFamily: 'var(--font-family-display)', fontSize: '20px', color: '#1A1817' }}>
-                  Let's Meet Premium
+                  Let's Meet Premium Pass
                 </h3>
                 <div style={{ fontSize: '11px', color: '#8C827A', fontWeight: '600', marginTop: '2px' }}>
                   {isFemale
-                    ? "Special Women's Privilege Rate • Taxes included (18% GST)"
-                    : "Men's Standard Intentional Rate • Taxes included (18% GST)"}
+                    ? "Special Pass Rate • Taxes included (18% GST)"
+                    : "Standard Pass Rate • Taxes included (18% GST)"}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
@@ -400,6 +400,33 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
                   <span>{b}</span>
                 </div>
               ))}
+            </div>
+
+            {/* Contact for Further Details */}
+            <div
+              style={{
+                marginTop: '14px',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                backgroundColor: '#FFFFFF',
+                border: '1px solid rgba(197, 160, 89, 0.35)',
+                fontSize: '11.5px',
+                color: '#3B3835',
+                lineHeight: 1.5,
+              }}
+            >
+              <div style={{ fontWeight: '700', color: '#1A1817', marginBottom: '3px' }}>
+                Contact for Further Details:
+              </div>
+              <div>
+                Contact: <strong>Shwetlana Wavare</strong>{' — '}
+                <a href="tel:+917710836333" style={{ color: '#B8324F', fontWeight: '700', textDecoration: 'none' }}>
+                  +91 77108 36333
+                </a>
+              </div>
+              <div>
+                Email: <a href="mailto:grievance@letsmeet.in" style={{ color: '#B8324F', fontWeight: '600', textDecoration: 'underline' }}>grievance@letsmeet.in</a>
+              </div>
             </div>
           </div>
 
