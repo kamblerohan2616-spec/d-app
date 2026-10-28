@@ -183,7 +183,7 @@ export const LandingPage = () => {
             </div>
 
             <NavLink to="/login">
-              <SecondaryButton size="sm">{t('landing.ctaSignIn', 'Member Sign In')}</SecondaryButton>
+              <SecondaryButton size="sm">{t('landing.ctaSignIn', 'Sign In')}</SecondaryButton>
             </NavLink>
             <NavLink to="/register">
               <PrimaryButton size="sm">{t('landing.ctaPrimary', 'Discover Your Community')}</PrimaryButton>
@@ -193,7 +193,7 @@ export const LandingPage = () => {
           {/* Mobile Header Actions (Sign In + Hamburger Toggle) */}
           <div className="landing-header-mobile-actions">
             <NavLink to="/login" className="landing-mobile-signin-btn">
-              {t('landing.ctaSignIn', 'Member Sign In')}
+              {t('landing.ctaSignIn', 'Sign In')}
             </NavLink>
             <button
               type="button"
@@ -268,7 +268,7 @@ export const LandingPage = () => {
                   className="landing-drawer-link"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  <span>{t('landing.ctaSignIn', 'Member Sign In')}</span>
+                  <span>{t('landing.ctaSignIn', 'Sign In')}</span>
                   <ArrowRight size={15} color="var(--color-text-tertiary)" />
                 </NavLink>
                 <NavLink
@@ -725,7 +725,7 @@ export const LandingPage = () => {
               <h4 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-primary)' }}>
                 Platform
               </h4>
-              <NavLink to="/login" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Member Sign In</NavLink>
+              <NavLink to="/login" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Sign In</NavLink>
               <NavLink to="/register" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Join the Community</NavLink>
               <NavLink to="/meetups" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Community Meetups</NavLink>
               <NavLink to="/membership" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Membership &amp; Passes</NavLink>

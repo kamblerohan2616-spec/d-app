@@ -180,6 +180,31 @@ export const MembershipPage = () => {
     });
   };
 
+  // Direct Razorpay online checkout
+  const handleRazorpayOnlinePayment = async (plan) => {
+    if (initiatingPayment || subscribingId) return;
+    const isPaid = Number(plan.monthlyPrice != null ? plan.monthlyPrice : plan.price || 0) > 0;
+    if (!isPaid) {
+      toast.info('Standard complimentary membership is already active on your account.');
+      return;
+    }
+
+    setSubscribingId(plan.id);
+    try {
+      toast.info("Connecting to secure Razorpay checkout...");
+      const res = await subscriptionApi.subscribe(plan.id);
+      if (res.success && res.data?.keyId) {
+        triggerRazorpayCheckout(res.data, plan);
+      } else {
+        toast.error(res.message || 'Unable to initialize online checkout.');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Error connecting to Razorpay checkout.');
+    } finally {
+      setSubscribingId(null);
+    }
+  };
+
   // Membership Selection Interaction (Section 2)
   const handleSelectPlan = async (plan) => {
     if (initiatingPayment || subscribingId) return;
@@ -497,11 +522,11 @@ export const MembershipPage = () => {
 
                     // 8 Official Benefits specified in Section 1
                     const featureItems = isPaid ? DEFAULT_BENEFITS : [
-                      '5 Daily Curated Dossiers',
-                      'Standard 5-Pillar Compatibility Engine',
-                      'High-Signal Audio & Video Calling',
-                      'Direct Special Interest Letters (1/wk)',
-                      'Access to Verified Community Meetups'
+                      '5 Daily Curated Matches',
+                      'Standard 5-Pillar Compatibility Evaluation',
+                      'In-App Audio & Video Calling',
+                      'Direct Special Interest Notes (1/wk)',
+                      'Access to Community Meetups'
                     ];
 
                     const isCardSelected = paymentSectionOpen && selectedPlanForPayment?.id === plan.id;
@@ -597,7 +622,11 @@ export const MembershipPage = () => {
                                 </span>
                               )}
                               <span style={{ fontSize: '14px', color: 'var(--color-text-tertiary)' }}>
-                                / {plan.durationDays ? `${Math.round(plan.durationDays / 30)} month` : '1 month'}
+                                {!isPaid
+                                  ? '/ Lifetime Access'
+                                  : (plan.durationDays && plan.durationDays >= 365
+                                      ? '/ year'
+                                      : (plan.durationDays ? `/ ${Math.round(plan.durationDays / 30)} month` : '/ month'))}
                               </span>
                             </div>
 
@@ -640,34 +669,52 @@ export const MembershipPage = () => {
 
                         {/* CTA Button & Legal Policy Link */}
                         <div>
-                          {isCurrent ? (
-                            <SecondaryButton disabled style={{ width: '100%' }}>
-                              Current Active Plan
+                          {isCurrent || (!isPaid && !currentSub) ? (
+                            <SecondaryButton disabled style={{ width: '100%', padding: '12px' }}>
+                              {isCurrent ? 'Current Active Plan' : 'Standard Included Tier'}
                             </SecondaryButton>
-                          ) : (
+                          ) : isPaid ? (
                             <>
                               <PrimaryButton
-                                onClick={() => handleSelectPlan(plan)}
-                                disabled={initiatingPayment}
+                                onClick={() => handleRazorpayOnlinePayment(plan)}
+                                disabled={subscribingId === plan.id || initiatingPayment}
                                 style={{
                                   width: '100%',
-                                  background: isPopular ? 'linear-gradient(135deg, #B8324F, #9B253F)' : 'var(--color-surface)',
-                                  color: isPopular ? '#FFFFFF' : '#1F242C',
-                                  border: isPopular ? 'none' : '1.5px solid var(--color-border)',
+                                  background: 'linear-gradient(135deg, #B8324F, #9B253F)',
+                                  color: '#FFFFFF',
+                                  border: 'none',
                                   fontSize: '15px',
                                   fontWeight: '700',
                                   padding: '14px',
-                                  cursor: initiatingPayment ? 'not-allowed' : 'pointer'
+                                  cursor: (subscribingId === plan.id || initiatingPayment) ? 'not-allowed' : 'pointer',
+                                  marginBottom: '8px',
+                                  boxShadow: '0 4px 14px rgba(184, 50, 79, 0.25)'
+                                }}
+                              >
+                                {subscribingId === plan.id
+                                  ? 'Opening Razorpay Checkout...'
+                                  : `Pay Online (Razorpay) — ₹${effectivePrice}`}
+                              </PrimaryButton>
+
+                              <SecondaryButton
+                                onClick={() => handleSelectPlan(plan)}
+                                disabled={initiatingPayment || subscribingId === plan.id}
+                                style={{
+                                  width: '100%',
+                                  padding: '10px 14px',
+                                  fontSize: '13px',
+                                  fontWeight: '600',
+                                  color: '#B8324F',
+                                  borderColor: 'rgba(184, 50, 79, 0.3)'
                                 }}
                               >
                                 {initiatingPayment && selectedPlanForPayment?.id === plan.id
                                   ? 'Generating UPI QR...'
-                                  : isPaid
-                                    ? `Choose Let's Meet Premium (₹${effectivePrice})`
-                                    : `Continue with ${plan.name}`}
-                              </PrimaryButton>
+                                  : 'Or Pay via Direct UPI QR'}
+                              </SecondaryButton>
+
                               <p style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', textAlign: 'center', marginTop: '8px', lineHeight: 1.4 }}>
-                                Instant UPI QR & Card Checkout. Subject to our{' '}
+                                Instant Cards, NetBanking, UPI & Wallet Checkout. Subject to our{' '}
                                 <NavLink to="/refund-policy" target="_blank" rel="noreferrer" style={{ color: '#B8324F', fontWeight: '600', textDecoration: 'underline' }}>
                                   Refund Policy
                                 </NavLink>{' '}
@@ -677,6 +724,10 @@ export const MembershipPage = () => {
                                 </NavLink>.
                               </p>
                             </>
+                          ) : (
+                            <SecondaryButton disabled style={{ width: '100%' }}>
+                              Complimentary Access
+                            </SecondaryButton>
                           )}
                         </div>
                       </div>
@@ -1163,13 +1214,7 @@ export const MembershipPage = () => {
                         onClick={() => {
                           const targetPlan = selectedPlanForPayment || plans.find(p => p.id === 1);
                           if (targetPlan) {
-                            subscriptionApi.subscribe(targetPlan.id).then(res => {
-                              if (res.success && res.data?.keyId) {
-                                triggerRazorpayCheckout(res.data, targetPlan);
-                              } else {
-                                toast.info('Initiating online checkout...');
-                              }
-                            });
+                            handleRazorpayOnlinePayment(targetPlan);
                           }
                         }}
                         style={{
@@ -1189,7 +1234,7 @@ export const MembershipPage = () => {
                         }}
                       >
                         <CreditCard size={14} />
-                        <span>Pay via Card / Netbanking</span>
+                        <span>Pay via Razorpay Online</span>
                       </button>
                     </div>
 

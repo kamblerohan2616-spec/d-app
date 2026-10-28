@@ -264,10 +264,10 @@ export const RegisterPage = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div style={{ textAlign: 'center', marginBottom: '4px' }}>
         <h2 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '6px' }}>
-          Apply for Membership
+          Create Your Account
         </h2>
         <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-          Create your verified profile to join intentional introductions.
+          Create your profile to start connecting with verified members.
         </p>
       </div>
 
@@ -895,7 +895,7 @@ export const RegisterPage = () => {
           size="md"
           style={{ marginTop: '8px' }}
         >
-          Create Member Account
+          Create Account
         </PrimaryButton>
       </form>
 

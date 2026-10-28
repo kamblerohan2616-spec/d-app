@@ -405,10 +405,10 @@ export const DiscoverPage = () => {
           </span>
         </div>
         <h1 style={{ fontFamily: 'var(--font-family-serif)', fontSize: '28px', fontWeight: '600', color: 'var(--color-text-primary)', letterSpacing: '-0.015em', margin: 0, lineHeight: 1.2 }}>
-          Today’s Resonances
+          Today’s Matches
         </h1>
         <p style={{ fontFamily: 'var(--font-family-editorial)', fontSize: '15px', fontStyle: 'italic', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          {candidates.length > 0 ? `Candidate ${currentIndex + 1} of ${candidates.length} • Foundational alignment for committed partnership` : 'Discovering intentional matches'}
+          {candidates.length > 0 ? `Profile ${currentIndex + 1} of ${candidates.length} • Foundational alignment for committed partnership` : 'Discovering intentional matches'}
         </p>
 
         {/* Free Connection Allowance Counter / Premium Status Pill */}
@@ -442,8 +442,8 @@ export const DiscoverPage = () => {
               }}
               title={
                 connectionUsage.membership?.isPremium
-                  ? 'Unlimited intentional connections with Premium'
-                  : `Free connections remaining: ${connectionUsage.remaining}/${connectionUsage.freeLimit}`
+                  ? 'Unlimited connections with Premium'
+                  : `Daily connections remaining: ${connectionUsage.remaining}/${connectionUsage.freeLimit}`
               }
             >
               {connectionUsage.membership?.isPremium ? (
@@ -463,7 +463,7 @@ export const DiscoverPage = () => {
                       color: connectionUsage.remaining === 0 ? '#B8324F' : 'var(--color-text-primary)',
                     }}
                   >
-                    Free connections remaining: {connectionUsage.remaining}/{connectionUsage.freeLimit}
+                    Daily connections remaining: {connectionUsage.remaining}/{connectionUsage.freeLimit}
                   </span>
                   {connectionUsage.remaining === 0 && (
                     <span
@@ -505,8 +505,8 @@ export const DiscoverPage = () => {
           fullWidth
           style={{ flex: 1, minWidth: 0 }}
           options={[
-            { value: 'daily', label: t('discover.dailyCurated', "Curated (Top 5)"), icon: Sparkles },
-            { value: 'all', label: t('discover.exploreAll', 'Explore All'), icon: Compass },
+            { value: 'daily', label: t('discover.dailyCurated', "Curated Matches"), icon: Sparkles },
+            { value: 'all', label: t('discover.exploreAll', 'Explore All Profiles'), icon: Compass },
           ]}
           value={curatedMode}
           onChange={(newMode) => {
@@ -567,10 +567,10 @@ export const DiscoverPage = () => {
             </div>
             <div>
               <div style={{ fontSize: '13px', fontWeight: '700', color: '#1A1817' }}>
-                You've used all 5 free connections
+                Daily connection limit reached ({connectionUsage.freeLimit}/{connectionUsage.freeLimit} used)
               </div>
               <div style={{ fontSize: '12px', color: '#6A655F' }}>
-                Upgrade to Premium to continue connecting with intentional candidates.
+                Upgrade to Premium for unlimited daily connections and priority features.
               </div>
             </div>
           </div>
@@ -922,10 +922,10 @@ export const DiscoverPage = () => {
                 <div>
                   <span style={{ fontFamily: 'var(--font-family-serif)', fontSize: '16px', fontWeight: '600', color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Sparkles size={16} color="var(--color-accent-gold)" />
-                    Harmonic Resonance
+                    Compatibility Score
                   </span>
                   <span style={{ fontSize: '11.5px', color: 'var(--color-text-tertiary)', marginTop: '2px', display: 'block' }}>
-                    Foundational alignment across 5 life pillars
+                    Alignment across 5 compatibility pillars
                   </span>
                 </div>
                 {compatibilityScore && (
@@ -952,7 +952,7 @@ export const DiscoverPage = () => {
                         {p.label} <span style={{ color: 'var(--color-text-tertiary)', fontSize: '11px' }}>({p.weight})</span>
                       </span>
                       <span style={{ fontWeight: '600', color: p.score !== null ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)', flexShrink: 0 }}>
-                        {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'Evaluating')}
+                        {p.score !== null ? `${p.score}%` : t('compatibility.notEnoughData', 'Awaiting answers')}
                       </span>
                     </div>
                     <div style={{ width: '100%', height: '6px', backgroundColor: '#F4F1EA', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
@@ -991,7 +991,7 @@ export const DiscoverPage = () => {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-accent-gold-text)', fontWeight: '600', fontSize: '13px', fontFamily: 'var(--font-family-serif)' }}>
                   <span>✨</span>
-                  <span style={{ fontSize: '14px', fontStyle: 'italic' }}>Why You May Resonate</span>
+                  <span style={{ fontSize: '14px', fontStyle: 'italic' }}>Shared Compatibility Highlights</span>
                 </div>
                 <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px', width: '100%', minWidth: 0, padding: 0, margin: 0 }}>
                   {currentCandidate.whyConnect.map((reason, idx) => (

@@ -171,7 +171,7 @@ export const MatchesPage = () => {
                       e.currentTarget.style.borderColor = 'var(--color-border)';
                     }}
                   >
-                    View Dossier
+                    View Profile
                   </button>
 
                   <PrimaryButton

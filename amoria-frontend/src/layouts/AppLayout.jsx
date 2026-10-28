@@ -563,7 +563,7 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <Sparkles size={16} />
-                      <span>{t('nav.matchmaker', 'Matchmaker Services')}</span>
+                      <span>{t('nav.matchmaker', 'Matchmaker Recommendations')}</span>
                     </button>
 
                     <button
@@ -587,7 +587,7 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <Calendar size={16} />
-                      <span>{t('nav.meetups', 'Meetups & Events')}</span>
+                      <span>{t('nav.meetups', 'Community Meetups')}</span>
                     </button>
 
                     <button

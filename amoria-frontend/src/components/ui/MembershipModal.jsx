@@ -354,7 +354,7 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
             Unlock Unlimited Connections
           </h2>
           <p style={{ margin: 0, fontSize: '13px', color: '#D4CEBF', lineHeight: 1.45 }}>
-            You've used all 5 free connections. Upgrade to Premium to continue connecting with exceptional, intentional candidates.
+            You've used all 5 free daily connections. Upgrade to Premium to continue connecting with intentional members.
           </p>
         </div>
 

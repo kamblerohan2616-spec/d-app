@@ -1,4 +1,4 @@
-﻿export default {
+export default {
   common: {
     appName: "Let's Meet",
     tagline: 'Business Networking & Real-Life Connections',
@@ -55,7 +55,7 @@
     heroSubtitle: 'Discover professionals, connect with like-minded people, organize meaningful meetings, and explore new business and social opportunities.',
     ctaPrimary: 'Discover Your Community',
     ctaSecondary: 'Explore Meetups',
-    ctaSignIn: 'Member Sign In',
+    ctaSignIn: 'Sign In',
     supportingLine: 'Business Networking · Real Connections · Community Meetups',
 
     // Discovery
@@ -101,9 +101,9 @@
   discover: {
     title: 'Curated Introductions',
     subtitle: 'Daily hand-selected introductions crafted around emotional resonance and long-term values.',
-    dailyCurated: "Today's Curated (Top 5)",
-    exploreAll: 'Explore All Candidates',
-    filterTitle: 'Filter Candidates',
+    dailyCurated: 'Curated Matches',
+    exploreAll: 'Explore All Profiles',
+    filterTitle: 'Filter Profiles',
     filterAge: 'Age Range',
     filterIntention: 'Relationship Intention',
     filterApply: 'Apply Filters',
@@ -114,11 +114,11 @@
     connect: 'Connect',
     favorite: 'Save Favorite',
     connectWith: 'Connect with',
-    noCuratedTitle: 'No More Daily Introductions',
-    noCuratedDesc: 'You have reviewed all of your curated introductions for today. New introductions are generated every 24 hours.',
-    noCuratedCta: 'Explore All Recommendations',
+    noCuratedTitle: 'No More Daily Matches',
+    noCuratedDesc: 'You have reviewed all of your curated recommendations for today. New recommendations are generated every 24 hours.',
+    noCuratedCta: 'Explore All Profiles',
     allPassedTitle: 'No Matching Profiles Available',
-    allPassedDesc: 'We could not find any active candidates matching your current filters. Broaden your search preferences to view more members.',
+    allPassedDesc: 'We could not find any active profiles matching your current filters. Broaden your search preferences to view more members.',
     specialNoteTitle: 'Express Special Interest',
     specialNoteDesc: 'Send a thoughtful introductory note directly with your interest. This highlights your profile respectfully.',
     specialNotePlaceholder: 'Share what resonated with you about their profile or values...',
@@ -141,7 +141,7 @@
     lifestyle: 'Lifestyle Rhythms',
     interests: 'Passions & Shared Interests',
     proximity: 'Local Proximity',
-    notEnoughData: 'Not enough data',
+    notEnoughData: 'Awaiting answers',
     evaluating: 'Compatibility Analysis',
   },
   dates: {

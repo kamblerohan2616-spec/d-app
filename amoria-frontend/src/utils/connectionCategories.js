@@ -6,57 +6,59 @@
 
 export const CONNECTION_CATEGORIES = [
   {
+    value: 'COMMITTED_RELATIONSHIP',
+    label: 'Committed Relationship',
+    icon: '❤️',
+    description: 'Seeking a genuine, long-term romantic relationship and emotional commitment.',
+  },
+  {
+    value: 'MARRIAGE',
+    label: 'Marriage & Life Partnership',
+    icon: '💍',
+    description: 'Seeking a life partner with shared values, family planning, and marriage intentions.',
+  },
+  {
+    value: 'MEANINGFUL_PERSONAL',
+    label: 'Meaningful Dating',
+    icon: '✨',
+    description: 'Intentional dating focused on shared values, deep resonance, and mutual growth.',
+  },
+  {
     value: 'FRIENDSHIP_SOCIAL',
-    label: 'Friendship & Social Connections',
+    label: 'Companionship & Friendship',
     icon: '🤝',
-    description: 'Meet new people, make friends and build genuine social connections.',
+    description: 'Meet new people, make trusted friends, and build genuine social connections.',
+  },
+  {
+    value: 'SHARED_INTERESTS_HOBBIES',
+    label: 'Shared Interests & Passions',
+    icon: '🎨',
+    description: 'Connect with people who share active lifestyle, creative hobbies, and passions.',
+  },
+  {
+    value: 'COMMUNITY_LOCAL',
+    label: 'Community & Local Meetups',
+    icon: '📍',
+    description: 'Connect with verified members for community activities and local gatherings.',
   },
   {
     value: 'BUSINESS_NETWORKING',
-    label: 'Business Networking',
+    label: 'Professional Networking',
     icon: '💼',
-    description: 'Connect with entrepreneurs, business owners, founders and professionals.',
+    description: 'Connect with founders, entrepreneurs, and professionals.',
   },
   {
     value: 'PROFESSIONAL_COLLABORATION',
     label: 'Professional Collaboration',
     icon: '💡',
-    description: 'Find people for projects, teamwork, skills exchange and collaboration.',
-  },
-  {
-    value: 'CAREER_MENTORSHIP',
-    label: 'Career & Mentorship',
-    icon: '🎯',
-    description: 'Connect with professionals, mentors and people with similar career interests.',
-  },
-  {
-    value: 'EVENTS_MEETUPS',
-    label: 'Events & Meetups',
-    icon: '📍',
-    description: 'Find people to attend events, activities and local meetups with.',
-  },
-  {
-    value: 'SHARED_INTERESTS_HOBBIES',
-    label: 'Shared Interests & Hobbies',
-    icon: '🎨',
-    description: 'Meet people who enjoy similar hobbies, activities and interests.',
-  },
-  {
-    value: 'COMMUNITY_LOCAL',
-    label: 'Community & Local Connections',
-    icon: '🏘️',
-    description: 'Build connections within a local community or professional group.',
-  },
-  {
-    value: 'MEANINGFUL_PERSONAL',
-    label: 'Meaningful Personal Connections',
-    icon: '✨',
-    description: 'Build genuine, mutually respectful personal connections.',
+    description: 'Find people for projects, teamwork, skills exchange, and collaboration.',
   },
 ];
 
 // Additional & Legacy Categories (for backward compatibility with existing accounts/data)
 export const LEGACY_INTENTIONS = [
+  { value: 'CAREER_MENTORSHIP', label: 'Career & Mentorship', icon: '🎯', description: 'Connect with professionals and mentors' },
+  { value: 'EVENTS_MEETUPS', label: 'Events & Meetups', icon: '📍', description: 'Find people to attend events with' },
   { value: 'BUSINESS_MEETINGS', label: 'Business Meetings', icon: '💼', description: 'Schedule and conduct business meetings' },
   { value: 'PROFESSIONAL_NETWORKING', label: 'Professional Networking', icon: '🤝', description: 'Grow your professional network' },
   { value: 'SOCIAL_CONNECTIONS', label: 'Social Connections', icon: '🌐', description: 'Meet new people and build friendships' },
