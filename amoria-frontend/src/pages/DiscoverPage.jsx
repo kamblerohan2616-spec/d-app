@@ -396,206 +396,6 @@ export const DiscoverPage = () => {
 
   return (
     <div className="discover-page-container">
-      {/* Editorial Curator Header */}
-      <div style={{ textAlign: 'center', marginBottom: '18px' }} className="discover-editorial-header">
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '3px 12px', borderRadius: 'var(--radius-full)', backgroundColor: 'var(--color-accent-gold-soft)', border: '1px solid var(--color-accent-gold-border)', marginBottom: '8px' }}>
-          <Sparkles size={12} color="var(--color-accent-gold)" />
-          <span style={{ fontSize: '10.5px', fontWeight: '700', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-accent-gold-text)', fontFamily: 'var(--font-family-brand)' }}>
-            Curated with Intention
-          </span>
-        </div>
-        <h1 style={{ fontFamily: 'var(--font-family-serif)', fontSize: '28px', fontWeight: '600', color: 'var(--color-text-primary)', letterSpacing: '-0.015em', margin: 0, lineHeight: 1.2 }}>
-          Today’s Matches
-        </h1>
-        <p style={{ fontFamily: 'var(--font-family-editorial)', fontSize: '15px', fontStyle: 'italic', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
-          {candidates.length > 0 ? `Profile ${currentIndex + 1} of ${candidates.length} • Foundational alignment for committed partnership` : 'Discovering intentional matches'}
-        </p>
-
-        {/* Free Connection Allowance Counter / Premium Status Pill */}
-        {user && connectionUsage && (
-          <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'center' }}>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '6px 14px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: connectionUsage.membership?.isPremium
-                  ? 'rgba(197, 160, 89, 0.12)'
-                  : connectionUsage.remaining === 0
-                  ? 'rgba(184, 50, 79, 0.1)'
-                  : 'rgba(232, 229, 221, 0.5)',
-                border: connectionUsage.membership?.isPremium
-                  ? '1px solid rgba(197, 160, 89, 0.4)'
-                  : connectionUsage.remaining === 0
-                  ? '1px solid rgba(184, 50, 79, 0.35)'
-                  : '1px solid rgba(232, 229, 221, 0.95)',
-                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
-                cursor: connectionUsage.remaining === 0 && !connectionUsage.membership?.isPremium ? 'pointer' : 'default',
-                transition: 'all 0.2s ease',
-              }}
-              onClick={() => {
-                if (connectionUsage.remaining === 0 && !connectionUsage.membership?.isPremium) {
-                  setUpgradeModalOpen(true);
-                }
-              }}
-              title={
-                connectionUsage.membership?.isPremium
-                  ? 'Unlimited connections with Premium'
-                  : `Daily connections remaining: ${connectionUsage.remaining}/${connectionUsage.freeLimit}`
-              }
-            >
-              {connectionUsage.membership?.isPremium ? (
-                <>
-                  <Sparkles size={13} color="#C5A059" />
-                  <span style={{ fontSize: '12px', fontWeight: '700', color: '#8F6B2A' }}>
-                    Premium Member • Unlimited Connections
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Heart size={13} color={connectionUsage.remaining === 0 ? '#B8324F' : 'var(--color-accent-rose)'} />
-                  <span
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: '700',
-                      color: connectionUsage.remaining === 0 ? '#B8324F' : 'var(--color-text-primary)',
-                    }}
-                  >
-                    Daily connections remaining: {connectionUsage.remaining}/{connectionUsage.freeLimit}
-                  </span>
-                  {connectionUsage.remaining === 0 && (
-                    <span
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: '800',
-                        textTransform: 'uppercase',
-                        padding: '2px 7px',
-                        borderRadius: 'var(--radius-full)',
-                        backgroundColor: '#B8324F',
-                        color: '#FFFFFF',
-                        letterSpacing: '0.04em',
-                      }}
-                    >
-                      Upgrade
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Mode Switcher & Filter Trigger */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          marginBottom: '16px',
-          width: '100%',
-          boxSizing: 'border-box',
-        }}
-        className="discover-top-controls"
-      >
-        <SegmentedControl
-          fullWidth
-          style={{ flex: 1, minWidth: 0 }}
-          options={[
-            { value: 'daily', label: t('discover.dailyCurated', "Curated Matches"), icon: Sparkles },
-            { value: 'all', label: t('discover.exploreAll', 'Explore All Profiles'), icon: Compass },
-          ]}
-          value={curatedMode}
-          onChange={(newMode) => {
-            setCuratedMode(newMode);
-            fetchCandidates(newMode);
-          }}
-        />
-
-        <button
-          type="button"
-          onClick={() => setFiltersOpen(true)}
-          className="discover-filter-btn"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '8px 14px',
-            borderRadius: 'var(--radius-full)',
-            border: '1.5px solid var(--color-border)',
-            backgroundColor: '#FFFFFF',
-            color: 'var(--color-text-secondary)',
-            fontSize: '13px',
-            fontFamily: 'var(--font-family-brand)',
-            fontWeight: '600',
-            cursor: 'pointer',
-            height: '40px',
-            flexShrink: 0,
-            boxSizing: 'border-box',
-            transition: 'all var(--transition-fast)',
-          }}
-          title="Filter candidates"
-          aria-label="Filter candidates"
-        >
-          <SlidersHorizontal size={15} style={{ flexShrink: 0 }} />
-          <span>{t('common.filter', 'Filter')}</span>
-        </button>
-      </div>
-
-      {/* Zero Free Connections Upgrade Alert Banner */}
-      {user && connectionUsage && !connectionUsage.membership?.isPremium && connectionUsage.remaining === 0 && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            padding: '12px 18px',
-            marginBottom: '18px',
-            borderRadius: 'var(--radius-xl, 16px)',
-            backgroundColor: '#FFF7F8',
-            border: '1.5px solid rgba(184, 50, 79, 0.28)',
-            boxShadow: '0 4px 16px rgba(184, 50, 79, 0.08)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{ width: '32px', height: '32px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(184, 50, 79, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Heart size={16} color="#B8324F" />
-            </div>
-            <div>
-              <div style={{ fontSize: '13px', fontWeight: '700', color: '#1A1817' }}>
-                Daily connection limit reached ({connectionUsage.freeLimit}/{connectionUsage.freeLimit} used)
-              </div>
-              <div style={{ fontSize: '12px', color: '#6A655F' }}>
-                Upgrade to Premium for unlimited daily connections and priority features.
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setUpgradeModalOpen(true)}
-            style={{
-              padding: '8px 16px',
-              borderRadius: 'var(--radius-full)',
-              background: 'linear-gradient(135deg, #B8324F 0%, #D84A6E 100%)',
-              color: '#FFFFFF',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: '700',
-              cursor: 'pointer',
-              flexShrink: 0,
-              boxShadow: '0 4px 12px rgba(184, 50, 79, 0.25)',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            Upgrade to Premium
-          </button>
-        </div>
-      )}
-
       {/* Main Discover Content Area */}
       {loading ? (
         <SkeletonLoader type="discover" />
@@ -793,6 +593,29 @@ export const DiscoverPage = () => {
                   </span>
                 )}
                 <VerificationBadge status={currentCandidate?.verificationStatus || (currentCandidate?.isVerified ? 'APPROVED' : 'NOT_SUBMITTED')} size="md" showText={false} />
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(true)}
+                  aria-label="Filter"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                    backdropFilter: 'blur(8px)',
+                    border: '1px solid rgba(0, 0, 0, 0.08)',
+                    color: '#1F242C',
+                    fontSize: '11.5px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+                  }}
+                >
+                  <SlidersHorizontal size={12} />
+                  <span>Filter</span>
+                </button>
               </div>
             </div>
 
