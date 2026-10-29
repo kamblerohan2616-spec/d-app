@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { HeartHandshake, ShieldAlert, Ban, PhoneCall, AlertTriangle, Eye, CheckCircle2 } from 'lucide-react';
@@ -24,7 +24,7 @@ export const CommunityGuidelinesPage = () => {
         }}>
           <HeartHandshake size={24} style={{ color: 'var(--color-primary, #B8324F)', flexShrink: 0, marginTop: '2px' }} />
           <div style={{ fontSize: '14px', color: 'var(--color-text-primary, #1C2024)', lineHeight: 1.6 }}>
-            <strong>Our Philosophy: Emotional Safety & Respect:</strong> Let's Meet is not a gamified casual swipe app. It is a sanctuary for accomplished individuals seeking meaningful, committed partnerships. We maintain an uncompromising zero-tolerance policy against disrespect, fraud, coercion, and abuse.
+            <strong>Our Philosophy: Community Trust & Professional Respect:</strong> Let's Meet is a curated community and professional networking platform for verified individuals seeking authentic professional, hobby, and community connections. We maintain an uncompromising zero-tolerance policy against disrespect, fraud, coercion, and abuse.
           </div>
         </div>
 
@@ -34,7 +34,7 @@ export const CommunityGuidelinesPage = () => {
             1. Authenticity & Truthful Representation
           </h2>
           <ul style={{ paddingLeft: '24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Be Genuine:</strong> Use your real name, accurate age, current city, and truthful relationship intentions.</li>
+            <li><strong>Be Genuine:</strong> Use your real name, accurate profession, current city, and truthful networking and community interests.</li>
             <li><strong>Authentic Photographs:</strong> Upload recent photos clearly depicting you. The use of celebrities, stock photos, minors, AI deepfakes, or photos belonging to other people is strictly prohibited and results in immediate account suspension.</li>
             <li><strong>Single Identity:</strong> Each member may maintain only one active Let's Meet profile. Duplicate, shadow, or shared accounts will be terminated.</li>
           </ul>
@@ -46,7 +46,7 @@ export const CommunityGuidelinesPage = () => {
             2. Affirmative Consent & Personal Boundaries
           </h2>
           <ul style={{ paddingLeft: '24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Respect the Word "No":</strong> Consent must be continuous, unpressured, and clear. If an introduction does not wish to chat, share photos, meet, or exchange contact numbers, honor their decision gracefully without pressure or insult.</li>
+            <li><strong>Respect the Word "No":</strong> Consent must be continuous, unpressured, and clear. If a connection does not wish to chat, share photos, meet, or exchange contact numbers, honor their decision gracefully without pressure or insult.</li>
             <li><strong>No Unsolicited Explicit Content:</strong> Sending sexually explicit text messages, vulgar remarks, or unrequested intimate photos is strictly prohibited and constitutes an immediate permanent ban.</li>
             <li><strong>Private Photo Shield Respect:</strong> Never harass or pressure members to reveal private gallery photos. Access is granted at their sole discretion.</li>
           </ul>
@@ -85,14 +85,14 @@ export const CommunityGuidelinesPage = () => {
             4. Offline In-Person Safety Guidelines
           </h2>
           <p>
-            When transitioning from digital conversations to real-world dates or Meetups, always prioritize personal safety:
+            When transitioning from digital conversations to real-world community events, coffee chats, or Meetups, always prioritize personal safety:
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Meet in Public Venues:</strong> Choose bustling cafes, restaurants, or cultural venues for your first several dates. Never meet in secluded spots or private residences.</li>
+            <li><strong>Meet in Public Venues:</strong> Choose public cafes, co-working spaces, or official meetup venues for your initial meetings. Never meet in secluded spots or private residences.</li>
             <li><strong>Arrange Your Own Transportation:</strong> Travel independently so that you retain control of when you arrive and when you leave.</li>
-            <li><strong>Inform Trusted Friends:</strong> Share date details, location, and companion information with a trusted family member or friend.</li>
+            <li><strong>Inform Trusted Friends:</strong> Share meetup details, location, and host/attendee information with a colleague, friend, or family member.</li>
             <li><strong>Stay Clear-Headed:</strong> Exercise moderation with alcohol and never leave drinks or personal bags unattended.</li>
-            <li><strong>Never Send Money:</strong> Legitimate matches will never ask you for money or wire transfers. If anyone asks for cash, UPI transfers, or gifts, cease communication and report them immediately.</li>
+            <li><strong>Never Send Money:</strong> Legitimate community members will never ask you for money or personal wire transfers. If anyone asks for cash, UPI transfers, or investments, cease communication and report them immediately.</li>
           </ul>
         </section>
 

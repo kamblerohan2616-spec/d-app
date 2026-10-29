@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { CreditCard, RefreshCw, AlertCircle, CheckCircle2, ShieldCheck, Clock, HelpCircle } from 'lucide-react';
@@ -34,15 +34,15 @@ export const RefundPolicyPage = () => {
             1. Paid Features on Let's Meet
           </h2>
           <p>
-            Let's Meet offers the following premium services designed to elevate your intentional relationship journey:
+            Let's Meet offers the following community services and event passes designed to elevate your professional and social networking journey:
           </p>
           <div style={{ marginTop: '14px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
             <div style={{ padding: '16px', borderRadius: 'var(--radius-md, 8px)', backgroundColor: 'var(--color-surface-subtle, #F8F6F2)', border: '1px solid var(--color-border, #E8E5DD)' }}>
               <h4 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
-                Premium Memberships
+                Community Pro Passes
               </h4>
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-                Fixed-duration plans granting enhanced privileges: unlimited daily introductions, advanced 5-pillar compatibility insights, priority customer support, and private gallery viewing permissions.
+                Fixed-duration plans granting enhanced privileges: unlimited community meetup RSVPs, official digital QR passes, priority ticketing assistance, and member directory networking.
               </p>
             </div>
 
@@ -130,7 +130,7 @@ export const RefundPolicyPage = () => {
                 <li><strong>Profile Boosts:</strong> Once a profile boost has started or concluded its duration.</li>
                 <li><strong>Account Termination for Misconduct:</strong> If your account is suspended or terminated for violating our Community Guidelines (e.g. harassment, fraud, impersonation).</li>
                 <li><strong>Late Meetup Cancellation / No-Show:</strong> Failure to attend an event or cancellation requests made less than 24 hours before the event start.</li>
-                <li><strong>Dissatisfaction with Introductions:</strong> Subjective romantic chemistry cannot be guaranteed.</li>
+                <li><strong>Subjective Networking Outcomes:</strong> Specific commercial collaborations or individual social resonance cannot be guaranteed.</li>
               </ul>
             </div>
           </div>
@@ -139,14 +139,14 @@ export const RefundPolicyPage = () => {
         {/* Section 5 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            5. Handling Failed Payments & Bank Timeouts
+            5. Handling Failed Payments &amp; Bank Timeouts
           </h2>
           <p>
             If your bank account was debited but your Let's Meet dashboard shows "Pending" or "Failed":
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <li><strong>Automated Bank Reconciliation:</strong> Most bank gateway timeouts automatically reverse back to your source account within <strong>5 to 7 banking days</strong> without any intervention.</li>
-            <li><strong>Concierge Resolution:</strong> You can submit your Razorpay payment ID (e.g. <code>pay_...</code>) or UPI Reference Number via your <NavLink to="/membership" style={{ color: 'var(--color-primary, #B8324F)' }}>Membership Page</NavLink> for manual concierge verification.</li>
+            <li><strong>Concierge Resolution:</strong> You can submit your PhonePe / Payment Gateway reference ID or UPI Reference Number (UTR) via your <NavLink to="/membership" style={{ color: 'var(--color-primary, #B8324F)' }}>Membership Page</NavLink> for manual concierge verification.</li>
           </ul>
         </section>
 

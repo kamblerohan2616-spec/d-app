@@ -164,7 +164,7 @@ function App() {
               <Route path="/meetups/:slug" element={<MeetupDetailPage />} />
               <Route path="/my-tickets" element={<MyTicketsPage />} />
               <Route path="/dates" element={<Navigate to="/meetups" replace />} />
-              <Route path="/matchmaker" element={<MatchmakerPage />} />
+              <Route path="/matchmaker" element={<Navigate to="/meetups" replace />} />
             </Route>
 
             {/* Admin Console Routes (Inside AdminLayout) */}

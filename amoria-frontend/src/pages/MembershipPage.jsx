@@ -213,8 +213,7 @@ export const MembershipPage = () => {
       return;
     }
 
-    const isFemale = user?.gender?.toUpperCase() === 'FEMALE';
-    const effectivePrice = isFemale ? (plan.femaleMonthlyPrice || 99) : (plan.monthlyPrice || 499);
+    const effectivePrice = plan.monthlyPrice || 499;
 
     setSelectedPlanForPayment(plan);
     setInitiatingPayment(true);
@@ -278,9 +277,8 @@ export const MembershipPage = () => {
 
   const getUpiIntentUrl = (appScheme = null) => {
     const upiId = paymentRequest?.upiId || 'kamblerohan2616-3@okaxis';
-    const recipient = encodeURIComponent('Rohan Kamble');
-    const amt = Number(paymentRequest?.amount != null ? paymentRequest.amount : (isFemale ? 99 : 499)).toFixed(2);
-    const note = encodeURIComponent("Let's Meet Premium");
+    const amt = Number(paymentRequest?.amount != null ? paymentRequest.amount : (selectedPlanForPayment?.monthlyPrice || 499)).toFixed(2);
+    const note = encodeURIComponent("Let's Meet Pro Pass");
     const baseParams = `pa=${upiId}&pn=${recipient}&am=${amt}&cu=INR&tn=${note}`;
 
     if (appScheme === 'gpay') return `tez://upi/pay?${baseParams}`;
@@ -408,7 +406,7 @@ export const MembershipPage = () => {
       }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: '#B8324F', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '8px' }}>
           <Crown size={16} />
-          <span>Elevated Intentional Membership</span>
+          <span>Community Passes &amp; Membership</span>
         </div>
         <h1 style={{
           fontSize: '32px',
@@ -417,10 +415,10 @@ export const MembershipPage = () => {
           fontFamily: 'Poppins, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
           margin: 0
         }}>
-          Invest in Meaningful Connection
+          All-Access Community Pass
         </h1>
         <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: 1.6 }}>
-          Let's Meet Memberships are designed for individuals committed to long-term partnership. Transparent pricing, deliberate introductions, and absolute privacy.
+          Access unlimited community meetups, professional networking workshops, digital QR passes, and verified attendee messaging across all cities.
         </p>
       </div>
 
@@ -514,7 +512,7 @@ export const MembershipPage = () => {
                     const isCurrent = currentSub && (currentSub.planId === plan.id || currentSub.planName === plan.name);
                     const isPopular = true;
 
-                    const effectivePrice = isFemale ? (plan.femaleMonthlyPrice || 99) : (plan.monthlyPrice || 499);
+                    const effectivePrice = plan.monthlyPrice || 499;
                     const featureItems = DEFAULT_BENEFITS;
 
                     const isCardSelected = paymentSectionOpen && selectedPlanForPayment?.id === plan.id;
@@ -559,7 +557,7 @@ export const MembershipPage = () => {
                             boxShadow: 'var(--shadow-subtle)',
                             whiteSpace: 'nowrap'
                           }}>
-                            {isFemale ? "Most Popular • Women's Privilege" : 'Recommended Membership'}
+                            Recommended Community Membership
                           </div>
                         )}
 
@@ -575,19 +573,6 @@ export const MembershipPage = () => {
                               }}>
                                 {plan.name}
                               </h3>
-                              {isPaid && isFemale && (
-                                <span style={{
-                                  backgroundColor: '#FDF2F8',
-                                  color: '#BE185D',
-                                  padding: '3px 9px',
-                                  borderRadius: 'var(--radius-full)',
-                                  fontSize: '10.5px',
-                                  fontWeight: '700',
-                                  border: '1px solid #FBCFE8'
-                                }}>
-                                  Save {Math.round((1 - (effectivePrice / (plan.monthlyPrice || 499))) * 100)}%
-                                </span>
-                              )}
                             </div>
                             <p style={{ fontSize: '13.5px', color: 'var(--color-text-secondary)', marginTop: '6px', minHeight: '36px', lineHeight: 1.5 }}>
                               For tickets / passes issue — Official pass issuance for verified community meetups, conferences, and networking events.
@@ -604,11 +589,6 @@ export const MembershipPage = () => {
                               }}>
                                 {formatCurrency(effectivePrice, plan.currency || 'INR')}
                               </span>
-                              {isPaid && isFemale && (
-                                <span style={{ textDecoration: 'line-through', color: 'var(--color-text-tertiary)', fontSize: '18px', fontWeight: '500' }}>
-                                  ₹499
-                                </span>
-                              )}
                               <span style={{ fontSize: '14px', color: 'var(--color-text-tertiary)' }}>
                                 {!isPaid
                                   ? '/ Lifetime Access'
@@ -620,9 +600,7 @@ export const MembershipPage = () => {
 
                             <span style={{ fontSize: '11.5px', color: 'var(--color-text-tertiary)', fontWeight: '500', marginTop: '2px' }}>
                               {isPaid
-                                ? (isFemale
-                                    ? "Special Pass Rate • Taxes included (18% GST)"
-                                    : "Standard Pass Rate • Taxes included (18% GST)")
+                                ? "Standard Pass Rate • Taxes included (18% GST)"
                                 : 'Complimentary standard access'}
                             </span>
                           </div>
@@ -1067,16 +1045,14 @@ export const MembershipPage = () => {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '4px' }}>
                       <span style={{ fontSize: '36px', fontWeight: '800', color: '#B8324F', fontFamily: 'Poppins, sans-serif' }}>
-                        ₹{paymentRequest?.amount != null ? paymentRequest.amount : (isFemale ? 99 : 499)}
+                        ₹{paymentRequest?.amount != null ? paymentRequest.amount : 499}
                       </span>
                       <span style={{ fontSize: '13px', color: '#9B253F', fontWeight: '600' }}>
                         INR (One-Time)
                       </span>
                     </div>
                     <p style={{ margin: '4px 0 0 0', fontSize: '11.5px', color: '#9B253F' }}>
-                      {isFemale
-                        ? "Special Women's Privilege Rate • Taxes included (18% GST)"
-                        : "Men's Standard Intentional Rate • Taxes included (18% GST)"}
+                      Standard All-Access Pro Pass Rate • Taxes included (18% GST)
                     </p>
                   </div>
 
@@ -1450,7 +1426,7 @@ export const MembershipPage = () => {
                   fontSize: '13px'
                 }}>
                   <span style={{ color: 'var(--color-text-secondary)' }}>Selected Plan:</span>
-                  <strong>Let's Meet Premium (₹{paymentRequest?.amount != null ? paymentRequest.amount : (isFemale ? 99 : 499)})</strong>
+                  <strong>Let's Meet Pro Pass (₹{paymentRequest?.amount != null ? paymentRequest.amount : 499})</strong>
                 </div>
 
                 <div style={{

@@ -108,16 +108,10 @@ public class MembershipService {
             copy.setHasConciergeService(p.getHasConciergeService());
             copy.setHasPriorityMatching(p.getHasPriorityMatching());
             copy.setFeatures(p.getFeatures());
-            copy.setFemaleMonthlyPrice(p.getFemaleMonthlyPrice());
-            copy.setFemaleAnnualPrice(p.getFemaleAnnualPrice());
-
-            if (gender == Gender.FEMALE) {
-                copy.setMonthlyPrice(p.getFemaleMonthlyPrice());
-                copy.setAnnualPrice(p.getFemaleAnnualPrice());
-            } else {
-                copy.setMonthlyPrice(p.getMonthlyPrice());
-                copy.setAnnualPrice(p.getAnnualPrice());
-            }
+            copy.setMonthlyPrice(p.getMonthlyPrice());
+            copy.setAnnualPrice(p.getAnnualPrice());
+            copy.setFemaleMonthlyPrice(p.getMonthlyPrice());
+            copy.setFemaleAnnualPrice(p.getAnnualPrice());
             return copy;
         }).collect(Collectors.toList());
     }

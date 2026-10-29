@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { ShieldCheck, AlertTriangle, Scale, Lock, Heart, FileText, CheckCircle2 } from 'lucide-react';
@@ -44,15 +44,15 @@ export const TermsPage = () => {
         {/* Section 2 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            2. Eligibility & Strict 18+ Age Restriction
+            2. Eligibility &amp; Strict 18+ Age Restriction
           </h2>
           <p>
-            Let's Meet is exclusively designed for adults seeking intentional relationships, personal companionship, and purposeful social discovery. You must satisfy all of the following statutory eligibility criteria:
+            Let's Meet is exclusively designed for adults seeking professional networking, community meetups, social connections, and purposeful community discovery. You must satisfy all of the following statutory eligibility criteria:
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <li>You are at least <strong>18 (eighteen) years of age</strong> as on the date of account registration. Minors are strictly prohibited from creating accounts, accessing profiles, or attending Let's Meet events.</li>
             <li>You have full legal capacity and competence to enter into a binding contract under the Indian Contract Act, 1872.</li>
-            <li>You are not prohibited, disqualified, or legally barred from using internet platforms or relationship services under any applicable laws of India or any other jurisdiction.</li>
+            <li>You are not prohibited, disqualified, or legally barred from using internet platforms or community networking services under any applicable laws of India or any other jurisdiction.</li>
             <li>You have never been convicted of, or formally charged with, any criminal offence involving violence, sexual assault, harassment, fraud, financial swindling, or moral turpitude.</li>
             <li>You have not previously had an Let's Meet account permanently suspended or terminated for violating community standards.</li>
           </ul>
@@ -61,22 +61,22 @@ export const TermsPage = () => {
         {/* Section 3 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            3. Account Registration & Profile Truthfulness
+            3. Account Registration &amp; Profile Truthfulness
           </h2>
           <p>
             To use the Platform, you must apply for membership by completing our onboarding questionnaire and profile registration. You agree to:
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li>Provide authentic, accurate, and current information regarding your identity, age, city, profession, relationship intentions, and personal values.</li>
+            <li>Provide authentic, accurate, and current information regarding your identity, age, city, profession, and networking interests.</li>
             <li>Upload genuine, recent photographs that depict only you. Impersonating any other individual, using celebrity photos, AI-synthesized deepfakes, stock photography, or unauthorized pictures of third parties is strictly prohibited.</li>
-            <li>Maintain and promptly update your profile details to ensure they remain truthful and reflective of your current marital and relationship status.</li>
+            <li>Maintain and promptly update your profile details to ensure they remain truthful and reflective of your professional background and location.</li>
           </ul>
         </section>
 
         {/* Section 4 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            4. Account Security & Credentials
+            4. Account Security &amp; Credentials
           </h2>
           <p>
             You are exclusively responsible for maintaining the confidentiality of your login credentials (email and password) and any session authentication tokens. You agree to:
@@ -91,15 +91,15 @@ export const TermsPage = () => {
         {/* Section 5 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            5. Intentional Discover, Messaging & Audio/Video Calling
+            5. Community Discovery, Messaging &amp; Audio/Video Calling
           </h2>
           <p>
-            Let's Meet provides curated introductions, direct chat messaging, and WebRTC-based secure audio/video calling.
+            Let's Meet provides community directory discovery, direct chat messaging, and WebRTC-based secure audio/video calling.
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <li><strong>Peer-to-Peer Calls:</strong> Real-time audio/video calls are established via encrypted WebRTC signaling. Let's Meet does not record, intercept, or store the audio or video content of your personal calls.</li>
-            <li><strong>Private Photo Shield:</strong> Photos marked as private remain blurred and inaccessible to other members until you grant explicit, individual permission. You may revoke gallery access at any time from your settings.</li>
-            <li><strong>No Guarantee of Matches or Relationships:</strong> Let's Meet facilitates compatibility-based introductions based on user-supplied preferences, but does not guarantee matches, marriage, romantic outcomes, or relationship longevity.</li>
+            <li><strong>Privacy Controls:</strong> Privacy settings allow you to manage profile visibility to other community members at any time from your settings.</li>
+            <li><strong>No Guarantee of Specific Outcomes:</strong> Let's Meet facilitates community introductions and meetup organization based on user-supplied preferences, but does not guarantee business partnerships, commercial outcomes, or specific connections.</li>
           </ul>
         </section>
 

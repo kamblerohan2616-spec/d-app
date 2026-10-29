@@ -60,20 +60,21 @@ public class ProfileCoachService {
             strengths.add("Your personal intro is expressive and insightful.");
         } else if (profile != null && profile.getBio() != null && !profile.getBio().isBlank()) {
             bioScore += 25;
-            recommendations.add("Elaborate on your bio (aim for at least 50 words) to share your passions and relationship vision.");
+            recommendations.add("Elaborate on your bio (aim for at least 50 words) to share your passions and community vision.");
         } else {
-            recommendations.add("Write a heartfelt personal bio to introduce yourself authentically.");
+            recommendations.add("Write a personal intro to introduce yourself authentically to the community.");
         }
         if (profile != null && profile.getRelationshipIntention() != null) {
             bioScore += 30;
-            strengths.add("Clear relationship intention declared.");
+            strengths.add("Clear community & networking focus declared.");
         } else {
-            recommendations.add("Specify your relationship intention (Marriage, Committed Partnership, etc.).");
+            recommendations.add("Specify your community focus (e.g. Business Networking, Meetups, Mentorship).");
         }
-        if (profile != null && profile.getMaritalStatus() != null) {
+        if (profile != null && profile.getOccupation() != null && !profile.getOccupation().isBlank()) {
             bioScore += 20;
+            strengths.add("Profession and background added.");
         } else {
-            recommendations.add("Add your marital status for second-chance and remarriage-aware matching.");
+            recommendations.add("Add your occupation or professional focus for better member connections.");
         }
         sections.put("bioAndIntent", Math.min(100, bioScore));
 
@@ -81,18 +82,18 @@ public class ProfileCoachService {
         int valuesScore = 0;
         if (profile != null && profile.getCoreValues() != null && !profile.getCoreValues().isBlank()) {
             valuesScore += 40;
-            strengths.add("Core values defined for deep compatibility alignment.");
+            strengths.add("Core principles defined for community alignment.");
         } else {
-            recommendations.add("Select or describe your core values (e.g., Integrity, Family, Personal Growth).");
+            recommendations.add("Select or describe your principles (e.g., Integrity, Collaboration, Lifelong Growth).");
         }
         if (profile != null && profile.getLifestyle() != null && !profile.getLifestyle().isBlank()) {
             valuesScore += 30;
         } else {
-            recommendations.add("Specify your lifestyle rhythms and habits.");
+            recommendations.add("Specify your schedule and collaboration preferences.");
         }
-        if (profile != null && profile.getFamilyPlans() != null && !profile.getFamilyPlans().isBlank()) {
+        if (profile != null && profile.getInterests() != null && !profile.getInterests().isBlank()) {
             valuesScore += 30;
-            strengths.add("Future family vision specified.");
+            strengths.add("Community interests & activities specified.");
         }
         sections.put("valuesAndLifestyle", Math.min(100, valuesScore));
 

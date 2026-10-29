@@ -27,8 +27,7 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
   const navigate = useNavigate();
   const toast = useToast();
   const { user } = useAuth();
-  const isFemale = user?.gender?.toUpperCase() === 'FEMALE';
-  const price = isFemale ? 99 : 499;
+  const price = 499;
 
   const [initiatingPayment, setInitiatingPayment] = useState(false);
   const [showQr, setShowQr] = useState(false);
@@ -373,21 +372,14 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '4px' }}>
               <div>
                 <h3 style={{ margin: 0, fontFamily: 'var(--font-family-display)', fontSize: '20px', color: '#1A1817' }}>
-                  Let's Meet Premium Pass
+                  Let's Meet Pro Pass
                 </h3>
                 <div style={{ fontSize: '11px', color: '#8C827A', fontWeight: '600', marginTop: '2px' }}>
-                  {isFemale
-                    ? "Special Pass Rate • Taxes included (18% GST)"
-                    : "Standard Pass Rate • Taxes included (18% GST)"}
+                  Standard Pass Rate • Taxes included (18% GST)
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                {isFemale && (
-                  <span style={{ textDecoration: 'line-through', color: '#8C827A', fontSize: '16px', marginRight: '6px' }}>
-                    ₹499
-                  </span>
-                )}
-                <span style={{ fontSize: '26px', fontWeight: '700', color: isFemale ? '#B8324F' : '#1A1817' }}>₹{price}</span>
+                <span style={{ fontSize: '26px', fontWeight: '700', color: '#1A1817' }}>₹{price}</span>
                 <span style={{ fontSize: '12px', color: '#8C827A', marginLeft: '3px' }}>/ 1 mo</span>
               </div>
             </div>

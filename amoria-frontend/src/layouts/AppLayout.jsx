@@ -25,7 +25,6 @@ import { useToast } from '../context/ToastContext';
 import wsService from '../api/websocket';
 import notificationApi from '../api/notificationApi';
 import chatApi from '../api/chatApi';
-import datePlanApi from '../api/datePlanApi';
 import { VerificationBadge } from '../components/ui/Badges';
 
 export const AppLayout = () => {
@@ -39,7 +38,6 @@ export const AppLayout = () => {
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [unreadMsgCount, setUnreadMsgCount] = useState(0);
-  const [unreadDatesCount, setUnreadDatesCount] = useState(0);
 
   // Poll unread counts periodically
   useEffect(() => {
@@ -47,10 +45,9 @@ export const AppLayout = () => {
 
     const fetchCounts = async () => {
       try {
-        const [notifRes, chatRes, datesRes] = await Promise.allSettled([
+        const [notifRes, chatRes] = await Promise.allSettled([
           notificationApi.getUnreadCount(),
           chatApi.getUnreadCount(),
-          datePlanApi.getMyDates(),
         ]);
 
         if (!isMounted) return;
@@ -60,11 +57,6 @@ export const AppLayout = () => {
         }
         if (chatRes.status === 'fulfilled' && chatRes.value?.success) {
           setUnreadMsgCount(chatRes.value.data || 0);
-        }
-        if (datesRes.status === 'fulfilled' && datesRes.value?.data) {
-          // Count pending dates
-          const pending = datesRes.value.data.filter((d) => d.status === 'PENDING').length;
-          setUnreadDatesCount(pending);
         }
       } catch {
         // Non-critical background count sync
@@ -548,7 +540,7 @@ export const AppLayout = () => {
                       className="menu-btn"
                     >
                       <Sparkles size={16} />
-                      <span>{t('nav.questionnaire', '5-Pillar Questionnaire')}</span>
+                      <span>{t('nav.questionnaire', 'Community Preferences')}</span>
                     </button>
 
                     <button

@@ -39,7 +39,7 @@ export const AdminLayout = () => {
     { to: '/admin/users', label: 'User Directory', icon: Users },
     { to: '/admin/verifications', label: 'Verification Queue', icon: ShieldCheck },
     { to: '/admin/reports', label: 'Safety Reports', icon: AlertTriangle },
-    { to: '/admin/matchmaker', label: 'Matchmaker Queue', icon: HeartHandshake },
+    { to: '/admin/matchmaker', label: 'Member Concierge', icon: HeartHandshake },
   ];
 
   // Super Admin restricted tabs

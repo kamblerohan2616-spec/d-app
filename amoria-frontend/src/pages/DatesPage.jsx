@@ -29,11 +29,11 @@ import { formatDate } from '../utils/formatters';
 
 const DATE_TYPE_CONFIG = {
   COFFEE: { label: 'Coffee & Conversation', icon: Coffee, color: '#B8324F' },
-  DINNER: { label: 'Romantic Dinner', icon: Utensils, color: '#C5A059' },
+  DINNER: { label: 'Community Dinner & Discussion', icon: Utensils, color: '#C5A059' },
   WALK: { label: 'Walk & Talk', icon: Footprints, color: '#2D8A66' },
   ACTIVITY: { label: 'Cultural / Art Outing', icon: Palette, color: '#6A5ACD' },
-  VIRTUAL: { label: 'Virtual Video Date', icon: Video, color: '#2B6CB0' },
-  DEFAULT: { label: 'Curated Date', icon: CalendarHeart, color: '#B8324F' }
+  VIRTUAL: { label: 'Virtual Video Meetup', icon: Video, color: '#2B6CB0' },
+  DEFAULT: { label: '1-on-1 Meetup', icon: CalendarHeart, color: '#B8324F' }
 };
 
 const STAGES = [
@@ -771,8 +771,8 @@ export const DatesPage = () => {
                   },
                   {
                     id: 'NOT_A_MATCH',
-                    title: '🕊️ Cordial, but not a romantic fit',
-                    desc: 'Polite interaction, though long-term romantic chemistry was missing'
+                    title: '🕊️ Cordial, but collaboration goals differ',
+                    desc: 'Polite interaction, though focus areas and collaboration interests differed'
                   },
                   {
                     id: 'SAFETY_CONCERN',

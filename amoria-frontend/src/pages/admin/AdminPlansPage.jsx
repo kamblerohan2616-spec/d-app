@@ -60,8 +60,8 @@ export const AdminPlansPage = () => {
     description: '',
     monthlyPrice: '499.00',
     annualPrice: '4990.00',
-    femaleMonthlyPrice: '99.00',
-    femaleAnnualPrice: '990.00',
+    femaleMonthlyPrice: '499.00',
+    femaleAnnualPrice: '4990.00',
     durationDays: 30,
     billingCycle: 'MONTHLY',
     maxDailyLikes: 10,
@@ -107,8 +107,8 @@ export const AdminPlansPage = () => {
       description: '',
       monthlyPrice: '499.00',
       annualPrice: '4990.00',
-      femaleMonthlyPrice: '99.00',
-      femaleAnnualPrice: '990.00',
+      femaleMonthlyPrice: '499.00',
+      femaleAnnualPrice: '4990.00',
       durationDays: 30,
       billingCycle: 'MONTHLY',
       maxDailyLikes: 9999,
@@ -149,8 +149,8 @@ export const AdminPlansPage = () => {
       description: plan.description || '',
       monthlyPrice: plan.monthlyPrice != null ? String(plan.monthlyPrice) : '0.00',
       annualPrice: plan.annualPrice != null ? String(plan.annualPrice) : '0.00',
-      femaleMonthlyPrice: plan.femaleMonthlyPrice != null ? String(plan.femaleMonthlyPrice) : '99.00',
-      femaleAnnualPrice: plan.femaleAnnualPrice != null ? String(plan.femaleAnnualPrice) : '990.00',
+      femaleMonthlyPrice: plan.femaleMonthlyPrice != null ? String(plan.femaleMonthlyPrice) : String(plan.monthlyPrice || '499.00'),
+      femaleAnnualPrice: plan.femaleAnnualPrice != null ? String(plan.femaleAnnualPrice) : String(plan.annualPrice || '4990.00'),
       durationDays: plan.durationDays || 30,
       billingCycle: plan.billingCycle || 'MONTHLY',
       maxDailyLikes: plan.maxDailyLikes != null ? plan.maxDailyLikes : 10,
@@ -183,8 +183,8 @@ export const AdminPlansPage = () => {
       description: formData.description.trim(),
       monthlyPrice: Number(formData.monthlyPrice) || 0,
       annualPrice: Number(formData.annualPrice) || (Number(formData.monthlyPrice) || 0) * 10,
-      femaleMonthlyPrice: Number(formData.femaleMonthlyPrice) || 99,
-      femaleAnnualPrice: Number(formData.femaleAnnualPrice) || (Number(formData.femaleMonthlyPrice) || 99) * 10,
+      femaleMonthlyPrice: Number(formData.femaleMonthlyPrice) || (Number(formData.monthlyPrice) || 499),
+      femaleAnnualPrice: Number(formData.femaleAnnualPrice) || (Number(formData.femaleMonthlyPrice) || 499) * 10,
       durationDays: Number(formData.durationDays) || 30,
       billingCycle: formData.billingCycle || 'MONTHLY',
       maxDailyLikes: Number(formData.maxDailyLikes) || 10,
@@ -917,7 +917,7 @@ export const AdminPlansPage = () => {
                 min="0"
                 value={formData.femaleMonthlyPrice}
                 onChange={(e) => setFormData({ ...formData, femaleMonthlyPrice: e.target.value })}
-                placeholder="99.00"
+                placeholder="499.00"
                 style={{
                   width: '100%',
                   padding: '9px 12px',
@@ -938,7 +938,7 @@ export const AdminPlansPage = () => {
                 min="0"
                 value={formData.femaleAnnualPrice}
                 onChange={(e) => setFormData({ ...formData, femaleAnnualPrice: e.target.value })}
-                placeholder="990.00"
+                placeholder="4990.00"
                 style={{
                   width: '100%',
                   padding: '9px 12px',

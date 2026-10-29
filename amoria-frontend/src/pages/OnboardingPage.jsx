@@ -159,10 +159,10 @@ export const OnboardingPage = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
             <div>
               <h2 style={{ fontSize: '20px', fontWeight: '700', marginBottom: '6px' }}>
-                Your Intentional Direction
+                Your Networking & Community Focus
               </h2>
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-                Let's Meet prioritizes members who are aligned on relationship goals and emotional readiness.
+                Select your primary areas of interest to connect with verified professionals, creators, and fellow community members.
               </p>
             </div>
 
@@ -196,7 +196,7 @@ export const OnboardingPage = () => {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <label style={{ fontSize: '13px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
-                Relationship Intention *
+                Networking Focus & Community Goals *
               </label>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 {CONNECTION_CATEGORIES.map((item) => (
@@ -429,121 +429,93 @@ export const OnboardingPage = () => {
         )}
 
         {/* Step 4: Celebration & Welcome */}
-        {step === 4 && (() => {
-          const isFemale = (form.gender || user?.gender)?.toUpperCase() === 'FEMALE';
-          return (
-            <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '18px', padding: '16px 0', width: '100%' }}>
-              <div
-                style={{
-                  width: '72px',
-                  height: '72px',
-                  borderRadius: 'var(--radius-full)',
-                  backgroundColor: 'var(--color-accent-gold-soft)',
-                  color: 'var(--color-accent-gold-text)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: '0 4px 16px rgba(197, 160, 89, 0.2)',
-                }}
-              >
-                <ShieldCheck size={40} />
-              </div>
+        {step === 4 && (
+          <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '18px', padding: '16px 0', width: '100%' }}>
+            <div
+              style={{
+                width: '72px',
+                height: '72px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: 'var(--color-accent-gold-soft)',
+                color: 'var(--color-accent-gold-text)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 16px rgba(197, 160, 89, 0.2)',
+              }}
+            >
+              <ShieldCheck size={40} />
+            </div>
 
-              <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text-primary)', margin: 0 }}>
-                Welcome to Let's Meet
-              </h2>
+            <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text-primary)', margin: 0 }}>
+              Welcome to Let's Meet
+            </h2>
 
-              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6', maxWidth: '420px', margin: 0 }}>
-                Your intentional profile is ready! Begin discovering genuine partners committed to intentional relationships.
-              </p>
+            <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.6', maxWidth: '420px', margin: 0 }}>
+              Your community profile is ready! Start exploring upcoming meetups, networking with professionals, and participating in local gatherings.
+            </p>
 
-              {/* Onboarding Subscription Privilege Offer Card */}
-              <div
-                style={{
-                  width: '100%',
-                  maxWidth: '440px',
-                  borderRadius: 'var(--radius-xl)',
-                  background: isFemale
-                    ? 'linear-gradient(135deg, rgba(236, 72, 153, 0.08) 0%, rgba(244, 63, 94, 0.12) 100%)'
-                    : 'linear-gradient(135deg, rgba(184, 50, 79, 0.06) 0%, rgba(197, 160, 89, 0.12) 100%)',
-                  border: isFemale ? '1.5px solid #FBCFE8' : '1.5px solid var(--color-gold-soft)',
-                  padding: '20px',
-                  textAlign: 'left',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.04)'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Crown size={20} style={{ color: isFemale ? '#BE185D' : 'var(--color-gold-text)' }} />
-                    <span style={{ fontSize: '13px', fontWeight: '700', color: isFemale ? '#9D174D' : 'var(--color-text-primary)' }}>
-                      {isFemale ? "Special Women's Onboarding Privilege" : "Elevate Your Membership"}
-                    </span>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: '11px',
-                      fontWeight: '700',
-                      padding: '2px 8px',
-                      borderRadius: 'var(--radius-full)',
-                      backgroundColor: isFemale ? '#FCE7F3' : 'rgba(197, 160, 89, 0.2)',
-                      color: isFemale ? '#9D174D' : 'var(--color-gold-text)'
-                    }}
-                  >
-                    {isFemale ? '₹99 / mo' : '₹499 / mo'}
+            {/* Pro Pass Membership Card */}
+            <div
+              style={{
+                width: '100%',
+                maxWidth: '440px',
+                borderRadius: 'var(--radius-xl)',
+                background: 'linear-gradient(135deg, rgba(255, 107, 53, 0.06) 0%, rgba(139, 92, 246, 0.08) 100%)',
+                border: '1.5px solid var(--color-border)',
+                padding: '20px',
+                textAlign: 'left',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                boxShadow: 'var(--shadow-card)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Crown size={20} style={{ color: 'var(--color-primary)' }} />
+                  <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
+                    Let's Meet Pro Pass
                   </span>
                 </div>
-
-                <p style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
-                  {isFemale
-                    ? 'Unlock Let\'s Meet Premium for only ₹99 (Standard ₹499). Enjoy unlimited verified connections, direct messaging, HD audio & video calls, and priority support.'
-                    : 'Upgrade to Let\'s Meet Premium for ₹499. Enjoy unlimited verified connections, direct messaging, HD audio & video calls, and priority concierge support.'}
-                </p>
-
-                <PrimaryButton
-                  onClick={() => navigate('/membership')}
-                  fullWidth
-                  size="md"
-                  icon={Crown}
+                <span
                   style={{
-                    background: isFemale ? 'linear-gradient(135deg, #E11D48, #DB2777)' : 'var(--gradient-romantic)',
-                    boxShadow: isFemale ? '0 4px 14px rgba(219, 39, 119, 0.3)' : 'var(--shadow-romantic)'
-                  }}
-                >
-                  {isFemale ? 'Unlock Premium for ₹99' : 'Unlock Premium for ₹499'}
-                </PrimaryButton>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', maxWidth: '360px', marginTop: '6px' }}>
-                <SecondaryButton onClick={() => navigate('/discover')} fullWidth size="md" icon={Compass}>
-                  Continue with Free Tier
-                </SecondaryButton>
-                <button
-                  type="button"
-                  onClick={() => navigate('/questionnaire')}
-                  style={{
-                    background: 'none',
-                    border: 'none',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    padding: '3px 10px',
+                    borderRadius: 'var(--radius-full)',
+                    backgroundColor: 'var(--color-primary-soft)',
                     color: 'var(--color-primary)',
-                    fontSize: '12.5px',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    padding: '6px'
                   }}
                 >
-                  <Sparkles size={14} />
-                  <span>Or Complete 5-Pillar Compatibility First</span>
-                </button>
+                  ₹499 / mo
+                </span>
               </div>
+
+              <p style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                Enjoy unlimited community meetup RSVPs, official digital passes with QR verification, direct attendee messaging, and priority ticketing support.
+              </p>
+
+              <PrimaryButton
+                onClick={() => navigate('/membership')}
+                fullWidth
+                size="md"
+                icon={Crown}
+              >
+                Unlock Pro Pass for ₹499
+              </PrimaryButton>
             </div>
-          );
-        })()}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', maxWidth: '360px', marginTop: '6px' }}>
+              <PrimaryButton onClick={() => navigate('/meetups')} fullWidth size="md">
+                Explore Community Meetups
+              </PrimaryButton>
+              <SecondaryButton onClick={() => navigate('/discover')} fullWidth size="md" icon={Compass}>
+                Explore Member Directory
+              </SecondaryButton>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

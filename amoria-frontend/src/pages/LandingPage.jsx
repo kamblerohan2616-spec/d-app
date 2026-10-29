@@ -779,7 +779,7 @@ export const LandingPage = () => {
               © {new Date().getFullYear()} Let's Meet Technologies. All rights reserved. Registered under the laws of the Republic of India.
             </p>
             <p style={{ margin: 0 }}>
-              Governed under Information Technology Act, 2000, IT Rules 2021 &amp; DPDP Act, 2023. Payments powered by Razorpay.
+              Governed under Information Technology Act, 2000, IT Rules 2021 &amp; DPDP Act, 2023. Payments powered by PhonePe &amp; UPI.
             </p>
           </div>
         </div>

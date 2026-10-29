@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { Shield, Lock, Eye, EyeOff, FileCheck, Database, UserCheck, AlertTriangle } from 'lucide-react';
@@ -62,10 +62,10 @@ export const PrivacyPage = () => {
 
             <div style={{ padding: '16px', borderRadius: 'var(--radius-md, 8px)', backgroundColor: 'var(--color-surface-subtle, #F8F6F2)', border: '1px solid var(--color-border, #E8E5DD)' }}>
               <h4 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
-                B. Discovery Profile & Intentional Compatibility Responses
+                B. Community Profile &amp; Networking Focus
               </h4>
               <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-                City, state/country, relationship intentions (e.g. Marriage, Serious Partnership), profession, education, height, personal bios, questionnaire responses across our 5 Compatibility Pillars (Relationship Intentions, Values & Family, Lifestyle Rhythms, Interests, and Proximity), and matchmaker preferences.
+                City, state/country, networking focus and community goals, profession, education, personal bio, and community preferences (Schedule, Skills, Interests, and Location).
               </p>
             </div>
 
