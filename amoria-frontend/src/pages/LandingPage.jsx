@@ -185,8 +185,8 @@ export const LandingPage = () => {
             <NavLink to="/login">
               <SecondaryButton size="sm">{t('landing.ctaSignIn', 'Sign In')}</SecondaryButton>
             </NavLink>
-            <NavLink to="/register">
-              <PrimaryButton size="sm">{t('landing.ctaPrimary', 'Discover Your Community')}</PrimaryButton>
+            <NavLink to="/meetups">
+              <PrimaryButton size="sm">{t('landing.ctaSecondary', 'Explore Meetups')}</PrimaryButton>
             </NavLink>
           </div>
 
@@ -220,16 +220,10 @@ export const LandingPage = () => {
               </div>
 
               {/* Primary Mobile CTAs */}
-              <NavLink to="/register" onClick={() => setMobileMenuOpen(false)}>
-                <PrimaryButton fullWidth size="lg" icon={ArrowRight}>
-                  {t('landing.ctaPrimary', 'Discover Your Community')}
-                </PrimaryButton>
-              </NavLink>
-
               <NavLink to="/meetups" onClick={() => setMobileMenuOpen(false)} style={{ textDecoration: 'none' }}>
-                <SecondaryButton fullWidth size="md">
+                <PrimaryButton fullWidth size="lg" icon={ArrowRight}>
                   {t('landing.ctaSecondary', 'Explore Meetups')}
-                </SecondaryButton>
+                </PrimaryButton>
               </NavLink>
 
               {/* Language Switcher Bar */}
@@ -314,15 +308,10 @@ export const LandingPage = () => {
           </p>
 
           <div className="landing-hero-ctas">
-            <NavLink to="/register">
-              <PrimaryButton size="lg" icon={ArrowRight}>
-                {t('landing.ctaPrimary', 'Discover Your Community')}
-              </PrimaryButton>
-            </NavLink>
             <NavLink to="/meetups">
-              <SecondaryButton size="lg">
+              <PrimaryButton size="lg" icon={ArrowRight}>
                 {t('landing.ctaSecondary', 'Explore Meetups')}
-              </SecondaryButton>
+              </PrimaryButton>
             </NavLink>
           </div>
 
