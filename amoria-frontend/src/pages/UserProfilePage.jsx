@@ -43,6 +43,10 @@ export const UserProfilePage = () => {
   const toast = useToast();
   const { t } = useTranslation();
 
+  useEffect(() => {
+    navigate('/meetups', { replace: true });
+  }, [navigate]);
+
   const [profile, setProfile] = useState(null);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [loading, setLoading] = useState(true);

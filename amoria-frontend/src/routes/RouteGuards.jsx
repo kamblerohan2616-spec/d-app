@@ -69,7 +69,7 @@ export const GuestRoute = ({ children }) => {
     if (user && user.profileCompleted === false) {
       return <Navigate to="/onboarding" replace />;
     }
-    return <Navigate to="/discover" replace />;
+    return <Navigate to="/meetups" replace />;
   }
 
   return children;

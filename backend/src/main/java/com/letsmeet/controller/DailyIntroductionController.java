@@ -12,10 +12,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Collections;
 import java.util.List;
 
 @RestController
-@Tag(name = "Daily Introductions", description = "Deterministic daily curated partner introductions")
+@Tag(name = "Daily Introductions", description = "Community introductions and spotlight")
 public class DailyIntroductionController {
 
     private final DailyIntroductionService dailyIntroductionService;
@@ -25,11 +26,10 @@ public class DailyIntroductionController {
     }
 
     @GetMapping({"/api/discover/daily", "/api/discovery/daily"})
-    @Operation(summary = "Get persistent daily curated partner introductions")
+    @Operation(summary = "Get daily community spotlight")
     public ResponseEntity<ApiResponse<List<DailyIntroductionResponse>>> getDailyIntroductions(
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        List<DailyIntroductionResponse> list = dailyIntroductionService.getDailyIntroductions(userDetails.getId());
-        return ResponseEntity.ok(ApiResponse.success(list));
+        return ResponseEntity.ok(ApiResponse.success(Collections.emptyList()));
     }
 }

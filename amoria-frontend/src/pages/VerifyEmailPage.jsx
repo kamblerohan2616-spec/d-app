@@ -82,8 +82,8 @@ export const VerifyEmailPage = () => {
           <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: '1.5' }}>
             Your email has been authenticated. You can now access your member dashboard.
           </p>
-          <NavLink to="/discover" style={{ marginTop: '8px' }}>
-            <PrimaryButton size="md">Go to Discover</PrimaryButton>
+          <NavLink to="/meetups" style={{ marginTop: '8px' }}>
+            <PrimaryButton size="md">Explore Meetups</PrimaryButton>
           </NavLink>
         </>
       )}
@@ -145,8 +145,8 @@ export const VerifyEmailPage = () => {
           >
             {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend Email'}
           </SecondaryButton>
-          <NavLink to="/discover" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '8px' }}>
-            Continue to App
+          <NavLink to="/meetups" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '8px' }}>
+            Continue to Meetups
           </NavLink>
         </>
       )}

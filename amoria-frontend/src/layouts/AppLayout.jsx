@@ -146,25 +146,46 @@ export const AppLayout = () => {
   };
 
   const navLinks = [
-    { to: '/discover', label: t('nav.discover', 'Discover'), icon: Compass },
     {
       to: '/meetups',
       label: t('nav.meetups', 'Meetups'),
       icon: Calendar,
     },
-    { to: '/visitors', label: t('nav.visitors', 'Visitors'), icon: Eye },
-    { to: '/favorites', label: t('nav.favorites', 'Favorites'), icon: Bookmark },
+    {
+      to: '/my-tickets',
+      label: t('nav.myTickets', 'My Tickets'),
+      icon: Ticket,
+    },
+    {
+      to: '/membership',
+      label: t('nav.membership', 'Membership'),
+      icon: CreditCard,
+    },
+    {
+      to: '/safety',
+      label: t('nav.safety', 'Community Standards'),
+      icon: Shield,
+    },
     ...(isAdmin ? [{ to: '/admin', label: 'Admin Console', icon: Shield }] : []),
   ];
 
   const mobileNavTabs = [
-    { to: '/discover', label: t('nav.discover', 'Discover'), icon: Compass },
     {
       to: '/meetups',
       label: t('nav.meetups', 'Meetups'),
       icon: Calendar,
     },
-    { to: '/profile', label: t('nav.profile', 'Profile'), icon: User },
+    {
+      to: '/my-tickets',
+      label: t('nav.myTickets', 'Tickets'),
+      icon: Ticket,
+    },
+    {
+      to: '/membership',
+      label: t('nav.membership', 'Passes'),
+      icon: CreditCard,
+    },
+    { to: '/profile', label: t('nav.profile', 'Account'), icon: User },
   ];
 
   return (
@@ -195,7 +216,7 @@ export const AppLayout = () => {
           className="header-inner"
         >
           {/* Brand Logo */}
-          <NavLink to="/discover" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, minWidth: 0, textDecoration: 'none' }}>
+          <NavLink to="/meetups" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, minWidth: 0, textDecoration: 'none' }}>
             <img src="/favicon.svg" alt="Let's Meet" style={{ height: '32px', width: '32px', flexShrink: 0 }} />
             <span
               style={{

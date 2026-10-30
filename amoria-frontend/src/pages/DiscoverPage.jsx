@@ -33,6 +33,10 @@ export const DiscoverPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    navigate('/meetups', { replace: true });
+  }, [navigate]);
+
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

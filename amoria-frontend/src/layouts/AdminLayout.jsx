@@ -128,7 +128,7 @@ export const AdminLayout = () => {
       {/* Footer Controls */}
       <div style={{ padding: '16px 12px', borderTop: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
         <NavLink
-          to="/discover"
+          to="/meetups"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -247,7 +247,7 @@ export const AdminLayout = () => {
             Let's Meet Admin
           </div>
           <NavLink
-            to="/discover"
+            to="/meetups"
             style={{ fontSize: '12px', color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'none' }}
           >
             Exit

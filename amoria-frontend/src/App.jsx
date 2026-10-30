@@ -145,20 +145,20 @@ function App() {
                 </ProtectedRoute>
               }
             >
-              <Route path="/discover" element={<DiscoverPage />} />
-              <Route path="/matches" element={<MatchesPage />} />
-              <Route path="/messages" element={<MessagesPage />} />
-              <Route path="/messages/:matchId" element={<ChatPage />} />
+              <Route path="/discover" element={<Navigate to="/meetups" replace />} />
+              <Route path="/matches" element={<Navigate to="/meetups" replace />} />
+              <Route path="/messages" element={<Navigate to="/meetups" replace />} />
+              <Route path="/messages/:matchId" element={<Navigate to="/meetups" replace />} />
               <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/profile/:userId" element={<UserProfilePage />} />
+              <Route path="/profile/:userId" element={<Navigate to="/meetups" replace />} />
               <Route path="/membership" element={<MembershipPage />} />
               <Route path="/payment" element={<Navigate to="/membership" replace />} />
               <Route path="/verification" element={<VerificationPage />} />
               <Route path="/safety" element={<SafetyPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/favorites" element={<FavoritesPage />} />
-              <Route path="/visitors" element={<VisitorsPage />} />
+              <Route path="/favorites" element={<Navigate to="/meetups" replace />} />
+              <Route path="/visitors" element={<Navigate to="/meetups" replace />} />
               <Route path="/questionnaire" element={<QuestionnairePage />} />
               <Route path="/meetups" element={<MeetupsPage />} />
               <Route path="/meetups/:slug" element={<MeetupDetailPage />} />

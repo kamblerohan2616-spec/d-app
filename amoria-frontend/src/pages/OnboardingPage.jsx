@@ -510,9 +510,6 @@ export const OnboardingPage = () => {
               <PrimaryButton onClick={() => navigate('/meetups')} fullWidth size="md">
                 Explore Community Meetups
               </PrimaryButton>
-              <SecondaryButton onClick={() => navigate('/discover')} fullWidth size="md" icon={Compass}>
-                Explore Member Directory
-              </SecondaryButton>
             </div>
           </div>
         )}

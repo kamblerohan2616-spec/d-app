@@ -18,7 +18,7 @@ export const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const from = location.state?.from?.pathname || '/discover';
+  const from = location.state?.from?.pathname || '/meetups';
   const [authMode, setAuthMode] = useState('email'); // 'email' | 'otp'
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
@@ -82,7 +82,7 @@ export const LoginPage = () => {
         if (isUserAdmin) {
           navigate(from.startsWith('/admin') ? from : '/admin');
         } else {
-          navigate(from.startsWith('/admin') ? '/discover' : from);
+          navigate(from.startsWith('/admin') ? '/meetups' : from);
         }
       } else {
         setErrorMsg(res.message || 'Invalid or expired verification code.');
@@ -120,7 +120,7 @@ export const LoginPage = () => {
         if (isUserAdmin) {
           navigate(from.startsWith('/admin') ? from : '/admin');
         } else {
-          navigate(from.startsWith('/admin') ? '/discover' : from);
+          navigate(from.startsWith('/admin') ? '/meetups' : from);
         }
       } else {
         setErrorMsg(res.message || 'Invalid email or password.');

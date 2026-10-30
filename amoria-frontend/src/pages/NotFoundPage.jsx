@@ -52,16 +52,16 @@ export const NotFoundPage = () => {
             Error 404
           </span>
           <h1 style={{ fontSize: '26px', fontWeight: '800', color: 'var(--color-text-primary)', marginTop: '4px' }}>
-            Destination Uncharted
+            Page Not Found
           </h1>
           <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: '1.6' }}>
-            The page you are looking for has been moved or does not exist in the intentional courtship journey.
+            The page you are looking for has been moved or does not exist.
           </p>
         </div>
 
-        <NavLink to="/discover" style={{ width: '100%', maxWidth: '280px', marginTop: '8px' }}>
+        <NavLink to="/meetups" style={{ width: '100%', maxWidth: '280px', marginTop: '8px' }}>
           <PrimaryButton fullWidth size="md" icon={ArrowLeft}>
-            Return to Discover
+            Explore Meetups
           </PrimaryButton>
         </NavLink>
       </div>
