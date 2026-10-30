@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { legalApi } from '../../api';
@@ -22,23 +22,23 @@ const POLICY_CARDS = [
   {
     path: '/terms',
     title: 'Terms & Conditions of Service',
-    description: 'The contractual terms governing eligibility, member accounts, intentional discover journeys, audio/video calling, and liability limitations.',
+    description: 'The contractual terms governing eligibility, member accounts, community meetups, uniform pricing, platform conduct, and liability limitations.',
     icon: FileText,
     badge: 'Contractual',
-    highlight: 'Strict 18+ eligibility & truthful profiles',
+    highlight: 'Strict 18+ eligibility & verified accounts',
   },
   {
     path: '/privacy',
     title: 'Privacy Policy & Data Notice',
-    description: 'Our data fiduciary practices under the DPDP Act 2023. Transparent disclosures on collected data, data minimization, and private photo shields.',
+    description: 'Our data fiduciary practices under the DPDP Act 2023. Transparent disclosures on account credentials, event passes, and statutory data principal rights.',
     icon: Shield,
     badge: 'DPDP Act 2023',
-    highlight: 'No call recording & no data brokers',
+    highlight: 'Data minimization & no third-party data brokers',
   },
   {
     path: '/refund-policy',
     title: 'Payment, Membership & Refund Policy',
-    description: 'Transparent commercial terms for memberships, profile boosts, Razorpay integration, duplicate debits, and verified refund timelines.',
+    description: 'Transparent commercial terms for memberships (₹499/mo), event passes, PhonePe & UPI integration, duplicate debits, and verified refund timelines.',
     icon: CreditCard,
     badge: 'Commercial',
     highlight: 'GST disclosure & 5-7 day bank refunds',
@@ -93,7 +93,7 @@ export const LegalHubPage = () => {
   return (
     <LegalLayout
       title="Let's Meet Legal & Compliance Centre"
-      subtitle="Complete, transparent regulatory documentation, commercial policies, and consumer safeguards governing the Let's Meet intentional discover ecosystem."
+      subtitle="Complete, transparent regulatory documentation, commercial policies, uniform pricing, and consumer safeguards governing the Let's Meet community platform."
       badgeText="Legal Architecture"
       effectiveDate="October 2026"
     >
@@ -224,18 +224,20 @@ export const LegalHubPage = () => {
               <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>Platform Operator:</strong>
             </div>
             <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-              {metadata?.operatorLegalName || "Let's Meet Technologies LLP / Private Limited"}<br />
-              {metadata?.registeredAddress || 'Registered Office, Corporate Hub, Maharashtra, India'}
+              {metadata?.operatorLegalName || "Let's Meet Technologies Private Limited"}<br />
+              {metadata?.registeredAddress || 'B-402, Spectrum Tower, Mindspace, Malad West, Mumbai, Maharashtra 400064, India'}
             </div>
           </div>
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
               <Mail size={16} style={{ color: 'var(--color-primary)' }} />
-              <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>Statutory Contacts:</strong>
+              <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>Compliance &amp; Support Contacts:</strong>
             </div>
-            <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-              Grievance Officer: <strong>{metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}</strong><br />
+            <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
+              Compliance Officer: <strong>Shwetlana Wavare</strong><br />
+              Direct Phone: <a href="tel:+917710836333" style={{ color: 'var(--color-primary)', textDecoration: 'none', fontWeight: '600' }}>+91 77108 36333</a><br />
+              Grievance Email: <strong>{metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}</strong><br />
               Customer Support: <strong>{metadata?.supportEmail || 'support@letsmeet.in'}</strong>
             </div>
           </div>

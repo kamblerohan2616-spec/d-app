@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { Ticket, QrCode, Shield, MapPin, Calendar, AlertTriangle, Users } from 'lucide-react';
@@ -63,7 +63,7 @@ export const TicketPolicyPage = () => {
           <ul style={{ paddingLeft: '24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <li><strong>Capacities & Allocation:</strong> Each event specifies a strict maximum venue capacity. Bookings are processed on a first-come, first-served basis.</li>
             <li><strong>Ticket Tiers:</strong> Events may provide multiple ticket categories (e.g. Early Bird, Standard Member Pass, VIP Reserved). Ticket inclusions and perks are listed on the meetup dossier.</li>
-            <li><strong>Verified Payment:</strong> Tickets are confirmed and delivered to your <NavLink to="/my-tickets" style={{ color: 'var(--color-primary)' }}>My Tickets</NavLink> dashboard only after Razorpay payment verification is complete.</li>
+            <li><strong>Verified Payment:</strong> Tickets are confirmed and delivered to your <NavLink to="/my-tickets" style={{ color: 'var(--color-primary)' }}>My Tickets</NavLink> dashboard only after PhonePe / authorized payment gateway verification is complete.</li>
           </ul>
         </section>
 
@@ -113,15 +113,29 @@ export const TicketPolicyPage = () => {
         {/* Section 6 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            6. On-Site Support & Contact
+            6. On-Site Support & Meetup Ticketing Desk
           </h2>
           <p>
-            If you need assistance with an upcoming event booking or ticket check-in:
+            If you need assistance with an upcoming event booking, admission verification, or ticket queries:
           </p>
-          <p style={{ marginTop: '10px' }}>
-            <strong>Events Desk:</strong> <a href="mailto:meetups@letsmeet.in" style={{ color: 'var(--color-primary)', fontWeight: '600' }}>meetups@letsmeet.in</a><br />
-            <strong>Ticket Management:</strong> Manage your passes in <NavLink to="/my-tickets" style={{ color: 'var(--color-primary)', fontWeight: '600' }}>My Tickets</NavLink>
-          </p>
+          <div style={{
+            marginTop: '12px',
+            padding: '18px',
+            borderRadius: 'var(--radius-md, 8px)',
+            backgroundColor: 'var(--color-surface-subtle, #F8F6F2)',
+            border: '1px solid var(--color-border, #E8E5DD)',
+            fontSize: '14px',
+            lineHeight: 1.7,
+          }}>
+            <div><strong>Events &amp; Ticketing Lead:</strong> Shwetlana Wavare</div>
+            <div><strong>Entity:</strong> Let's Meet Technologies</div>
+            <div><strong>Direct Contact Phone:</strong> <a href="tel:+917710836333" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600', textDecoration: 'none' }}>+91 77108 36333</a></div>
+            <div><strong>Events Desk Email:</strong> <a href="mailto:meetups@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>meetups@letsmeet.in</a></div>
+            <div><strong>Customer Support:</strong> <a href="mailto:support@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>support@letsmeet.in</a></div>
+            <div><strong>Grievance Email:</strong> <a href="mailto:grievance@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>grievance@letsmeet.in</a></div>
+            <div><strong>Office Address:</strong> B-402, Spectrum Tower, Mindspace, Malad West, Mumbai, Maharashtra 400064, India</div>
+            <div style={{ marginTop: '6px' }}><strong>Manage Passes:</strong> <NavLink to="/my-tickets" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>My Tickets Dashboard</NavLink></div>
+          </div>
         </section>
       </div>
     </LegalLayout>

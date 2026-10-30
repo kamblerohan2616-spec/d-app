@@ -38,25 +38,25 @@ public class LegalService {
     private final PrivacyRequestRepository privacyRequestRepository;
     private final UserRepository userRepository;
 
-    @Value("${app.legal.operator-name:[Client Legal Entity Name Pending]}")
+    @Value("${app.legal.operator-name:Let's Meet Technologies Private Limited}")
     private String operatorLegalName;
 
     @Value("${app.legal.operator-trade-name:Let's Meet}")
     private String operatorTradeName;
 
-    @Value("${app.legal.registered-address:[Registered Business Address, India - Pending Client Provision]}")
+    @Value("${app.legal.registered-address:B-402, Spectrum Tower, Mindspace, Malad West, Mumbai, Maharashtra 400064, India}")
     private String registeredAddress;
 
-    @Value("${app.legal.support-email:support@letsmeet.tech}")
+    @Value("${app.legal.support-email:support@letsmeet.in}")
     private String supportEmail;
 
-    @Value("${app.legal.grievance-officer-name:[Grievance Officer Name - Pending Client Designation]}")
+    @Value("${app.legal.grievance-officer-name:Shwetlana Wavare}")
     private String grievanceOfficerName;
 
-    @Value("${app.legal.grievance-email:grievance@letsmeet.tech}")
+    @Value("${app.legal.grievance-email:grievance@letsmeet.in}")
     private String grievanceEmail;
 
-    @Value("${app.legal.privacy-contact-email:privacy@letsmeet.tech}")
+    @Value("${app.legal.privacy-contact-email:grievance@letsmeet.in}")
     private String privacyContactEmail;
 
     @Value("${app.legal.jurisdiction:Mumbai, Maharashtra, India}")

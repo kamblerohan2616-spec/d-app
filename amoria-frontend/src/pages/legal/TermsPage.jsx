@@ -91,22 +91,7 @@ export const TermsPage = () => {
         {/* Section 5 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            5. Community Discovery, Messaging &amp; Audio/Video Calling
-          </h2>
-          <p>
-            Let's Meet provides community directory discovery, direct chat messaging, and WebRTC-based secure audio/video calling.
-          </p>
-          <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Peer-to-Peer Calls:</strong> Real-time audio/video calls are established via encrypted WebRTC signaling. Let's Meet does not record, intercept, or store the audio or video content of your personal calls.</li>
-            <li><strong>Privacy Controls:</strong> Privacy settings allow you to manage profile visibility to other community members at any time from your settings.</li>
-            <li><strong>No Guarantee of Specific Outcomes:</strong> Let's Meet facilitates community introductions and meetup organization based on user-supplied preferences, but does not guarantee business partnerships, commercial outcomes, or specific connections.</li>
-          </ul>
-        </section>
-
-        {/* Section 6 */}
-        <section>
-          <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            6. Code of Conduct & Prohibited Content (IT Rules 2021)
+            5. Code of Conduct &amp; Prohibited Content (IT Rules 2021)
           </h2>
           <p>
             In compliance with Rule 3(1)(b) of the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, you agree that you shall NOT host, display, upload, modify, publish, transmit, store, update, or share any information that:
@@ -125,75 +110,76 @@ export const TermsPage = () => {
           </ul>
         </section>
 
-        {/* Section 7 */}
+        {/* Section 6 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            7. Reporting, Blocking, Suspension & Moderation
+            6. Reporting, Blocking, Suspension &amp; Moderation
           </h2>
           <p>
             Let's Meet maintains in-app reporting and discreet blocking mechanisms to safeguard members.
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Immediate User Block:</strong> You may instantly block any user. A blocked user is immediately prevented from viewing your profile, sending messages, or initiating audio/video calls.</li>
-            <li><strong>Moderation Action:</strong> When a report is submitted, our Trust & Safety team investigates profile activity, chat logs, and safety flags. We reserve the statutory right to warn, temporarily suspend, or permanently terminate accounts found violating these Terms without prior notice.</li>
+            <li><strong>Immediate User Block:</strong> You may instantly block any user. A blocked user is immediately prevented from viewing your profile or interacting with you.</li>
+            <li><strong>Moderation Action:</strong> When a report is submitted, our Trust &amp; Safety team investigates profile activity and safety flags. We reserve the statutory right to warn, temporarily suspend, or permanently terminate accounts found violating these Terms without prior notice.</li>
             <li><strong>Appeals:</strong> If you believe your account was suspended in error, you may file a formal grievance via our <NavLink to="/grievance" style={{ color: 'var(--color-primary, #B8324F)' }}>Grievance Redressal Portal</NavLink>.</li>
+          </ul>
+        </section>
+
+        {/* Section 7 */}
+        <section>
+          <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
+            7. Community Memberships, Event Passes &amp; Uniform Pricing
+          </h2>
+          <p>
+            Let's Meet offers transparent, standardized pricing across all members without gender subsidies or differential rates:
+          </p>
+          <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <li><strong>Let's Meet Pro Pass:</strong> ₹499.00 / month (or ₹4,990.00 / year) — Provides all-access event ticketing, member directory browsing, priority reservations, and workshop participation.</li>
+            <li><strong>Event Ticket Passes:</strong> Individually priced per meetup (e.g. Free, Early Bird ₹499.00, Standard ₹799.00) as indicated clearly on event detail pages.</li>
+            <li><strong>Taxes Included:</strong> All prices are in Indian Rupees (INR) and include applicable statutory GST (18%). No hidden convenience fees or surcharge debits.</li>
+            <li><strong>No Automatic Recurring Debits Without Mandate:</strong> Subscriptions operate on a fixed pre-paid term and do not renew automatically without explicit RBI e-mandate registration.</li>
+            <li><strong>Cancellation &amp; Refunds:</strong> All purchases are governed by our <NavLink to="/refund-policy" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Payment &amp; Refund Policy</NavLink>.</li>
           </ul>
         </section>
 
         {/* Section 8 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            8. Premium Memberships, Profile Boosts & Commercial Terms
+            8. Payment Processing via Authorized Gateways (PhonePe &amp; UPI)
           </h2>
           <p>
-            Let's Meet offers optional paid services, including premium membership tiers and profile visibility boosts.
+            All electronic payment transactions on Let's Meet are processed securely through RBI-authorized payment aggregators and payment gateways including <strong>PhonePe</strong> and verified UPI networks.
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Transparent Pricing:</strong> The complete price, billing duration (e.g. 1 month, 3 months, 6 months), included benefits, and applicable statutory taxes (such as GST at 18%) are displayed prior to payment confirmation.</li>
-            <li><strong>Digital Entitlement Delivery:</strong> Premium benefits and profile boosts activate immediately upon verified confirmation of payment from our authorized payment gateway.</li>
-            <li><strong>No Automatic Recurring Debits Without Mandate:</strong> Subscriptions do not charge automatic recurring renewals unless you explicitly enroll in an RBI-compliant e-mandate.</li>
-            <li><strong>Cancellation & Refunds:</strong> All payments are subject to our statutory <NavLink to="/refund-policy" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Payment, Membership & Refund Policy</NavLink>.</li>
+            <li>Let's Meet does not store or process your sensitive debit/credit card numbers, CVVs, UPI PINs, or net banking credentials. All transactions adhere strictly to PCI-DSS Level 1 compliance.</li>
+            <li>Entitlements and admission QR passes activate immediately upon cryptographic confirmation of payment from our authorized payment gateway.</li>
+            <li>In the event of network timeouts or delayed confirmations, transactions can be reconciled using the payment reference ID or UPI UTR number via our coordinator.</li>
           </ul>
         </section>
 
         {/* Section 9 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            9. Payment Processing & Razorpay Gateway
+            9. Admin-Managed Meetups, Admission &amp; QR Passes
           </h2>
           <p>
-            All electronic payment transactions on Let's Meet are processed securely through <strong>Razorpay Software Private Limited</strong>, an RBI-authorized Payment Aggregator.
+            Let's Meet curates and hosts verified community events ("Meetups") across defined categories (City Explorer, Common Interest, Business &amp; Networking, Social &amp; Community, Learning &amp; Skill).
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li>Let's Meet does not store or process your sensitive debit/credit card numbers, CVVs, UPI PINs, or net banking credentials. All payment data is handled under PCI-DSS Level 1 compliance by Razorpay.</li>
-            <li>A frontend callback or browser redirect alone does not constitute proof of payment. Paid features are activated only after our backend server verifies the cryptographic payment signature generated by Razorpay.</li>
-            <li>In the event of duplicate debits or gateway timeouts, reconciliations are handled in accordance with RBI guidelines and our Refund Policy.</li>
+            <li><strong>Admin Curation:</strong> All public meetups are exclusively created, verified, and administered by Let's Meet. Individual members cannot publish unverified public commercial events.</li>
+            <li><strong>Digital QR Admission:</strong> Each confirmed ticket generates a unique, cryptographically verifiable QR admission pass. Each QR code is single-entry only; duplicate scans are automatically rejected.</li>
+            <li><strong>Right of Admission Reserved:</strong> Event organizers reserve the right to verify attendee credentials and refuse entry or remove individuals who display intoxicated, disrespectful, or harassing behavior.</li>
+            <li><strong>Event Policies:</strong> Complete booking, postponement, and ticket cancellation terms are governed by our <NavLink to="/ticket-policy" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Meetups &amp; Ticket Policy</NavLink>.</li>
           </ul>
         </section>
 
         {/* Section 10 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            10. Admin-Managed Meetups, Admission & QR Passes
+            10. Offline Meeting Safety &amp; Limitations of Verification
           </h2>
           <p>
-            Let's Meet curates and hosts verified community events ("Meetups") across defined categories (City Explorer, Common Interest, Business & Networking, Social & Friendship, Learning & Skill).
-          </p>
-          <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Admin Curation:</strong> All public meetups are exclusively created, verified, and administered by Let's Meet. Individual members cannot publish public commercial events.</li>
-            <li><strong>Digital QR Admission:</strong> Each confirmed ticket generates a unique, cryptographically verifiable QR admission pass. Each QR code is single-entry only; duplicate scans are automatically rejected.</li>
-            <li><strong>Right of Admission Reserved:</strong> Event organizers reserve the right to verify attendee credentials and refuse entry or remove individuals who display intoxicated, disrespectful, or harassing behavior.</li>
-            <li><strong>Event Policies:</strong> Complete booking, postponement, and ticket cancellation terms are governed by our <NavLink to="/ticket-policy" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Meetups & Ticket Policy</NavLink>.</li>
-          </ul>
-        </section>
-
-        {/* Section 11 */}
-        <section>
-          <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            11. Offline Meeting Safety & Limitations of Verification
-          </h2>
-          <p>
-            While Let's Meet implements rigorous community screening, photo verification, and moderation tools, <strong>we do not conduct background criminal investigations or guarantee the character, integrity, or physical safety of any member.</strong>
+            While Let's Meet implements community screening, photo verification, and moderation tools, <strong>we do not conduct background criminal investigations or guarantee the character, integrity, or physical safety of any member.</strong>
           </p>
           <div style={{
             margin: '14px 0',
@@ -208,10 +194,10 @@ export const TermsPage = () => {
           </div>
         </section>
 
-        {/* Section 12 */}
+        {/* Section 11 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            12. Intellectual Property & Content License
+            11. Intellectual Property &amp; Content License
           </h2>
           <p>
             You retain copyright and ownership of any profile text, reflections, and photographs you upload. However, by posting content on Let's Meet, you grant us a non-exclusive, royalty-free, worldwide license to host, display, adapt, and process such content solely for operating, promoting, and maintaining the Platform.
@@ -221,10 +207,10 @@ export const TermsPage = () => {
           </p>
         </section>
 
-        {/* Section 13 */}
+        {/* Section 12 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            13. Reasonable Security & Limitation of Liability
+            12. Reasonable Security &amp; Limitation of Liability
           </h2>
           <p>
             Let's Meet implements reasonable security practices and procedures in compliance with Section 43A of the Information Technology Act, 2000, and the SPDI Rules. However, to the maximum extent permitted under applicable law:
@@ -237,40 +223,85 @@ export const TermsPage = () => {
           </ul>
         </section>
 
-        {/* Section 14 */}
+        {/* Section 13 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            14. Account Deletion & Lawful Retention of Records
+            13. Account Deletion &amp; Lawful Retention of Records
           </h2>
           <p>
             You may request account deletion at any time directly through your <NavLink to="/settings" style={{ color: 'var(--color-primary, #B8324F)' }}>Account Settings</NavLink> or via our <NavLink to="/account-deletion" style={{ color: 'var(--color-primary, #B8324F)' }}>Data Rights Portal</NavLink>.
           </p>
           <p style={{ marginTop: '10px' }}>
-            Upon verified account deletion, your profile is permanently deactivated and your personal matching records are purged or anonymized. Certain transactional, tax invoice, and fraud-audit records are retained strictly as required by applicable Indian tax laws (e.g. CGST Act) and prevention of money laundering regulations.
+            Upon verified account deletion, your profile is permanently deactivated. Certain transactional, tax invoice, and fraud-audit records are retained strictly as required by applicable Indian tax laws (e.g. CGST Act) and prevention of money laundering regulations.
           </p>
         </section>
 
-        {/* Section 15 */}
+        {/* Section 14 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            15. Amendments to Terms
+            14. Amendments to Terms
           </h2>
           <p>
             We may update these Terms periodically to reflect changes in legal statutes, technological features, or business operations. In the event of material revisions affecting your rights, we will provide prominent notice via in-app banner or registered email. Continued use of the Platform after the effective date of updated Terms constitutes your affirmative acceptance.
           </p>
         </section>
 
-        {/* Section 16 */}
+        {/* Section 15: Governing Law & Official Contact Details */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            16. Governing Law, Jurisdiction & Grievance Redressal
+            15. Governing Law, Jurisdiction &amp; Official Contact Information
           </h2>
           <p>
-            These Terms shall be governed by, interpreted, and construed exclusively in accordance with the <strong>laws of the Republic of India</strong>. Subject to the grievance redressal mechanism outlined below, any legal disputes, claims, or proceedings arising out of or in connection with these Terms shall be subject to the exclusive jurisdiction of the competent courts of law in <strong>Mumbai, Maharashtra, India</strong> (or the Company's designated registered corporate seat in India).
+            These Terms shall be governed by, interpreted, and construed exclusively in accordance with the <strong>laws of the Republic of India</strong>. Any legal disputes, claims, or proceedings arising out of or in connection with these Terms shall be subject to the exclusive jurisdiction of the competent courts of law in <strong>Mumbai, Maharashtra, India</strong>.
           </p>
-          <p style={{ marginTop: '10px' }}>
-            For all statutory complaints, copyright notices, or consumer disputes, please contact our designated Grievance Officer via our <NavLink to="/grievance" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Grievance Redressal Page</NavLink>.
-          </p>
+          
+          {/* Official Officer Disclosure Box */}
+          <div style={{
+            marginTop: '16px',
+            padding: '18px 20px',
+            borderRadius: 'var(--radius-lg, 12px)',
+            backgroundColor: '#F9FAFB',
+            border: '1.5px solid #E5E7EB',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+          }}>
+            <div style={{ fontSize: '15px', fontWeight: '700', color: '#111827' }}>
+              Statutory Grievance, Ticketing &amp; Compliance Officer Details (IT Rules 2021)
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px', fontSize: '13.5px', color: '#374151' }}>
+              <div>
+                <span style={{ color: '#6B7280' }}>Officer Name: </span>
+                <strong style={{ color: '#111827' }}>Shwetlana Wavare</strong>
+              </div>
+              <div>
+                <span style={{ color: '#6B7280' }}>Designation: </span>
+                <strong>Chief Compliance, Grievance &amp; Ticketing Officer</strong>
+              </div>
+              <div>
+                <span style={{ color: '#6B7280' }}>Contact Number: </span>
+                <a href="tel:+917710836333" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '700', textDecoration: 'none' }}>
+                  +91 77108 36333
+                </a>
+              </div>
+              <div>
+                <span style={{ color: '#6B7280' }}>Official Grievance Email: </span>
+                <a href="mailto:grievance@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>
+                  grievance@letsmeet.in
+                </a>
+              </div>
+              <div>
+                <span style={{ color: '#6B7280' }}>Customer Support: </span>
+                <a href="mailto:support@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>
+                  support@letsmeet.in
+                </a>
+              </div>
+              <div>
+                <span style={{ color: '#6B7280' }}>Jurisdiction &amp; Location: </span>
+                <strong>Mumbai, Maharashtra, India</strong>
+              </div>
+            </div>
+          </div>
         </section>
       </div>
     </LegalLayout>

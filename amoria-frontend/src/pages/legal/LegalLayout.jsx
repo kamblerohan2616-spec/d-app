@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   FileText,
@@ -299,11 +299,15 @@ export const LegalLayout = ({ children, title, subtitle, badgeText = 'Statutory 
             color: 'var(--color-text-secondary, #525B6A)',
           }}>
             <div>
-              <strong>Platform Operator:</strong> {metadata?.operatorLegalName || "Let's Meet Technology Technologies LLP / Private Limited"}
+              <strong>Platform Operator:</strong> {metadata?.operatorLegalName || "Let's Meet Technologies Private Limited"}
             </div>
             <div>•</div>
             <div>
-              <strong>Jurisdiction:</strong> {metadata?.governingState || 'Maharashtra'}, India
+              <strong>Officer:</strong> {metadata?.grievanceOfficerName || "Shwetlana Wavare"} (<a href="tel:+917710836333" style={{ color: 'var(--color-primary, #B8324F)', textDecoration: 'none', fontWeight: '600' }}>+91 77108 36333</a>)
+            </div>
+            <div>•</div>
+            <div>
+              <strong>Jurisdiction:</strong> {metadata?.governingState || 'Mumbai, Maharashtra'}, India
             </div>
             <div>•</div>
             <div>

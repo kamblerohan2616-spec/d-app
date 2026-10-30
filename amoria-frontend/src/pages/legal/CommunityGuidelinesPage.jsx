@@ -48,7 +48,7 @@ export const CommunityGuidelinesPage = () => {
           <ul style={{ paddingLeft: '24px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <li><strong>Respect the Word "No":</strong> Consent must be continuous, unpressured, and clear. If a connection does not wish to chat, share photos, meet, or exchange contact numbers, honor their decision gracefully without pressure or insult.</li>
             <li><strong>No Unsolicited Explicit Content:</strong> Sending sexually explicit text messages, vulgar remarks, or unrequested intimate photos is strictly prohibited and constitutes an immediate permanent ban.</li>
-            <li><strong>Private Photo Shield Respect:</strong> Never harass or pressure members to reveal private gallery photos. Access is granted at their sole discretion.</li>
+            <li><strong>Privacy &amp; Boundaries Respect:</strong> Never harass or pressure members to reveal personal contact numbers, off-platform accounts, or private media. Sharing is strictly at each member's voluntary discretion.</li>
           </ul>
         </section>
 
@@ -145,6 +145,33 @@ export const CommunityGuidelinesPage = () => {
               <div style={{ fontSize: '18px', fontWeight: '800', color: 'var(--color-primary)' }}>181</div>
               <p style={{ fontSize: '12px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>Confidential round-the-clock support for women</p>
             </div>
+          </div>
+        </section>
+
+        {/* Section 7 */}
+        <section>
+          <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
+            7. Community Trust, Safety & Grievance Contact
+          </h2>
+          <p>
+            If you experience behavior that violates these Community Guidelines, or require direct assistance regarding trust and safety:
+          </p>
+          <div style={{
+            marginTop: '12px',
+            padding: '18px',
+            borderRadius: 'var(--radius-md, 8px)',
+            backgroundColor: 'var(--color-surface-subtle, #F8F6F2)',
+            border: '1px solid var(--color-border, #E8E5DD)',
+            fontSize: '14px',
+            lineHeight: 1.7,
+          }}>
+            <div><strong>Compliance &amp; Safety Officer:</strong> Shwetlana Wavare</div>
+            <div><strong>Entity:</strong> Let's Meet Technologies</div>
+            <div><strong>Official Direct Phone:</strong> <a href="tel:+917710836333" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600', textDecoration: 'none' }}>+91 77108 36333</a></div>
+            <div><strong>Trust &amp; Safety Support:</strong> <a href="mailto:support@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>support@letsmeet.in</a></div>
+            <div><strong>Statutory Grievance Email:</strong> <a href="mailto:grievance@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>grievance@letsmeet.in</a></div>
+            <div><strong>Office Address:</strong> B-402, Spectrum Tower, Mindspace, Malad West, Mumbai, Maharashtra 400064, India</div>
+            <div style={{ marginTop: '6px' }}><strong>Online Grievance Form:</strong> <NavLink to="/grievance" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>File Incident Report</NavLink></div>
           </div>
         </section>
       </div>

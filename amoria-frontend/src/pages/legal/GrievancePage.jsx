@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import LegalLayout from './LegalLayout';
 import { legalApi } from '../../api';
 import { useToast } from '../../context/ToastContext';
@@ -13,6 +13,7 @@ import {
   Building,
   Mail,
   User,
+  Phone,
   FileText
 } from 'lucide-react';
 import { PrimaryButton } from '../../components/ui/Buttons';
@@ -132,7 +133,7 @@ export const GrievancePage = () => {
                 <User size={14} /> Name & Designation
               </div>
               <div style={{ fontWeight: '700', color: 'var(--color-text-primary)' }}>
-                {metadata?.grievanceOfficerName || 'Designated Grievance Officer'}
+                {metadata?.grievanceOfficerName || 'Shwetlana Wavare'}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
                 {metadata?.grievanceOfficerDesignation || 'Chief Compliance & Grievance Officer'}
@@ -144,22 +145,25 @@ export const GrievancePage = () => {
                 <Building size={14} /> Entity & Registered Seat
               </div>
               <div style={{ fontWeight: '700', color: 'var(--color-text-primary)' }}>
-                {metadata?.operatorLegalName || "Let's Meet Technologies LLP / Private Limited"}
+                {metadata?.operatorLegalName || "Let's Meet Technologies Private Limited"}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                {metadata?.registeredAddress || 'Registered Office, Corporate Hub, Maharashtra, India'}
+                {metadata?.registeredAddress || 'B-402, Spectrum Tower, Mindspace, Malad West, Mumbai, Maharashtra 400064, India'}
               </div>
             </div>
 
             <div style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-surface-subtle)', border: '1px solid var(--color-border)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-text-tertiary)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', marginBottom: '4px' }}>
-                <Mail size={14} /> Contact & Portal
+                <Mail size={14} /> Direct Contacts & Phone
               </div>
               <div style={{ fontWeight: '700', color: 'var(--color-primary)' }}>
-                {metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}
+                <a href="tel:+917710836333" style={{ color: 'var(--color-primary)', textDecoration: 'none' }}>+91 77108 36333</a>
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                Support Desk: {metadata?.supportEmail || 'support@letsmeet.in'}
+                Grievance: {metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+                Support: {metadata?.supportEmail || 'support@letsmeet.in'}
               </div>
             </div>
           </div>
