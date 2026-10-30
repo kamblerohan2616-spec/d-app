@@ -3,7 +3,6 @@ import { NavLink } from 'react-router-dom';
 import {
   Briefcase,
   Users,
-  Compass,
   ShieldCheck,
   Sparkles,
   Lock,
@@ -20,10 +19,8 @@ import {
   Network,
   Rocket,
   Shield,
-  Award,
 } from 'lucide-react';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
-import { VerificationBadge } from '../components/ui/Badges';
 import { useTranslation } from '../i18n/LanguageContext';
 import './LandingPage.css';
 
@@ -334,75 +331,6 @@ export const LandingPage = () => {
               <Briefcase size={16} color="var(--color-primary)" />
               <span>Collaborations &amp; Real Meetups</span>
             </span>
-          </div>
-        </div>
-
-        {/* Right Column: Visual Product Showcase Card */}
-        <div className="landing-hero-right">
-          <div className="landing-product-card card-lift">
-            <div className="landing-product-image-wrap">
-              <img
-                src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=800"
-                alt="Let's Meet Professional Community Member"
-                className="landing-product-img"
-              />
-              <div className="landing-badge-top-right">
-                <VerificationBadge status="APPROVED" size="sm" />
-              </div>
-              <div className="landing-badge-bottom-left">
-                <div
-                  style={{
-                    backgroundColor: 'rgba(15, 23, 42, 0.85)',
-                    backdropFilter: 'blur(8px)',
-                    color: '#FFFFFF',
-                    padding: '4px 10px',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: '11.5px',
-                    fontWeight: '700',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Award size={13} color="#FBBF24" />
-                  <span>Verified Professional</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Profile Info */}
-            <div className="landing-product-body">
-              <div>
-                <h3 className="landing-product-name">Aanya Verma, 28</h3>
-                <div className="landing-product-meta">
-                  <span className="landing-product-meta-item">
-                    <Compass size={14} color="var(--color-text-tertiary)" /> Architect &amp; Urban Designer
-                  </span>
-                  <span className="landing-product-meta-item">
-                    <MapPin size={14} color="var(--color-text-tertiary)" /> Mumbai
-                  </span>
-                </div>
-              </div>
-
-              {/* Shared Interests & Collaboration Box */}
-              <div className="landing-alignment-box">
-                <span className="landing-alignment-label">Professional &amp; Community Interests:</span>
-                <div className="landing-alignment-list">
-                  <div className="landing-alignment-row">
-                    <span>Sustainable Architecture &amp; Urbanism</span>
-                    <strong>Active</strong>
-                  </div>
-                  <div className="landing-alignment-row">
-                    <span>Startup Networking &amp; Creative Circles</span>
-                    <strong>Collaborator</strong>
-                  </div>
-                  <div className="landing-alignment-row">
-                    <span>Weekend City Explorer Meetups</span>
-                    <strong>Organizer</strong>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
