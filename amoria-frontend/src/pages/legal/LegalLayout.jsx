@@ -303,7 +303,7 @@ export const LegalLayout = ({ children, title, subtitle, badgeText = 'Statutory 
             </div>
             <div>•</div>
             <div>
-              <strong>Officer:</strong> {metadata?.grievanceOfficerName || "Shwetlana Wavare"} (<a href="tel:+917710836333" style={{ color: 'var(--color-primary, #B8324F)', textDecoration: 'none', fontWeight: '600' }}>+91 77108 36333</a>)
+              <strong>Officer:</strong> {metadata?.grievanceOfficerName || "Shwetlana Hanumant Wavare"} (<a href="tel:+917710836333" style={{ color: 'var(--color-primary, #B8324F)', textDecoration: 'none', fontWeight: '600' }}>+91 77108 36333</a>)
             </div>
             <div>•</div>
             <div>

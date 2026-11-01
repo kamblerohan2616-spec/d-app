@@ -133,7 +133,7 @@ export const GrievancePage = () => {
                 <User size={14} /> Name & Designation
               </div>
               <div style={{ fontWeight: '700', color: 'var(--color-text-primary)' }}>
-                {metadata?.grievanceOfficerName || 'Shwetlana Wavare'}
+                {metadata?.grievanceOfficerName || 'Shwetlana Hanumant Wavare'}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
                 {metadata?.grievanceOfficerDesignation || 'Chief Compliance & Grievance Officer'}

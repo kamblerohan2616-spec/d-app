@@ -50,7 +50,7 @@ public class LegalService {
     @Value("${app.legal.support-email:support@letsmeet.in}")
     private String supportEmail;
 
-    @Value("${app.legal.grievance-officer-name:Shwetlana Wavare}")
+    @Value("${app.legal.grievance-officer-name:Shwetlana Hanumant Wavare}")
     private String grievanceOfficerName;
 
     @Value("${app.legal.grievance-email:grievance@letsmeet.in}")

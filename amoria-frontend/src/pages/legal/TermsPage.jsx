@@ -272,7 +272,7 @@ export const TermsPage = () => {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px', fontSize: '13.5px', color: '#374151' }}>
               <div>
                 <span style={{ color: '#6B7280' }}>Officer Name: </span>
-                <strong style={{ color: '#111827' }}>Shwetlana Wavare</strong>
+                <strong style={{ color: '#111827' }}>Shwetlana Hanumant Wavare</strong>
               </div>
               <div>
                 <span style={{ color: '#6B7280' }}>Designation: </span>

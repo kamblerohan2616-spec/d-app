@@ -234,7 +234,7 @@ export const PrivacyPage = () => {
             fontSize: '14px',
             lineHeight: 1.7,
           }}>
-            <div><strong>Full Name:</strong> Shwetlana Wavare</div>
+            <div><strong>Full Name:</strong> Shwetlana Hanumant Wavare</div>
             <div><strong>Designation:</strong> Chief Compliance, Grievance &amp; Data Protection Officer</div>
             <div><strong>Entity:</strong> Let's Meet Technologies</div>
             <div><strong>Official Contact Number:</strong> <a href="tel:+917710836333" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600', textDecoration: 'none' }}>+91 77108 36333</a></div>

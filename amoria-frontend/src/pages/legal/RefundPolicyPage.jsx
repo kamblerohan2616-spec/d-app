@@ -188,7 +188,7 @@ export const RefundPolicyPage = () => {
             fontSize: '14px',
             lineHeight: 1.7,
           }}>
-            <div><strong>Billing &amp; Compliance Officer:</strong> Shwetlana Wavare</div>
+            <div><strong>Billing &amp; Compliance Officer:</strong> Shwetlana Hanumant Wavare</div>
             <div><strong>Entity:</strong> Let's Meet Technologies</div>
             <div><strong>Direct Contact Phone:</strong> <a href="tel:+917710836333" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600', textDecoration: 'none' }}>+91 77108 36333</a></div>
             <div><strong>Customer Support Email:</strong> <a href="mailto:support@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>support@letsmeet.in</a></div>

@@ -411,7 +411,7 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
                 Contact for Further Details:
               </div>
               <div>
-                Contact: <strong>Shwetlana Wavare</strong>{' — '}
+                Contact: <strong>Shwetlana Hanumant Wavare</strong>{' — '}
                 <a href="tel:+917710836333" style={{ color: '#B8324F', fontWeight: '700', textDecoration: 'none' }}>
                   +91 77108 36333
                 </a>

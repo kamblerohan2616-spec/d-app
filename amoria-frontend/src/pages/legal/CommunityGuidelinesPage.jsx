@@ -165,7 +165,7 @@ export const CommunityGuidelinesPage = () => {
             fontSize: '14px',
             lineHeight: 1.7,
           }}>
-            <div><strong>Compliance &amp; Safety Officer:</strong> Shwetlana Wavare</div>
+            <div><strong>Compliance &amp; Safety Officer:</strong> Shwetlana Hanumant Wavare</div>
             <div><strong>Entity:</strong> Let's Meet Technologies</div>
             <div><strong>Official Direct Phone:</strong> <a href="tel:+917710836333" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600', textDecoration: 'none' }}>+91 77108 36333</a></div>
             <div><strong>Trust &amp; Safety Support:</strong> <a href="mailto:support@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>support@letsmeet.in</a></div>

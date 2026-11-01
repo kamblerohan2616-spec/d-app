@@ -235,7 +235,7 @@ export const LegalHubPage = () => {
               <strong style={{ fontSize: '14px', color: 'var(--color-text-primary)' }}>Compliance &amp; Support Contacts:</strong>
             </div>
             <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>
-              Compliance Officer: <strong>Shwetlana Wavare</strong><br />
+              Compliance Officer: <strong>Shwetlana Hanumant Wavare</strong><br />
               Direct Phone: <a href="tel:+917710836333" style={{ color: 'var(--color-primary)', textDecoration: 'none', fontWeight: '600' }}>+91 77108 36333</a><br />
               Grievance Email: <strong>{metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}</strong><br />
               Customer Support: <strong>{metadata?.supportEmail || 'support@letsmeet.in'}</strong>

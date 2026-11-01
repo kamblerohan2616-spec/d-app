@@ -709,7 +709,7 @@ export const MembershipPage = () => {
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                                   <div>
                                     <span style={{ color: '#6B7280' }}>Contact: </span>
-                                    <strong style={{ color: '#1F2937' }}>Shwetlana Wavare</strong>{' — '}
+                                    <strong style={{ color: '#1F2937' }}>Shwetlana Hanumant Wavare</strong>{' — '}
                                     <a href="tel:+917710836333" style={{ color: '#B8324F', fontWeight: '700', textDecoration: 'none' }}>
                                       +91 77108 36333
                                     </a>
@@ -762,7 +762,7 @@ export const MembershipPage = () => {
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px', fontSize: '12.5px' }}>
                 <div>
                   <span style={{ color: 'var(--color-text-tertiary)' }}>Contact: </span>
-                  <strong style={{ color: '#1F242C' }}>Shwetlana Wavare</strong>{' '}
+                  <strong style={{ color: '#1F242C' }}>Shwetlana Hanumant Wavare</strong>{' '}
                   <a href="tel:+917710836333" style={{ color: '#B8324F', fontWeight: '700', textDecoration: 'none', marginLeft: '4px' }}>
                     +91 77108 36333
                   </a>
