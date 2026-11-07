@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
   Briefcase,
   Users,
+  Compass,
   ShieldCheck,
   Sparkles,
   Lock,
@@ -19,8 +20,10 @@ import {
   Network,
   Rocket,
   Shield,
+  Award,
 } from 'lucide-react';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
+import { VerificationBadge } from '../components/ui/Badges';
 import { useTranslation } from '../i18n/LanguageContext';
 import './LandingPage.css';
 
@@ -83,8 +86,8 @@ export const LandingPage = () => {
 
           {/* Desktop Navigation CTAs & Language Selector */}
           <div className="landing-header-desktop-actions">
-            <a
-              href="#how-it-works"
+            <NavLink
+              to="/meetups"
               style={{
                 fontSize: '13.5px',
                 fontWeight: '600',
@@ -95,8 +98,8 @@ export const LandingPage = () => {
                 transition: 'color var(--transition-fast)',
               }}
             >
-              {t('landing.ctaHowItWorks', 'How It Works')}
-            </a>
+              {t('landing.ctaSecondary', 'Explore Meetups')}
+            </NavLink>
 
             {/* Desktop Language Selector Dropdown */}
             <div style={{ position: 'relative' }}>
@@ -180,17 +183,17 @@ export const LandingPage = () => {
             </div>
 
             <NavLink to="/login">
-              <SecondaryButton size="sm">{t('landing.ctaSignIn', 'Sign In')}</SecondaryButton>
+              <SecondaryButton size="sm">{t('landing.ctaSignIn', 'Member Sign In')}</SecondaryButton>
             </NavLink>
-            <NavLink to="/meetups">
-              <PrimaryButton size="sm">{t('landing.ctaSecondary', 'Explore Meetups')}</PrimaryButton>
+            <NavLink to="/register">
+              <PrimaryButton size="sm">{t('landing.ctaPrimary', 'Discover Your Community')}</PrimaryButton>
             </NavLink>
           </div>
 
           {/* Mobile Header Actions (Sign In + Hamburger Toggle) */}
           <div className="landing-header-mobile-actions">
             <NavLink to="/login" className="landing-mobile-signin-btn">
-              {t('landing.ctaSignIn', 'Sign In')}
+              {t('landing.ctaSignIn', 'Member Sign In')}
             </NavLink>
             <button
               type="button"
@@ -217,10 +220,16 @@ export const LandingPage = () => {
               </div>
 
               {/* Primary Mobile CTAs */}
-              <NavLink to="/meetups" onClick={() => setMobileMenuOpen(false)} style={{ textDecoration: 'none' }}>
+              <NavLink to="/register" onClick={() => setMobileMenuOpen(false)}>
                 <PrimaryButton fullWidth size="lg" icon={ArrowRight}>
-                  {t('landing.ctaSecondary', 'Explore Meetups')}
+                  {t('landing.ctaPrimary', 'Discover Your Community')}
                 </PrimaryButton>
+              </NavLink>
+
+              <NavLink to="/meetups" onClick={() => setMobileMenuOpen(false)} style={{ textDecoration: 'none' }}>
+                <SecondaryButton fullWidth size="md">
+                  {t('landing.ctaSecondary', 'Explore Meetups')}
+                </SecondaryButton>
               </NavLink>
 
               {/* Language Switcher Bar */}
@@ -259,7 +268,7 @@ export const LandingPage = () => {
                   className="landing-drawer-link"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  <span>{t('landing.ctaSignIn', 'Sign In')}</span>
+                  <span>{t('landing.ctaSignIn', 'Member Sign In')}</span>
                   <ArrowRight size={15} color="var(--color-text-tertiary)" />
                 </NavLink>
                 <NavLink
@@ -290,68 +299,142 @@ export const LandingPage = () => {
         <div className="landing-hero-left">
           <div className="landing-hero-badge">
             <Sparkles size={13} style={{ flexShrink: 0 }} />
-            <span>{t('landing.heroBadge', 'CURATED IN-PERSON MEETUPS & EVENTS')}</span>
+            <span>{t('landing.heroBadge', 'A NEW WAY TO CONNECT')}</span>
           </div>
 
           <h1 className="landing-hero-title">
-            {t('landing.heroTitle', 'Discover Curated Meetups. Build Professional Connections. Attend In-Person Events.')}
+            {t('landing.heroTitle', 'Meet People. Build Connections. Create Opportunities.')}
           </h1>
 
           <p className="landing-hero-subtitle">
             {t(
               'landing.heroSubtitle',
-              'Book verified digital admission passes for curated executive mixers, industry workshops, and community meetups in premier venues across India with transparent pricing.'
+              'Discover professionals, connect with like-minded people, organize meaningful meetings, and explore new business and social opportunities.'
             )}
           </p>
 
           <div className="landing-hero-ctas">
-            <NavLink to="/meetups">
+            <NavLink to="/register">
               <PrimaryButton size="lg" icon={ArrowRight}>
-                {t('landing.ctaPrimary', 'Explore Upcoming Meetups')}
+                {t('landing.ctaPrimary', 'Discover Your Community')}
               </PrimaryButton>
+            </NavLink>
+            <NavLink to="/meetups">
+              <SecondaryButton size="lg">
+                {t('landing.ctaSecondary', 'Explore Meetups')}
+              </SecondaryButton>
             </NavLink>
           </div>
 
           {/* Supporting line */}
           <div className="landing-supporting-line">
-            <span>{t('landing.supportingLine', 'Verified In-Person Meetups · Industry Mixers · Digital QR Passes')}</span>
+            <span>{t('landing.supportingLine', 'Business Networking · Real Connections · Community Meetups')}</span>
           </div>
 
           {/* Trust Badges */}
           <div className="landing-trust-badges">
             <span className="landing-trust-item">
               <ShieldCheck size={16} color="var(--color-accent-gold)" />
-              <span>Official Dynamic QR Admission Passes</span>
+              <span>Verified Professionals &amp; Members</span>
             </span>
             <span className="landing-trust-item">
               <Lock size={16} color="var(--color-primary)" />
-              <span>Secure PhonePe &amp; UPI Checkout</span>
+              <span>Privacy &amp; Profile Control</span>
             </span>
             <span className="landing-trust-item">
               <Briefcase size={16} color="var(--color-primary)" />
-              <span>100% Verified Venues &amp; Organizers</span>
+              <span>Collaborations &amp; Real Meetups</span>
             </span>
+          </div>
+        </div>
+
+        {/* Right Column: Visual Product Showcase Card */}
+        <div className="landing-hero-right">
+          <div className="landing-product-card card-lift">
+            <div className="landing-product-image-wrap">
+              <img
+                src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=800"
+                alt="Let's Meet Professional Community Member"
+                className="landing-product-img"
+              />
+              <div className="landing-badge-top-right">
+                <VerificationBadge status="APPROVED" size="sm" />
+              </div>
+              <div className="landing-badge-bottom-left">
+                <div
+                  style={{
+                    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                    backdropFilter: 'blur(8px)',
+                    color: '#FFFFFF',
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-full)',
+                    fontSize: '11.5px',
+                    fontWeight: '700',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <Award size={13} color="#FBBF24" />
+                  <span>Verified Professional</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Profile Info */}
+            <div className="landing-product-body">
+              <div>
+                <h3 className="landing-product-name">Aanya Verma, 28</h3>
+                <div className="landing-product-meta">
+                  <span className="landing-product-meta-item">
+                    <Compass size={14} color="var(--color-text-tertiary)" /> Architect &amp; Urban Designer
+                  </span>
+                  <span className="landing-product-meta-item">
+                    <MapPin size={14} color="var(--color-text-tertiary)" /> Mumbai
+                  </span>
+                </div>
+              </div>
+
+              {/* Shared Interests & Collaboration Box */}
+              <div className="landing-alignment-box">
+                <span className="landing-alignment-label">Professional &amp; Community Interests:</span>
+                <div className="landing-alignment-list">
+                  <div className="landing-alignment-row">
+                    <span>Sustainable Architecture &amp; Urbanism</span>
+                    <strong>Active</strong>
+                  </div>
+                  <div className="landing-alignment-row">
+                    <span>Startup Networking &amp; Creative Circles</span>
+                    <strong>Collaborator</strong>
+                  </div>
+                  <div className="landing-alignment-row">
+                    <span>Weekend City Explorer Meetups</span>
+                    <strong>Organizer</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Event Categories & Experience Section */}
+      {/* 3. People-Discovery Section */}
       <section className="landing-pillars-section">
         <div className="landing-pillars-inner">
           <div className="landing-section-header">
             <h2 className="landing-section-title">
-              {t('landing.discoveryTitle', 'Curated Meetup Categories & Community Experiences')}
+              {t('landing.discoveryTitle', 'Discover New People. Discover New Opportunities.')}
             </h2>
             <p className="landing-section-subtitle">
               {t(
                 'landing.discoverySubtitle',
-                'Browse admin-managed in-person gatherings designed for industry networking, hands-on masterclasses, and common interest circles across major cities.'
+                'Meet professionals, expand your social circle, explore shared interests, and discover new opportunities to connect online and offline.'
               )}
             </p>
           </div>
 
           <div className="landing-pillars-grid">
-            {/* Card 1: Business & Executive Mixers */}
+            {/* Card 1: Business & Professional Discovery */}
             <div className="landing-pillar-card card-lift">
               <div
                 className="landing-pillar-icon"
@@ -363,17 +446,17 @@ export const LandingPage = () => {
                 <Briefcase size={22} />
               </div>
               <h3 className="landing-pillar-title">
-                {t('landing.discoveryCard1Title', 'Business & Executive Mixers')}
+                {t('landing.discoveryCard1Title', 'Business & Professional Discovery')}
               </h3>
               <p className="landing-pillar-desc">
                 {t(
                   'landing.discoveryCard1Desc',
-                  'Connect with verified entrepreneurs, corporate leaders, and founders across structured networking roundtables.'
+                  'Discover professionals, entrepreneurs, and people who share your interests, goals, or industry.'
                 )}
               </p>
             </div>
 
-            {/* Card 2: Learning & Skill Masterclasses */}
+            {/* Card 2: Interest-Based Connections */}
             <div className="landing-pillar-card card-lift">
               <div
                 className="landing-pillar-icon"
@@ -385,17 +468,17 @@ export const LandingPage = () => {
                 <Users size={22} />
               </div>
               <h3 className="landing-pillar-title">
-                {t('landing.discoveryCard2Title', 'Learning & Skill Masterclasses')}
+                {t('landing.discoveryCard2Title', 'Interest-Based Connections')}
               </h3>
               <p className="landing-pillar-desc">
                 {t(
                   'landing.discoveryCard2Desc',
-                  'Attend interactive masterclasses, lifestyle seminars, and specialized skill development experiences with verified hosts.'
+                  'Connect with people who share your hobbies, expertise, interests, and passion for new experiences.'
                 )}
               </p>
             </div>
 
-            {/* Card 3: City Explorer & Cultural Gatherings */}
+            {/* Card 3: Grow Your Network */}
             <div className="landing-pillar-card card-lift">
               <div
                 className="landing-pillar-icon"
@@ -407,12 +490,12 @@ export const LandingPage = () => {
                 <Network size={22} />
               </div>
               <h3 className="landing-pillar-title">
-                {t('landing.discoveryCard3Title', 'City Explorer & Cultural Gatherings')}
+                {t('landing.discoveryCard3Title', 'Grow Your Network')}
               </h3>
               <p className="landing-pillar-desc">
                 {t(
                   'landing.discoveryCard3Desc',
-                  'Join curated architectural walks, culinary tastings, and relaxed community mixers in elegant public venues.'
+                  'Build meaningful professional relationships, exchange ideas, and expand your community.'
                 )}
               </p>
             </div>
@@ -420,17 +503,17 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* 4. Journey Section: How Ticketing & Admission Works */}
-      <section id="how-it-works" className="landing-journey-section">
+      {/* 4. Journey Section: From Online Connections to Real-World Opportunities */}
+      <section className="landing-journey-section">
         <div className="landing-journey-inner">
           <div className="landing-section-header">
             <h2 className="landing-section-title">
-              {t('landing.journeyTitle', "How Let's Meet Ticketing & Admission Works")}
+              {t('landing.journeyTitle', 'From Online Connections to Real-World Opportunities')}
             </h2>
             <p className="landing-section-subtitle">
               {t(
                 'landing.journeySubtitle',
-                'Seamless event reservation, secure PhonePe payment processing, and single-use digital QR check-in.'
+                'Discover people online, start conversations, explore common interests, and participate in professional and social meetups.'
               )}
             </p>
           </div>
@@ -440,12 +523,12 @@ export const LandingPage = () => {
             <div className="landing-journey-card">
               <div className="landing-journey-badge">01</div>
               <h3 className="landing-journey-title">
-                {t('landing.journeyStep1Title', 'Select Your Meetup')}
+                {t('landing.journeyStep1Title', 'Connect Online')}
               </h3>
               <p className="landing-journey-desc">
                 {t(
                   'landing.journeyStep1Desc',
-                  'Explore scheduled city gatherings with verified dates, agendas, and clear venue capacities.'
+                  'Discover people and professionals who share your interests, goals, or community.'
                 )}
               </p>
             </div>
@@ -454,12 +537,12 @@ export const LandingPage = () => {
             <div className="landing-journey-card">
               <div className="landing-journey-badge">02</div>
               <h3 className="landing-journey-title">
-                {t('landing.journeyStep2Title', 'Book with PhonePe & UPI')}
+                {t('landing.journeyStep2Title', 'Start a Conversation')}
               </h3>
               <p className="landing-journey-desc">
                 {t(
                   'landing.journeyStep2Desc',
-                  'Transparent checkout in Indian Rupees (INR) with itemized GST invoices and non-recurring billing.'
+                  'Exchange ideas, introduce yourself, and explore opportunities to connect.'
                 )}
               </p>
             </div>
@@ -468,12 +551,12 @@ export const LandingPage = () => {
             <div className="landing-journey-card">
               <div className="landing-journey-badge">03</div>
               <h3 className="landing-journey-title">
-                {t('landing.journeyStep3Title', 'Receive Your QR Pass')}
+                {t('landing.journeyStep3Title', 'Join Community Meetups')}
               </h3>
               <p className="landing-journey-desc">
                 {t(
                   'landing.journeyStep3Desc',
-                  'Instantly receive your single-use verifiable digital QR pass stored securely in your My Tickets dashboard.'
+                  'Participate in business networking events, workshops, group activities, and social gatherings.'
                 )}
               </p>
             </div>
@@ -482,12 +565,12 @@ export const LandingPage = () => {
             <div className="landing-journey-card">
               <div className="landing-journey-badge">04</div>
               <h3 className="landing-journey-title">
-                {t('landing.journeyStep4Title', 'Attend with Concierge Check-In')}
+                {t('landing.journeyStep4Title', 'Create Real-World Opportunities')}
               </h3>
               <p className="landing-journey-desc">
                 {t(
                   'landing.journeyStep4Desc',
-                  'Present your dynamic QR token at the event entrance for instant concierge scanning and verified entry.'
+                  'Turn meaningful conversations into collaborations, shared experiences, and lasting professional or social connections.'
                 )}
               </p>
             </div>
@@ -495,73 +578,73 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* 5. Trust, Safety & Compliance Section */}
+      {/* 5. Trust, Safety & Privacy Section */}
       <section className="landing-safety-section">
         <div className="landing-section-header">
           <h2 className="landing-section-title">
-            {t('landing.trustTitle', 'Platform Safety, Legal Compliance & Consumer Protection')}
+            {t('landing.trustTitle', 'A Community Built on Trust, Safety & Respect')}
           </h2>
           <p className="landing-section-subtitle">
             {t(
               'landing.trustSubtitle',
-              'Operated in strict adherence to Indian digital consumer protection, intermediary rules, and data fiduciary regulations.'
+              'A welcoming space to discover people, build professional and social connections, and participate in community experiences with confidence.'
             )}
           </p>
         </div>
 
         <div className="landing-safety-grid">
-          {/* Card 1: Right of Admission Reserved */}
+          {/* Card 1: Community Standards */}
           <div className="landing-safety-card card-lift">
             <ShieldCheck size={26} color="var(--color-accent-gold)" className="landing-safety-card-icon" />
             <h4 className="landing-safety-card-title">
-              {t('landing.trustCard1Title', 'Right of Admission Reserved (ROAR)')}
+              {t('landing.trustCard1Title', 'Community Standards')}
             </h4>
             <p className="landing-safety-card-desc">
               {t(
                 'landing.trustCard1Desc',
-                'Admin-managed events enforce strict professional decorum, venue security, and zero-tolerance harassment policies.'
+                'Clear community guidelines help members interact respectfully and responsibly.'
               )}
             </p>
           </div>
 
-          {/* Card 2: DPDP Act 2023 Data Privacy */}
+          {/* Card 2: Privacy & Profile Control */}
           <div className="landing-safety-card card-lift">
             <EyeOff size={26} color="var(--color-primary)" className="landing-safety-card-icon" />
             <h4 className="landing-safety-card-title">
-              {t('landing.trustCard2Title', 'DPDP Act 2023 Data Privacy')}
+              {t('landing.trustCard2Title', 'Privacy & Profile Control')}
             </h4>
             <p className="landing-safety-card-desc">
               {t(
                 'landing.trustCard2Desc',
-                'We uphold strict data minimization principles. We never sell personal data or scrape private phone contacts.'
+                'Understand your privacy choices and manage your profile information using the controls available in the application.'
               )}
             </p>
           </div>
 
-          {/* Card 3: Secure PhonePe & UPI Gateway */}
+          {/* Card 3: Respectful Connections */}
           <div className="landing-safety-card card-lift">
             <Lock size={26} color="var(--color-primary)" className="landing-safety-card-icon" />
             <h4 className="landing-safety-card-title">
-              {t('landing.trustCard3Title', 'Secure PhonePe & UPI Gateway')}
+              {t('landing.trustCard3Title', 'Respectful Connections')}
             </h4>
             <p className="landing-safety-card-desc">
               {t(
                 'landing.trustCard3Desc',
-                'All payments are processed via RBI-authorized payment aggregators with PCI-DSS Level 1 bank-grade encryption.'
+                'Encourage professional courtesy, consent, respectful communication, and responsible community behaviour.'
               )}
             </p>
           </div>
 
-          {/* Card 4: Fair Cancellation & 24h Refunds */}
+          {/* Card 4: Safer In-Person Meetups */}
           <div className="landing-safety-card card-lift">
             <Calendar size={26} color="var(--color-success)" className="landing-safety-card-icon" />
             <h4 className="landing-safety-card-title">
-              {t('landing.trustCard4Title', 'Fair Cancellation & 24h Refunds')}
+              {t('landing.trustCard4Title', 'Safer In-Person Meetups')}
             </h4>
             <p className="landing-safety-card-desc">
               {t(
                 'landing.trustCard4Desc',
-                'Enjoy hassle-free 100% full refunds for event cancellations submitted at least 24 hours prior to scheduled start time.'
+                'Help participants understand event details, organiser instructions, and appropriate safety precautions before meeting in person.'
               )}
             </p>
           </div>
@@ -572,23 +655,23 @@ export const LandingPage = () => {
       <section className="landing-cta-banner-section">
         <div className="landing-cta-banner-inner">
           <h2 className="landing-cta-banner-title">
-            {t('landing.ctaBannerTitle', 'Ready to Attend Your Next In-Person Meetup?')}
+            {t('landing.ctaBannerTitle', 'Ready to Meet Your People?')}
           </h2>
           <p className="landing-cta-banner-subtitle">
             {t(
               'landing.ctaBannerSubtitle',
-              'Join verified professionals and community members for enriching networking events, workshops, and community experiences.'
+              'Join a growing community to discover professionals, build connections, explore new opportunities, and experience exciting meetups.'
             )}
           </p>
           <div className="landing-cta-banner-btn-wrap">
-            <NavLink to="/meetups">
+            <NavLink to="/register">
               <PrimaryButton size="lg" icon={ArrowRight}>
-                {t('landing.ctaBannerBtn', 'Explore Upcoming Meetups')}
+                {t('landing.ctaBannerBtn', 'Join the Community')}
               </PrimaryButton>
             </NavLink>
           </div>
           <div className="landing-supporting-line" style={{ marginTop: '4px' }}>
-            <span>{t('landing.ctaBannerSupporting', 'Verified Meetups · Secure PhonePe Checkout · Instant QR Passes')}</span>
+            <span>{t('landing.ctaBannerSupporting', 'Discover People · Build Connections · Experience More')}</span>
           </div>
         </div>
       </section>
@@ -612,10 +695,10 @@ export const LandingPage = () => {
                 </span>
               </div>
               <p style={{ fontSize: '12.5px', fontWeight: '700', color: 'var(--color-primary)', textTransform: 'uppercase', letterSpacing: '0.04em', margin: 0 }}>
-                Curated In-Person Meetups &amp; Professional Networking Events
+                Business Networking &amp; Real-Life Connections
               </p>
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.6, margin: 0 }}>
-                Book verified digital admission passes for curated executive mixers, industry workshops, and community meetups in premier venues across India with transparent pricing.
+                Discover professionals, connect with like-minded people, organize meaningful meetings, and explore new business and social opportunities.
               </p>
               <div
                 style={{
@@ -642,7 +725,7 @@ export const LandingPage = () => {
               <h4 style={{ fontSize: '13px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-primary)' }}>
                 Platform
               </h4>
-              <NavLink to="/login" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Sign In</NavLink>
+              <NavLink to="/login" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Member Sign In</NavLink>
               <NavLink to="/register" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Join the Community</NavLink>
               <NavLink to="/meetups" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Community Meetups</NavLink>
               <NavLink to="/membership" style={{ fontSize: '13px', color: 'var(--color-text-secondary)', textDecoration: 'none' }}>Membership &amp; Passes</NavLink>
@@ -696,7 +779,7 @@ export const LandingPage = () => {
               © {new Date().getFullYear()} Let's Meet Technologies. All rights reserved. Registered under the laws of the Republic of India.
             </p>
             <p style={{ margin: 0 }}>
-              Governed under Information Technology Act, 2000, IT Rules 2021 &amp; DPDP Act, 2023. Payments powered by PhonePe &amp; UPI.
+              Governed under Information Technology Act, 2000, IT Rules 2021 &amp; DPDP Act, 2023. Payments powered by Razorpay.
             </p>
           </div>
         </div>

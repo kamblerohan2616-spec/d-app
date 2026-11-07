@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { NavLink } from 'react-router-dom';
 import LegalLayout from './LegalLayout';
 import { Shield, Lock, Eye, EyeOff, FileCheck, Database, UserCheck, AlertTriangle } from 'lucide-react';
@@ -62,7 +62,45 @@ export const PrivacyPage = () => {
 
             <div style={{ padding: '16px', borderRadius: 'var(--radius-md, 8px)', backgroundColor: 'var(--color-surface-subtle, #F8F6F2)', border: '1px solid var(--color-border, #E8E5DD)' }}>
               <h4 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
-                B. Meetup Bookings & QR Admission Passes
+                B. Discovery Profile & Intentional Compatibility Responses
+              </h4>
+              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                City, state/country, relationship intentions (e.g. Marriage, Serious Partnership), profession, education, height, personal bios, questionnaire responses across our 5 Compatibility Pillars (Relationship Intentions, Values & Family, Lifestyle Rhythms, Interests, and Proximity), and matchmaker preferences.
+              </p>
+            </div>
+
+            <div style={{ padding: '16px', borderRadius: 'var(--radius-md, 8px)', backgroundColor: 'var(--color-surface-subtle, #F8F6F2)', border: '1px solid var(--color-border, #E8E5DD)' }}>
+              <h4 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
+                C. Profile Photographs & Private Photo Shield
+              </h4>
+              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                Photographs you deliberately upload to your public profile gallery. If you designate photos to your Private Shield gallery, they remain encrypted and blurred, displayed only to specific members whom you explicitly approve.
+              </p>
+            </div>
+
+            <div style={{ padding: '16px', borderRadius: 'var(--radius-md, 8px)', backgroundColor: 'var(--color-surface-subtle, #F8F6F2)', border: '1px solid var(--color-border, #E8E5DD)' }}>
+              <h4 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
+                D. Communications, Chats & Calling Metadata
+              </h4>
+              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                Direct text messages exchanged with accepted matches, structured date invitations, read receipts, and online status.
+                <br /><br />
+                <strong>Audio/Video Calls:</strong> Our audio and video calling utilizes secure peer-to-peer WebRTC signaling. <strong>Let's Meet does NOT record, listen to, or store the audio or video content of your personal calls.</strong> Only technical session signaling metadata (call timestamps, participant IDs, duration) is logged for security and diagnostic purposes.
+              </p>
+            </div>
+
+            <div style={{ padding: '16px', borderRadius: 'var(--radius-md, 8px)', backgroundColor: 'var(--color-surface-subtle, #F8F6F2)', border: '1px solid var(--color-border, #E8E5DD)' }}>
+              <h4 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
+                E. Payment & Transaction References
+              </h4>
+              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                When purchasing memberships, boosts, or meetup tickets, transactions are processed by Razorpay. We receive and store only the transaction reference ID, Razorpay order ID, payment status, amount, and timestamp. <strong>Let's Meet NEVER receives, processes, or stores your credit/debit card numbers, CVVs, or UPI PINs.</strong>
+              </p>
+            </div>
+
+            <div style={{ padding: '16px', borderRadius: 'var(--radius-md, 8px)', backgroundColor: 'var(--color-surface-subtle, #F8F6F2)', border: '1px solid var(--color-border, #E8E5DD)' }}>
+              <h4 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
+                F. Meetup Bookings & QR Admission Passes
               </h4>
               <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
                 Meetup registrations, ticket tiers, attendee names, attendance check-in timestamps, and single-use digital QR tokens used for on-site admission.
@@ -71,16 +109,7 @@ export const PrivacyPage = () => {
 
             <div style={{ padding: '16px', borderRadius: 'var(--radius-md, 8px)', backgroundColor: 'var(--color-surface-subtle, #F8F6F2)', border: '1px solid var(--color-border, #E8E5DD)' }}>
               <h4 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
-                C. Payment & Transaction References
-              </h4>
-              <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
-                When purchasing memberships or meetup tickets, transactions are securely processed by authorized payment partners (PhonePe & UPI). We receive and store only the transaction reference ID, order ID, payment status, amount, and timestamp. <strong>Let's Meet NEVER receives, processes, or stores your credit/debit card numbers, CVVs, or UPI PINs.</strong>
-              </p>
-            </div>
-
-            <div style={{ padding: '16px', borderRadius: 'var(--radius-md, 8px)', backgroundColor: 'var(--color-surface-subtle, #F8F6F2)', border: '1px solid var(--color-border, #E8E5DD)' }}>
-              <h4 style={{ fontSize: '15px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
-                D. Security, Auditing & Consent Logs
+                G. Security, Auditing & Consent Logs
               </h4>
               <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
                 IP address, user-agent headers, session authentication tokens, timestamps of policy acceptance (Terms, Privacy Policy version), and audit logs of administrative actions.
@@ -108,7 +137,7 @@ export const PrivacyPage = () => {
               <li>We do <strong>NOT</strong> mandate or collect Aadhaar, PAN card, or government identity numbers for regular platform participation.</li>
               <li>We do <strong>NOT</strong> track continuous background GPS location. Location is limited to city/state declared by you.</li>
               <li>We do <strong>NOT</strong> scrape or access your device phonebook contacts or private files.</li>
-              <li>We do <strong>NOT</strong> store sensitive payment credentials like CVVs, debit/credit card numbers, or UPI PINs on our servers.</li>
+              <li>We do <strong>NOT</strong> record or store the audio or video of private calls.</li>
               <li>We do <strong>NOT</strong> sell or trade your personal data to advertising networks or data brokers.</li>
             </ul>
           </div>
@@ -123,7 +152,7 @@ export const PrivacyPage = () => {
             Under Sections 4 and 6 of the DPDP Act 2023, we process your personal data on the lawful ground of your <strong>free, specific, informed, unconditional, and unambiguous consent</strong>, as well as for certain legitimate uses:
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Service Delivery:</strong> To verify account access, administer membership benefits, process event ticketing, and manage physical meetups;</li>
+            <li><strong>Service Delivery:</strong> To generate compatibility scores, facilitate respectful introductions, deliver chat and calling, and administer meetups;</li>
             <li><strong>Safety & Integrity:</strong> To prevent harassment, detect fraudulent profiles, enforce community standards, and moderate reported abuse;</li>
             <li><strong>Financial Processing:</strong> To complete ticket purchases, activate subscriptions, and maintain mandatory statutory tax and accounting invoices;</li>
             <li><strong>Legal & Regulatory Compliance:</strong> To comply with lawful orders issued under the IT Act 2000, IT Rules 2021, and directions issued by law enforcement authorities.</li>
@@ -139,7 +168,7 @@ export const PrivacyPage = () => {
             We only disclose your personal data to trusted service providers operating under strict contractual data protection agreements:
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Payment Aggregators & Gateways:</strong> Authorized payment partners (PhonePe & UPI) for processing secure transactions, refunds, and generating GST invoices;</li>
+            <li><strong>Payment Aggregator:</strong> Razorpay Software Private Limited (for processing payments, refunds, and generating tax invoices);</li>
             <li><strong>Cloud Infrastructure & Database Hosting:</strong> Tier-4 certified cloud servers located within Indian data centers with end-to-end encryption;</li>
             <li><strong>Transactional Communications:</strong> Email delivery providers for dispatching verification codes, booking confirmations, and security notices;</li>
             <li><strong>Law Enforcement:</strong> Only when strictly mandated by a valid judicial warrant or written notice issued under Section 91 of the Code of Criminal Procedure, 1973 (or Bharatiya Nagarik Suraksha Sanhita, 2023).</li>
@@ -158,7 +187,7 @@ export const PrivacyPage = () => {
             <li><strong>Encryption in Transit:</strong> All HTTP communications are enforced over TLS 1.3 encryption with modern cipher suites.</li>
             <li><strong>Password Protection:</strong> Passwords are cryptographically hashed using salted BCrypt with high workload factors.</li>
             <li><strong>Access Controls:</strong> Server-side role-based access control (RBAC) ensures administrative and moderation logs are strictly partitioned and audited.</li>
-            <li><strong>Access Token Security:</strong> User sessions and admission passes are authenticated via cryptographically signed JWT tokens with short-lived expiration.</li>
+            <li><strong>Private Photo Shield:</strong> Private photo URLs are protected against unauthorized enumeration and only accessible upon explicit token approval.</li>
           </ul>
         </section>
 
@@ -171,8 +200,8 @@ export const PrivacyPage = () => {
             We retain personal data only for as long as necessary to fulfill the purposes for which it was collected or to comply with statutory legal requirements.
           </p>
           <ul style={{ paddingLeft: '24px', marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <li><strong>Active Accounts:</strong> Profile credentials, verified badges, and event attendance records are retained while your membership remains active.</li>
-            <li><strong>Account Erasure:</strong> When you delete your account, your profile and login credentials are permanently purged or anonymized within 30 days.</li>
+            <li><strong>Active Accounts:</strong> Profile, messages, and photos are retained while your membership remains active.</li>
+            <li><strong>Account Erasure:</strong> When you delete your account, your profile is permanently deactivated, and personal matching records are purged or anonymized.</li>
             <li><strong>Statutory Retention Exceptions:</strong> Financial transaction records, tax invoices, and payment references are retained for the statutory period mandated under the Central Goods and Services Tax Act, 2017 (CGST Act) and the Prevention of Money Laundering Act, 2002 (PMLA).</li>
           </ul>
         </section>
@@ -220,31 +249,25 @@ export const PrivacyPage = () => {
         {/* Section 11 */}
         <section>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--color-primary, #B8324F)', marginBottom: '12px' }}>
-            11. Contact Our Grievance & Compliance Officer
+            11. Contact Our Grievance Officer
           </h2>
           <p>
-            For any questions, clarifications, data rights requests, or grievances regarding this Privacy Policy or your personal data, please contact our designated officer:
+            For any questions, clarifications, or grievances regarding this Privacy Policy or your personal data, please contact our designated officer:
           </p>
           <div style={{
             marginTop: '12px',
-            padding: '18px',
+            padding: '16px',
             borderRadius: 'var(--radius-md, 8px)',
             backgroundColor: 'var(--color-surface-subtle, #F8F6F2)',
             border: '1px solid var(--color-border, #E8E5DD)',
             fontSize: '14px',
-            lineHeight: 1.7,
+            lineHeight: 1.6,
           }}>
-            <div><strong>Full Name:</strong> Shwetlana Hanumant Wavare</div>
-            <div><strong>Designation:</strong> Chief Compliance, Grievance &amp; Data Protection Officer</div>
-            <div><strong>Entity:</strong> Let's Meet Technologies</div>
-            <div><strong>Official Contact Number:</strong> <a href="tel:+917710836333" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600', textDecoration: 'none' }}>+91 77108 36333</a></div>
-            <div><strong>Grievance Email:</strong> <a href="mailto:grievance@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>grievance@letsmeet.in</a></div>
-            <div><strong>Customer Support:</strong> <a href="mailto:support@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>support@letsmeet.in</a></div>
-            <div><strong>Registered Address:</strong> B-402, Spectrum Tower, Mindspace, Malad West, Mumbai, Maharashtra 400064, India</div>
-            <div style={{ marginTop: '6px' }}><strong>Direct Portal:</strong> <NavLink to="/grievance" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Submit Grievance Ticket</NavLink></div>
-            <div style={{ marginTop: '6px', fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-              <strong>Statutory SLA:</strong> Acknowledged within 24 hours; resolved within 15 calendar days under Rule 3(2) of the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021.
-            </div>
+            <strong>Grievance Officer:</strong> Designate Grievance Officer<br />
+            <strong>Company:</strong> Let's Meet Technologies<br />
+            <strong>Email:</strong> <a href="mailto:grievance@letsmeet.in" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>grievance@letsmeet.in</a><br />
+            <strong>Direct Portal:</strong> <NavLink to="/grievance" style={{ color: 'var(--color-primary, #B8324F)', fontWeight: '600' }}>Submit Grievance Ticket</NavLink><br />
+            <strong>Statutory SLA:</strong> Acknowledged within 24 hours; resolved within 15 calendar days under Rule 3(2) of the IT Rules 2021.
           </div>
         </section>
       </div>

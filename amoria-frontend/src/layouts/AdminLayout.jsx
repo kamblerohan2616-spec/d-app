@@ -39,7 +39,7 @@ export const AdminLayout = () => {
     { to: '/admin/users', label: 'User Directory', icon: Users },
     { to: '/admin/verifications', label: 'Verification Queue', icon: ShieldCheck },
     { to: '/admin/reports', label: 'Safety Reports', icon: AlertTriangle },
-    { to: '/admin/matchmaker', label: 'Member Concierge', icon: HeartHandshake },
+    { to: '/admin/matchmaker', label: 'Matchmaker Queue', icon: HeartHandshake },
   ];
 
   // Super Admin restricted tabs
@@ -128,7 +128,7 @@ export const AdminLayout = () => {
       {/* Footer Controls */}
       <div style={{ padding: '16px 12px', borderTop: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
         <NavLink
-          to="/meetups"
+          to="/discover"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -247,7 +247,7 @@ export const AdminLayout = () => {
             Let's Meet Admin
           </div>
           <NavLink
-            to="/meetups"
+            to="/discover"
             style={{ fontSize: '12px', color: 'var(--color-primary)', fontWeight: '600', textDecoration: 'none' }}
           >
             Exit

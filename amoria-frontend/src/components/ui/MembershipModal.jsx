@@ -27,7 +27,8 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
   const navigate = useNavigate();
   const toast = useToast();
   const { user } = useAuth();
-  const price = 499;
+  const isFemale = user?.gender?.toUpperCase() === 'FEMALE';
+  const price = isFemale ? 99 : 499;
 
   const [initiatingPayment, setInitiatingPayment] = useState(false);
   const [showQr, setShowQr] = useState(false);
@@ -270,12 +271,12 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
   };
 
   const benefits = [
-    'For tickets / passes issue',
-    'Official digital pass & ticket generation with QR code',
-    'Access to verified community meetups & networking events',
-    'Instant booking confirmation & ticket issuance',
-    'Direct pass verification at venue entrance',
-    'Priority ticketing assistance & support',
+    'Unlimited daily curated introductions (Beyond Top 5)',
+    'Unlimited chat, voice & video calls',
+    'Direct "Special Interest" notes before connecting',
+    'Priority compatibility engine calibration',
+    'Access to Photo Shield & private gallery requests',
+    'VIP concierge & priority customer support',
   ];
 
   if (!isOpen) return null;
@@ -346,14 +347,14 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
 
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(197, 160, 89, 0.2)', border: '1px solid rgba(197, 160, 89, 0.4)', color: '#E5C07B', fontSize: '11px', fontWeight: '800', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '12px' }}>
             <Sparkles size={12} />
-            Tickets & Passes Desk
+            Elevated Intentional Membership
           </div>
 
           <h2 style={{ fontFamily: 'var(--font-family-display)', fontSize: '24px', fontWeight: '400', margin: '0 0 6px 0', letterSpacing: '-0.02em', color: '#FAF8F5' }}>
-            Official Event Passes & Tickets
+            Unlock Unlimited Connections
           </h2>
           <p style={{ margin: 0, fontSize: '13px', color: '#D4CEBF', lineHeight: 1.45 }}>
-            For tickets / passes issue — Official pass issuance for verified community meetups, conferences, and networking events.
+            You've used all 5 free connections. Upgrade to Premium to continue connecting with exceptional, intentional candidates.
           </p>
         </div>
 
@@ -372,14 +373,21 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
             <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: '4px' }}>
               <div>
                 <h3 style={{ margin: 0, fontFamily: 'var(--font-family-display)', fontSize: '20px', color: '#1A1817' }}>
-                  Let's Meet Pro Pass
+                  Let's Meet Premium
                 </h3>
                 <div style={{ fontSize: '11px', color: '#8C827A', fontWeight: '600', marginTop: '2px' }}>
-                  Standard Pass Rate • Taxes included (18% GST)
+                  {isFemale
+                    ? "Special Women's Privilege Rate • Taxes included (18% GST)"
+                    : "Men's Standard Intentional Rate • Taxes included (18% GST)"}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: '26px', fontWeight: '700', color: '#1A1817' }}>₹{price}</span>
+                {isFemale && (
+                  <span style={{ textDecoration: 'line-through', color: '#8C827A', fontSize: '16px', marginRight: '6px' }}>
+                    ₹499
+                  </span>
+                )}
+                <span style={{ fontSize: '26px', fontWeight: '700', color: isFemale ? '#B8324F' : '#1A1817' }}>₹{price}</span>
                 <span style={{ fontSize: '12px', color: '#8C827A', marginLeft: '3px' }}>/ 1 mo</span>
               </div>
             </div>
@@ -392,33 +400,6 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
                   <span>{b}</span>
                 </div>
               ))}
-            </div>
-
-            {/* Contact for Further Details */}
-            <div
-              style={{
-                marginTop: '14px',
-                padding: '10px 12px',
-                borderRadius: '8px',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid rgba(197, 160, 89, 0.35)',
-                fontSize: '11.5px',
-                color: '#3B3835',
-                lineHeight: 1.5,
-              }}
-            >
-              <div style={{ fontWeight: '700', color: '#1A1817', marginBottom: '3px' }}>
-                Contact for Further Details:
-              </div>
-              <div>
-                Contact: <strong>Shwetlana Hanumant Wavare</strong>{' — '}
-                <a href="tel:+917710836333" style={{ color: '#B8324F', fontWeight: '700', textDecoration: 'none' }}>
-                  +91 77108 36333
-                </a>
-              </div>
-              <div>
-                Email: <a href="mailto:grievance@letsmeet.in" style={{ color: '#B8324F', fontWeight: '600', textDecoration: 'underline' }}>grievance@letsmeet.in</a>
-              </div>
             </div>
           </div>
 

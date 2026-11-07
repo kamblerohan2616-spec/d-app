@@ -136,7 +136,7 @@ public class DataSeeder implements CommandLineRunner {
             adminProfile.setState("CA");
             adminProfile.setCountry("United States");
             adminProfile.setOccupation("Head of Trust & Safety");
-            adminProfile.setRelationshipIntention(RelationshipIntention.COMMUNITY_LOCAL);
+            adminProfile.setRelationshipIntention(RelationshipIntention.COMMITTED_RELATIONSHIP);
             adminProfile.setBio("Platform oversight, trust, concierge stewardship, and community standards.");
             profileRepository.save(adminProfile);
 
@@ -163,18 +163,17 @@ public class DataSeeder implements CommandLineRunner {
         // 1. Synchronize Free Tier
         SubscriptionPlan free = planRepository.findByCode("FREE").orElse(null);
         if (free == null) {
-            free = new SubscriptionPlan("Free Community Pass", "Essential community discovery & meetup browsing", BigDecimal.ZERO, "MONTHLY", 10, 5, false, false);
+            free = new SubscriptionPlan("Free Tier", "Essential intentional discovery & connection", BigDecimal.ZERO, "MONTHLY", 5, 2, false, false);
             free.setCode("FREE");
             free.setDisplayOrder(0);
             free.setIsFeatured(false);
             free.setDurationDays(3650);
-            free.setFeatures("[\"Standard community directory browsing\",\"Access to free community meetups\",\"Public meetup calendar access\"]");
+            free.setFeatures("[\"5 daily curated introductions\",\"Standard matching algorithm\",\"Community meetups browsing\"]");
             free.setFemaleMonthlyPrice(BigDecimal.ZERO);
             free.setFemaleAnnualPrice(BigDecimal.ZERO);
             planRepository.save(free);
         } else {
-            free.setName("Free Community Pass");
-            free.setDescription("Essential community discovery & meetup browsing");
+            free.setName("Free Tier");
             free.setMonthlyPrice(BigDecimal.ZERO);
             free.setAnnualPrice(BigDecimal.ZERO);
             free.setFemaleMonthlyPrice(BigDecimal.ZERO);
@@ -182,38 +181,37 @@ public class DataSeeder implements CommandLineRunner {
             free.setIsActive(true);
             free.setIsPublic(true);
             free.setDisplayOrder(0);
-            free.setFeatures("[\"Standard community directory browsing\",\"Access to free community meetups\",\"Public meetup calendar access\"]");
             planRepository.save(free);
         }
 
-        // 2. Synchronize Single Paid Model: Let's Meet Pro Pass (Uniform ₹499/mo for all members)
+        // 2. Synchronize Single Paid Model: Let's Meet Premium (Male: ₹499, Female: ₹199)
         SubscriptionPlan premium = planRepository.findByCode("PREMIUM").orElse(null);
         if (premium == null) {
-            premium = new SubscriptionPlan("Let's Meet Pro Pass", "All-access community membership with unlimited meetup passes, verified networking directory, and priority reservations", new BigDecimal("499.00"), "MONTHLY", 9999, 9999, true, true);
+            premium = new SubscriptionPlan("Let's Meet Premium", "Elevated intentional membership with full privileges, direct letters, and priority matching", new BigDecimal("499.00"), "MONTHLY", 9999, 9999, true, true);
             premium.setCode("PREMIUM");
             premium.setDisplayOrder(1);
             premium.setIsFeatured(true);
             premium.setDurationDays(30);
             premium.setMonthlyPrice(new BigDecimal("499.00"));
             premium.setAnnualPrice(new BigDecimal("4990.00"));
-            premium.setFemaleMonthlyPrice(new BigDecimal("499.00"));
-            premium.setFemaleAnnualPrice(new BigDecimal("4990.00"));
+            premium.setFemaleMonthlyPrice(new BigDecimal("99.00"));
+            premium.setFemaleAnnualPrice(new BigDecimal("990.00"));
             premium.setIsActive(true);
             premium.setIsPublic(true);
-            premium.setFeatures("[\"Unlimited community meetup & event registrations\",\"Full access to verified member directory\",\"Priority RSVP & early bird passes\",\"Direct coffee chat & collaboration requests\",\"Access to curated professional workshops\",\"Exclusive community host privileges\"]");
+            premium.setFeatures("[\"Unlimited chat, voice & video calls\",\"Unlimited daily curated introductions (Beyond Top 5)\",\"Direct \\\"Special Interest\\\" notes before connecting\",\"Priority compatibility engine calibration\",\"Access to Photo Shield & private gallery requests\",\"Unlimited real-life meeting proposals & community coordination\",\"VIP concierge & priority customer support\",\"Deep neural compatibility alignment\"]");
             planRepository.save(premium);
         } else {
-            premium.setName("Let's Meet Pro Pass");
-            premium.setDescription("All-access community membership with unlimited meetup passes, verified networking directory, and priority reservations");
+            premium.setName("Let's Meet Premium");
+            premium.setDescription("Elevated intentional membership with full privileges, direct letters, and priority matching");
             premium.setMonthlyPrice(new BigDecimal("499.00"));
             premium.setAnnualPrice(new BigDecimal("4990.00"));
-            premium.setFemaleMonthlyPrice(new BigDecimal("499.00"));
-            premium.setFemaleAnnualPrice(new BigDecimal("4990.00"));
+            premium.setFemaleMonthlyPrice(new BigDecimal("99.00"));
+            premium.setFemaleAnnualPrice(new BigDecimal("990.00"));
             premium.setIsActive(true);
             premium.setIsPublic(true);
             premium.setIsFeatured(true);
             premium.setDisplayOrder(1);
-            premium.setFeatures("[\"Unlimited community meetup & event registrations\",\"Full access to verified member directory\",\"Priority RSVP & early bird passes\",\"Direct coffee chat & collaboration requests\",\"Access to curated professional workshops\",\"Exclusive community host privileges\"]");
+            premium.setFeatures("[\"Unlimited chat, voice & video calls\",\"Unlimited daily curated introductions (Beyond Top 5)\",\"Direct \\\"Special Interest\\\" notes before connecting\",\"Priority compatibility engine calibration\",\"Access to Photo Shield & private gallery requests\",\"Unlimited real-life meeting proposals & community coordination\",\"VIP concierge & priority customer support\",\"Deep neural compatibility alignment\"]");
             planRepository.save(premium);
         }
 
@@ -229,7 +227,7 @@ public class DataSeeder implements CommandLineRunner {
             planRepository.save(p);
         });
 
-        log.info("Synchronized single Let's Meet Pro Pass subscription model: ₹499/mo (Uniform pricing for all members)");
+        log.info("Synchronized single premium subscription model: Male ₹499 / Female ₹99");
     }
 
     private void seedInterests() {
@@ -247,69 +245,69 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedDemoMembers(Role userRole) {
-        log.info("Seeding verified community & professional networking profiles...");
+        log.info("Seeding high-fidelity intentional profiles...");
 
         // User 1: Julian
         User julian = createMember("julian.vance@letsmeet.test", "Julian Vance", userRole);
         UserProfile pJulian = createProfile(julian, LocalDate.of(1992, 4, 18), Gender.MALE, "San Francisco", "CA",
                 "Senior Principal Architect", "Master of Architecture, Columbia Univ.",
-                RelationshipIntention.BUSINESS_NETWORKING,
-                "Design Excellence, Sustainable Urbanism, Mentorship",
-                "Community Builder & Mentor",
-                "Architecture sketches, morning trail runs, specialty coffee roasts, non-smoker",
-                "Architecture & Design, Contemporary Art, Sailing & Ocean, Culinary Exploration",
+                RelationshipIntention.MARRIAGE,
+                "Integrity, Empathy, Lifelong Growth, Family First",
+                "Want children within 2-3 years, deeply family-focused",
+                "Morning runner, quiet weekends in Sonoma, passion for slow cooking, non-smoker",
+                "Architecture, Classical Music, Sailing, Culinary Arts",
                 "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=800&auto=format&fit=crop",
-                "Principal Architect designing sustainable community spaces and civic hubs. Looking to connect with urban planners, interior designers, and fellow creators for collaborative design salons and local cultural meetups.");
+                "Dedicated to designing timeless spaces and building an enduring, emotionally grounded partnership. Looking for someone who values deep conversations, intellectual curiosity, and shared Sunday mornings with espresso and classical music.");
 
         // User 2: Elena
         User elena = createMember("elena.rostova@letsmeet.test", "Elena Rostova", userRole);
         UserProfile pElena = createProfile(elena, LocalDate.of(1994, 9, 25), Gender.FEMALE, "San Francisco", "CA",
                 "Classical Concert Pianist & Curator", "Juilliard School of Music",
-                RelationshipIntention.COMMUNITY_LOCAL,
-                "Creative Expression, Community Arts, Musical Education",
-                "Arts Advocate & Youth Mentor",
-                "Classical vinyl sessions, gallery curations, mindful morning walks, herbal tea",
-                "Classical Music, Philosophy & Literature, Contemporary Art, Global Travel",
+                RelationshipIntention.COMMITTED_RELATIONSHIP,
+                "Integrity, Authenticity, Creative Passion, Empathy",
+                "Open to children, focused on partnership foundation",
+                "Pilates, art museum strolls, herbal tea, mindful meditation, non-smoker",
+                "Contemporary Art, Classical Music, Philosophy, Global Travel",
                 "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=800&auto=format&fit=crop",
-                "Concert pianist and community arts curator organizing chamber music evenings and creative circles across the Bay Area. Always keen to meet fellow musicians, writers, and cultural hosts.");
+                "Balancing the rhythm of concert tours with peaceful domestic rituals. Seeking a thoughtful, intentional gentleman who understands artistic dedication and values emotional vulnerability.");
 
         // User 3: Claire
         User claire = createMember("claire.dubois@letsmeet.test", "Claire Dubois", userRole);
         UserProfile pClaire = createProfile(claire, LocalDate.of(1993, 2, 11), Gender.FEMALE, "San Francisco", "CA",
                 "Biotechnology Research Director", "Ph.D. Molecular Biology, Stanford Univ.",
-                RelationshipIntention.PROFESSIONAL_COLLABORATION,
-                "Scientific Rigor, Open Source Science, Women in STEM",
-                "STEM Mentorship & Education",
-                "Distance running, ocean kayaking, science book clubs, non-smoker",
+                RelationshipIntention.MARRIAGE,
+                "Integrity, Intellectual Rigor, Kindness, Family",
+                "Definitely want children, close-knit family values",
+                "Distance runner, ocean kayaking, voracious reader, non-smoker",
                 "Astronomy & Science, Hiking & Trail, Tennis, Wine & Viniculture",
                 "https://images.unsplash.com/photo-1517841905240-472988babdf9?q=80&w=800&auto=format&fit=crop",
-                "Biotechnology research director working on targeted cellular therapies. Keen to network with bioinformatics engineers, academic researchers, and science communicators for roundtables and panels.");
+                "Fascinated by scientific discovery and equally committed to finding a life partner who brings kindness, laughter, and intellectual vitality into everyday moments.");
 
         // User 4: Sophie
         User sophie = createMember("sophie.laurent@letsmeet.test", "Sophie Laurent", userRole);
         UserProfile pSophie = createProfile(sophie, LocalDate.of(1995, 7, 3), Gender.FEMALE, "Berkeley", "CA",
                 "Environmental Policy Advisor", "M.P.P. UC Berkeley",
-                RelationshipIntention.SHARED_INTERESTS_HOBBIES,
-                "Environmental Policy, Climate Resilience, Urban Forestry",
-                "Community Organizer",
-                "Organic farming, ceramic pottery, outdoor backpacking, plant-based culinary",
-                "Hiking & Trail, Mindfulness & Meditation, Architecture & Design, Global Travel",
+                RelationshipIntention.COMMITTED_RELATIONSHIP,
+                "Kindness, Environmental Stewardship, Lifelong Growth",
+                "Open to children in the future",
+                "Farmers markets, backpacking, ceramics, plant-based culinary",
+                "Hiking & Trail, Mindfulness & Meditation, Architecture, Global Travel",
                 "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?q=80&w=800&auto=format&fit=crop",
-                "Environmental policy consultant championing clean mobility and community solar projects. Excited to connect with climate tech founders, hikers, and weekend trail restoration volunteers.");
+                "Working on regenerative urban sustainability. Passionate about mindful living, thoughtful design, and exploring remote coastal trails with someone who feels like home.");
 
         // User 5: Marcus
         User marcus = createMember("marcus.sterling@letsmeet.test", "Marcus Sterling", userRole);
         UserProfile pMarcus = createProfile(marcus, LocalDate.of(1991, 11, 20), Gender.MALE, "San Francisco", "CA",
                 "Managing Director, Clean Energy Fund", "MBA, Harvard Business School",
-                RelationshipIntention.CAREER_MENTORSHIP,
-                "Ethical Investing, Clean Energy, Early-Stage Mentorship",
-                "Social Impact Advisor",
-                "Triathlons, vintage watches, chess strategy, early riser",
-                "Tennis, Sailing & Ocean, Philosophy & Literature, Wine & Viniculture",
+                RelationshipIntention.MARRIAGE,
+                "Integrity, Family First, Discipline, Generosity",
+                "Want children, active family traditions",
+                "Triathlons, vintage watches, chess, early riser",
+                "Tennis, Sailing & Ocean, Philosophy, Wine & Viniculture",
                 "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=800&auto=format&fit=crop",
-                "Clean energy venture partner and angel investor supporting sustainability tech startups. Available for founder mentorship, climate tech fireside chats, and community networking circles.");
+                "Purpose-driven and grounded. I value candid vulnerability, family warmth, and building a shared future defined by mutual respect and high standards.");
 
-        // Seed connection between Julian and Elena so directory and chat screen have active demonstration data
+        // Seed mutual match between Julian and Elena so chat and matches screen have live data
         Like like1 = new Like(julian, elena, ActionType.LIKE);
         Like like2 = new Like(elena, julian, ActionType.LIKE);
         likeRepository.save(like1);
@@ -320,14 +318,14 @@ public class DataSeeder implements CommandLineRunner {
         match.setLastMessageAt(LocalDateTime.now().minusHours(2));
         Match savedMatch = matchRepository.save(match);
 
-        Message msg1 = new Message(savedMatch, julian, "Hi Elena, really enjoyed your work on the community acoustic installation. Would love to collaborate on the upcoming Arts Meetup.", MessageType.TEXT);
-        Message msg2 = new Message(savedMatch, elena, "Thank you, Julian! The spatial acoustics in your latest community hall project were brilliant. We should definitely coordinate on the agenda.", MessageType.TEXT);
-        Message msg3 = new Message(savedMatch, julian, "Sounds wonderful. Let's sync up at the Heritage Café Walk or set up a brief coffee chat this week.", MessageType.TEXT);
+        Message msg1 = new Message(savedMatch, julian, "Hello Elena. Your reflection on classical interpretation resonated deeply with me.", MessageType.TEXT);
+        Message msg2 = new Message(savedMatch, elena, "Thank you, Julian. The acoustic balance in architecture mirrors musical counterpoint closely.", MessageType.TEXT);
+        Message msg3 = new Message(savedMatch, julian, "I couldn't agree more. Would you be open to an espresso at Blue Bottle this Saturday to discuss further?", MessageType.TEXT);
         messageRepository.save(msg1);
         messageRepository.save(msg2);
         messageRepository.save(msg3);
 
-        log.info("Seeded demo members, community connection, and initial collaboration messages.");
+        log.info("Seeded demo members, mutual match, and initial conversation.");
     }
 
     private User createMember(String email, String name, Role role) {

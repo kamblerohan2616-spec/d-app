@@ -33,7 +33,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/profile")
-@Tag(name = "Profile", description = "Member profile, photos, and community preferences")
+@Tag(name = "Profile", description = "Member profile, photos, and intentional dating preferences")
 public class ProfileController {
 
     private final UserProfileService profileService;
@@ -91,7 +91,7 @@ public class ProfileController {
     }
 
     @PutMapping("/preferences")
-    @Operation(summary = "Update member criteria and community preferences")
+    @Operation(summary = "Update intentional partner criteria and matching preferences")
     public ResponseEntity<ApiResponse<UserProfileResponse>> updatePreferences(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @RequestBody UpdatePreferenceRequest request

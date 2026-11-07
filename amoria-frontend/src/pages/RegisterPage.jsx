@@ -144,7 +144,7 @@ export const RegisterPage = () => {
       return 'Please provide your date of birth.';
     }
     if (!formData.relationshipIntention) {
-      return "Please select your primary community or networking focus.";
+      return 'Please select what you\'re looking for.';
     }
 
     // Check age >= 18
@@ -264,10 +264,10 @@ export const RegisterPage = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div style={{ textAlign: 'center', marginBottom: '4px' }}>
         <h2 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '6px' }}>
-          Create Your Account
+          Apply for Membership
         </h2>
         <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
-          Create your profile to start connecting with verified members.
+          Create your verified profile to join intentional introductions.
         </p>
       </div>
 
@@ -671,13 +671,13 @@ export const RegisterPage = () => {
           </div>
         </div>
 
-        {/* ── Community & Networking Focus — 8 Categories ── */}
+        {/* ── Relationship Intention — 8 Categories ── */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <label style={{ fontSize: '12px', fontWeight: '600', color: 'var(--color-text-primary)' }}>
-            Community & Networking Focus *
+            Relationship Intention *
           </label>
           <p style={{ fontSize: '11px', color: 'var(--color-text-muted)', margin: 0, marginBottom: '6px' }}>
-            Choose your primary focus to discover relevant events, meetups, and members
+            Choose your primary connection goal to find compatible members
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '8px' }}>
             {CONNECTION_CATEGORIES.map((item) => {
@@ -895,7 +895,7 @@ export const RegisterPage = () => {
           size="md"
           style={{ marginTop: '8px' }}
         >
-          Create Account
+          Create Member Account
         </PrimaryButton>
       </form>
 

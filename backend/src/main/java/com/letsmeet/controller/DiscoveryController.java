@@ -13,12 +13,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Collections;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/discovery")
-@Tag(name = "Discovery", description = "Curated community feed and event participants")
+@Tag(name = "Discovery", description = "Compatibility-driven partner discovery and curation")
 public class DiscoveryController {
 
     private final DiscoveryService discoveryService;
@@ -28,7 +27,7 @@ public class DiscoveryController {
     }
 
     @GetMapping
-    @Operation(summary = "Get community discovery feed")
+    @Operation(summary = "Get curated discovery candidate profiles ranked by 5-pillar compatibility and filters")
     public ResponseEntity<ApiResponse<List<DiscoveryProfileResponse>>> getDiscoveryCandidates(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @RequestParam(required = false) Integer minAge,
@@ -53,7 +52,32 @@ public class DiscoveryController {
             @RequestParam(required = false, defaultValue = "true") Boolean allProfiles,
             @RequestParam(required = false) Boolean includeInteracted
     ) {
-        // Return empty list to prevent public candidate profile browsing
-        return ResponseEntity.ok(ApiResponse.success(Collections.emptyList()));
+        boolean effectiveAllProfiles = allProfiles == null || allProfiles;
+        boolean effectiveIncludeInteracted = includeInteracted != null ? includeInteracted : effectiveAllProfiles;
+        List<DiscoveryProfileResponse> candidates = discoveryService.getDiscoveryCandidatesFiltered(
+                userDetails.getId(),
+                minAge,
+                maxAge,
+                gender,
+                intention,
+                maritalStatus,
+                childrenStatus,
+                wantsChildren,
+                remarriageTimeline,
+                city,
+                state,
+                country,
+                distanceKm,
+                smoking,
+                drinking,
+                religion,
+                community,
+                motherTongue,
+                education,
+                section,
+                effectiveAllProfiles,
+                effectiveIncludeInteracted
+        );
+        return ResponseEntity.ok(ApiResponse.success(candidates));
     }
 }

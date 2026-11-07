@@ -30,14 +30,16 @@ import { Badge, StatusBadge } from '../components/ui/Badges';
 import { formatCurrency, formatDate } from '../utils/formatters';
 import { openRazorpayCheckout } from '../utils/razorpay';
 
-// Official Benefits for Tickets & Passes Issuance
+// Official 8 Benefits specified in Section 1
 const DEFAULT_BENEFITS = [
-  'For tickets / passes issue',
-  'Official digital pass & ticket generation with QR code',
-  'Access to verified community meetups & networking events',
-  'Instant booking confirmation & ticket issuance',
-  'Direct pass verification at venue entrance',
-  'Priority ticketing assistance & support'
+  'Unlimited daily curated introductions (Beyond Top 5)',
+  'Direct "Special Interest" notes before connecting',
+  'Priority compatibility engine calibration',
+  'Access to Photo Shield & private gallery requests',
+  'Unlimited real-life meeting proposals & community coordination',
+  'VIP concierge & priority customer support',
+  'Encrypted HD audio & video calls',
+  'Deep neural compatibility alignment'
 ];
 
 export const MembershipPage = () => {
@@ -178,31 +180,6 @@ export const MembershipPage = () => {
     });
   };
 
-  // Direct Razorpay online checkout
-  const handleRazorpayOnlinePayment = async (plan) => {
-    if (initiatingPayment || subscribingId) return;
-    const isPaid = Number(plan.monthlyPrice != null ? plan.monthlyPrice : plan.price || 0) > 0;
-    if (!isPaid) {
-      toast.info('Standard complimentary membership is already active on your account.');
-      return;
-    }
-
-    setSubscribingId(plan.id);
-    try {
-      toast.info("Connecting to secure Razorpay checkout...");
-      const res = await subscriptionApi.subscribe(plan.id);
-      if (res.success && res.data?.keyId) {
-        triggerRazorpayCheckout(res.data, plan);
-      } else {
-        toast.error(res.message || 'Unable to initialize online checkout.');
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Error connecting to Razorpay checkout.');
-    } finally {
-      setSubscribingId(null);
-    }
-  };
-
   // Membership Selection Interaction (Section 2)
   const handleSelectPlan = async (plan) => {
     if (initiatingPayment || subscribingId) return;
@@ -213,7 +190,8 @@ export const MembershipPage = () => {
       return;
     }
 
-    const effectivePrice = plan.monthlyPrice || 499;
+    const isFemale = user?.gender?.toUpperCase() === 'FEMALE';
+    const effectivePrice = isFemale ? (plan.femaleMonthlyPrice || 99) : (plan.monthlyPrice || 499);
 
     setSelectedPlanForPayment(plan);
     setInitiatingPayment(true);
@@ -277,8 +255,9 @@ export const MembershipPage = () => {
 
   const getUpiIntentUrl = (appScheme = null) => {
     const upiId = paymentRequest?.upiId || 'kamblerohan2616-3@okaxis';
-    const amt = Number(paymentRequest?.amount != null ? paymentRequest.amount : (selectedPlanForPayment?.monthlyPrice || 499)).toFixed(2);
-    const note = encodeURIComponent("Let's Meet Pro Pass");
+    const recipient = encodeURIComponent('Rohan Kamble');
+    const amt = Number(paymentRequest?.amount != null ? paymentRequest.amount : (isFemale ? 99 : 499)).toFixed(2);
+    const note = encodeURIComponent("Let's Meet Premium");
     const baseParams = `pa=${upiId}&pn=${recipient}&am=${amt}&cu=INR&tn=${note}`;
 
     if (appScheme === 'gpay') return `tez://upi/pay?${baseParams}`;
@@ -406,7 +385,7 @@ export const MembershipPage = () => {
       }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: '#B8324F', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '8px' }}>
           <Crown size={16} />
-          <span>Community Passes &amp; Membership</span>
+          <span>Elevated Intentional Membership</span>
         </div>
         <h1 style={{
           fontSize: '32px',
@@ -415,10 +394,10 @@ export const MembershipPage = () => {
           fontFamily: 'Poppins, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
           margin: 0
         }}>
-          All-Access Community Pass
+          Invest in Meaningful Connection
         </h1>
         <p style={{ fontSize: '15px', color: 'var(--color-text-secondary)', marginTop: '8px', lineHeight: 1.6 }}>
-          Access unlimited community meetups, professional networking workshops, digital QR passes, and verified attendee messaging across all cities.
+          Let's Meet Memberships are designed for individuals committed to long-term partnership. Transparent pricing, deliberate introductions, and absolute privacy.
         </p>
       </div>
 
@@ -506,14 +485,24 @@ export const MembershipPage = () => {
                 </div>
               ) : (
                 plans
-                  .filter((p) => p.isActive !== false && p.isPublic !== false && Number(p.monthlyPrice != null ? p.monthlyPrice : p.price || 0) > 0)
+                  .filter((p) => p.isActive !== false && p.isPublic !== false)
                   .map((plan) => {
-                    const isPaid = true;
+                    const isPaid = Number(plan.monthlyPrice != null ? plan.monthlyPrice : plan.price || 0) > 0;
                     const isCurrent = currentSub && (currentSub.planId === plan.id || currentSub.planName === plan.name);
-                    const isPopular = true;
+                    const isPopular = isPaid || plan.isFeatured || plan.isPopular;
 
-                    const effectivePrice = plan.monthlyPrice || 499;
-                    const featureItems = DEFAULT_BENEFITS;
+                    const effectivePrice = isPaid
+                      ? (isFemale ? (plan.femaleMonthlyPrice || 99) : (plan.monthlyPrice || 499))
+                      : 0;
+
+                    // 8 Official Benefits specified in Section 1
+                    const featureItems = isPaid ? DEFAULT_BENEFITS : [
+                      '5 Daily Curated Dossiers',
+                      'Standard 5-Pillar Compatibility Engine',
+                      'High-Signal Audio & Video Calling',
+                      'Direct Special Interest Letters (1/wk)',
+                      'Access to Verified Community Meetups'
+                    ];
 
                     const isCardSelected = paymentSectionOpen && selectedPlanForPayment?.id === plan.id;
 
@@ -557,7 +546,7 @@ export const MembershipPage = () => {
                             boxShadow: 'var(--shadow-subtle)',
                             whiteSpace: 'nowrap'
                           }}>
-                            Recommended Community Membership
+                            {isFemale ? "Most Popular • Women's Privilege" : 'Recommended Membership'}
                           </div>
                         )}
 
@@ -573,9 +562,22 @@ export const MembershipPage = () => {
                               }}>
                                 {plan.name}
                               </h3>
+                              {isPaid && isFemale && (
+                                <span style={{
+                                  backgroundColor: '#FDF2F8',
+                                  color: '#BE185D',
+                                  padding: '3px 9px',
+                                  borderRadius: 'var(--radius-full)',
+                                  fontSize: '10.5px',
+                                  fontWeight: '700',
+                                  border: '1px solid #FBCFE8'
+                                }}>
+                                  Save {Math.round((1 - (effectivePrice / (plan.monthlyPrice || 499))) * 100)}%
+                                </span>
+                              )}
                             </div>
                             <p style={{ fontSize: '13.5px', color: 'var(--color-text-secondary)', marginTop: '6px', minHeight: '36px', lineHeight: 1.5 }}>
-                              For tickets / passes issue — Official pass issuance for verified community meetups, conferences, and networking events.
+                              {plan.description || 'Elevated intentional membership with full privileges, direct letters, and priority matching.'}
                             </p>
                           </div>
 
@@ -589,19 +591,24 @@ export const MembershipPage = () => {
                               }}>
                                 {formatCurrency(effectivePrice, plan.currency || 'INR')}
                               </span>
+                              {isPaid && isFemale && (
+                                <span style={{ textDecoration: 'line-through', color: 'var(--color-text-tertiary)', fontSize: '18px', fontWeight: '500' }}>
+                                  ₹499
+                                </span>
+                              )}
                               <span style={{ fontSize: '14px', color: 'var(--color-text-tertiary)' }}>
-                                {!isPaid
-                                  ? '/ Lifetime Access'
-                                  : (plan.durationDays && plan.durationDays >= 365
-                                      ? '/ year'
-                                      : (plan.durationDays ? `/ ${Math.round(plan.durationDays / 30)} month` : '/ month'))}
+                                / {plan.durationDays ? `${Math.round(plan.durationDays / 30)} month` : '1 month'}
                               </span>
                             </div>
 
                             <span style={{ fontSize: '11.5px', color: 'var(--color-text-tertiary)', fontWeight: '500', marginTop: '2px' }}>
                               {isPaid
-                                ? "Standard Pass Rate • Taxes included (18% GST)"
-                                : 'Complimentary standard access'}
+                                ? (isFemale
+                                    ? "Special Women's Privilege Rate • Taxes included (18% GST)"
+                                    : (isMale
+                                        ? "Men's Standard Intentional Rate • Taxes included (18% GST)"
+                                        : "Men's Standard Intentional Rate • Taxes included (18% GST)"))
+                                : 'Complimentary lifetime access to community & standard discovery'}
                             </span>
                           </div>
 
@@ -633,52 +640,34 @@ export const MembershipPage = () => {
 
                         {/* CTA Button & Legal Policy Link */}
                         <div>
-                          {isCurrent || (!isPaid && !currentSub) ? (
-                            <SecondaryButton disabled style={{ width: '100%', padding: '12px' }}>
-                              {isCurrent ? 'Current Active Plan' : 'Standard Included Tier'}
+                          {isCurrent ? (
+                            <SecondaryButton disabled style={{ width: '100%' }}>
+                              Current Active Plan
                             </SecondaryButton>
-                          ) : isPaid ? (
+                          ) : (
                             <>
                               <PrimaryButton
-                                onClick={() => handleRazorpayOnlinePayment(plan)}
-                                disabled={subscribingId === plan.id || initiatingPayment}
+                                onClick={() => handleSelectPlan(plan)}
+                                disabled={initiatingPayment}
                                 style={{
                                   width: '100%',
-                                  background: 'linear-gradient(135deg, #B8324F, #9B253F)',
-                                  color: '#FFFFFF',
-                                  border: 'none',
+                                  background: isPopular ? 'linear-gradient(135deg, #B8324F, #9B253F)' : 'var(--color-surface)',
+                                  color: isPopular ? '#FFFFFF' : '#1F242C',
+                                  border: isPopular ? 'none' : '1.5px solid var(--color-border)',
                                   fontSize: '15px',
                                   fontWeight: '700',
                                   padding: '14px',
-                                  cursor: (subscribingId === plan.id || initiatingPayment) ? 'not-allowed' : 'pointer',
-                                  marginBottom: '8px',
-                                  boxShadow: '0 4px 14px rgba(184, 50, 79, 0.25)'
-                                }}
-                              >
-                                {subscribingId === plan.id
-                                  ? 'Opening Razorpay Checkout...'
-                                  : `Pay Online (Razorpay) — ₹${effectivePrice}`}
-                              </PrimaryButton>
-
-                              <SecondaryButton
-                                onClick={() => handleSelectPlan(plan)}
-                                disabled={initiatingPayment || subscribingId === plan.id}
-                                style={{
-                                  width: '100%',
-                                  padding: '10px 14px',
-                                  fontSize: '13px',
-                                  fontWeight: '600',
-                                  color: '#B8324F',
-                                  borderColor: 'rgba(184, 50, 79, 0.3)'
+                                  cursor: initiatingPayment ? 'not-allowed' : 'pointer'
                                 }}
                               >
                                 {initiatingPayment && selectedPlanForPayment?.id === plan.id
                                   ? 'Generating UPI QR...'
-                                  : 'Or Pay via Direct UPI QR'}
-                              </SecondaryButton>
-
+                                  : isPaid
+                                    ? `Choose Let's Meet Premium (₹${effectivePrice})`
+                                    : `Continue with ${plan.name}`}
+                              </PrimaryButton>
                               <p style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', textAlign: 'center', marginTop: '8px', lineHeight: 1.4 }}>
-                                Instant Cards, NetBanking, UPI & Wallet Checkout. Subject to our{' '}
+                                Instant UPI QR & Card Checkout. Subject to our{' '}
                                 <NavLink to="/refund-policy" target="_blank" rel="noreferrer" style={{ color: '#B8324F', fontWeight: '600', textDecoration: 'underline' }}>
                                   Refund Policy
                                 </NavLink>{' '}
@@ -687,93 +676,13 @@ export const MembershipPage = () => {
                                   Terms
                                 </NavLink>.
                               </p>
-
-                              {/* Contact for Further Details */}
-                              <div
-                                style={{
-                                  marginTop: '16px',
-                                  padding: '12px 14px',
-                                  borderRadius: 'var(--radius-lg, 12px)',
-                                  backgroundColor: '#F9FAFB',
-                                  border: '1px solid #E5E7EB',
-                                  fontSize: '12px',
-                                  color: '#374151',
-                                  lineHeight: 1.55,
-                                  textAlign: 'left',
-                                }}
-                              >
-                                <div style={{ fontWeight: '700', color: '#111827', marginBottom: '5px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <span>📞</span>
-                                  <span>Contact for Further Details:</span>
-                                </div>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                  <div>
-                                    <span style={{ color: '#6B7280' }}>Contact: </span>
-                                    <strong style={{ color: '#1F2937' }}>Shwetlana Hanumant Wavare</strong>{' — '}
-                                    <a href="tel:+917710836333" style={{ color: '#B8324F', fontWeight: '700', textDecoration: 'none' }}>
-                                      +91 77108 36333
-                                    </a>
-                                  </div>
-                                  <div>
-                                    <span style={{ color: '#6B7280' }}>Email: </span>
-                                    <a href="mailto:grievance@letsmeet.in" style={{ color: '#B8324F', fontWeight: '600', textDecoration: 'underline' }}>
-                                      grievance@letsmeet.in
-                                    </a>
-                                  </div>
-                                </div>
-                              </div>
                             </>
-                          ) : (
-                            <SecondaryButton disabled style={{ width: '100%' }}>
-                              Complimentary Access
-                            </SecondaryButton>
                           )}
                         </div>
                       </div>
                     );
                   })
               )}
-            </div>
-
-            {/* Support & Grievance Contact Banner Below Card */}
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 'var(--radius-xl)',
-                border: '1px solid var(--color-border)',
-                padding: '18px 22px',
-                marginTop: '20px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '16px',
-                boxShadow: 'var(--shadow-card)',
-              }}
-            >
-              <div>
-                <div style={{ fontSize: '14.5px', fontWeight: '700', color: '#1F242C', marginBottom: '3px' }}>
-                  For Tickets / Passes Issue & Further Details
-                </div>
-                <div style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)' }}>
-                  Have questions regarding ticket bookings, event passes, or payments? Contact our coordinator directly.
-                </div>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px', fontSize: '12.5px' }}>
-                <div>
-                  <span style={{ color: 'var(--color-text-tertiary)' }}>Contact: </span>
-                  <strong style={{ color: '#1F242C' }}>Shwetlana Hanumant Wavare</strong>{' '}
-                  <a href="tel:+917710836333" style={{ color: '#B8324F', fontWeight: '700', textDecoration: 'none', marginLeft: '4px' }}>
-                    +91 77108 36333
-                  </a>
-                </div>
-                <div>
-                  <span style={{ color: 'var(--color-text-tertiary)' }}>Grievance Email: </span>
-                  <a href="mailto:grievance@letsmeet.in" style={{ color: '#B8324F', fontWeight: '600', textDecoration: 'underline', marginLeft: '4px' }}>
-                    grievance@letsmeet.in
-                  </a>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -1045,14 +954,16 @@ export const MembershipPage = () => {
                     </div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', marginTop: '4px' }}>
                       <span style={{ fontSize: '36px', fontWeight: '800', color: '#B8324F', fontFamily: 'Poppins, sans-serif' }}>
-                        ₹{paymentRequest?.amount != null ? paymentRequest.amount : 499}
+                        ₹{paymentRequest?.amount != null ? paymentRequest.amount : (isFemale ? 99 : 499)}
                       </span>
                       <span style={{ fontSize: '13px', color: '#9B253F', fontWeight: '600' }}>
                         INR (One-Time)
                       </span>
                     </div>
                     <p style={{ margin: '4px 0 0 0', fontSize: '11.5px', color: '#9B253F' }}>
-                      Standard All-Access Pro Pass Rate • Taxes included (18% GST)
+                      {isFemale
+                        ? "Special Women's Privilege Rate • Taxes included (18% GST)"
+                        : "Men's Standard Intentional Rate • Taxes included (18% GST)"}
                     </p>
                   </div>
 
@@ -1252,7 +1163,13 @@ export const MembershipPage = () => {
                         onClick={() => {
                           const targetPlan = selectedPlanForPayment || plans.find(p => p.id === 1);
                           if (targetPlan) {
-                            handleRazorpayOnlinePayment(targetPlan);
+                            subscriptionApi.subscribe(targetPlan.id).then(res => {
+                              if (res.success && res.data?.keyId) {
+                                triggerRazorpayCheckout(res.data, targetPlan);
+                              } else {
+                                toast.info('Initiating online checkout...');
+                              }
+                            });
                           }
                         }}
                         style={{
@@ -1272,7 +1189,7 @@ export const MembershipPage = () => {
                         }}
                       >
                         <CreditCard size={14} />
-                        <span>Pay via Razorpay Online</span>
+                        <span>Pay via Card / Netbanking</span>
                       </button>
                     </div>
 
@@ -1426,7 +1343,7 @@ export const MembershipPage = () => {
                   fontSize: '13px'
                 }}>
                   <span style={{ color: 'var(--color-text-secondary)' }}>Selected Plan:</span>
-                  <strong>Let's Meet Pro Pass (₹{paymentRequest?.amount != null ? paymentRequest.amount : 499})</strong>
+                  <strong>Let's Meet Premium (₹{paymentRequest?.amount != null ? paymentRequest.amount : (isFemale ? 99 : 499)})</strong>
                 </div>
 
                 <div style={{

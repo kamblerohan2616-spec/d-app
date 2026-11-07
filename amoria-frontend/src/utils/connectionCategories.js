@@ -6,59 +6,57 @@
 
 export const CONNECTION_CATEGORIES = [
   {
-    value: 'BUSINESS_NETWORKING',
-    label: 'Professional & Business Networking',
-    icon: '💼',
-    description: 'Connect with founders, entrepreneurs, industry professionals, and leaders.',
+    value: 'FRIENDSHIP_SOCIAL',
+    label: 'Friendship & Social Connections',
+    icon: '🤝',
+    description: 'Meet new people, make friends and build genuine social connections.',
   },
   {
-    value: 'COMMUNITY_LOCAL',
-    label: 'Community & Local Meetups',
-    icon: '📍',
-    description: 'Participate in local meetups, city trails, and curated community activities.',
+    value: 'BUSINESS_NETWORKING',
+    label: 'Business Networking',
+    icon: '💼',
+    description: 'Connect with entrepreneurs, business owners, founders and professionals.',
   },
   {
     value: 'PROFESSIONAL_COLLABORATION',
-    label: 'Project & Startup Collaboration',
+    label: 'Professional Collaboration',
     icon: '💡',
-    description: 'Find collaborators for projects, creative initiatives, and skills exchange.',
+    description: 'Find people for projects, teamwork, skills exchange and collaboration.',
+  },
+  {
+    value: 'CAREER_MENTORSHIP',
+    label: 'Career & Mentorship',
+    icon: '🎯',
+    description: 'Connect with professionals, mentors and people with similar career interests.',
+  },
+  {
+    value: 'EVENTS_MEETUPS',
+    label: 'Events & Meetups',
+    icon: '📍',
+    description: 'Find people to attend events, activities and local meetups with.',
   },
   {
     value: 'SHARED_INTERESTS_HOBBIES',
     label: 'Shared Interests & Hobbies',
     icon: '🎨',
-    description: 'Connect around photography, design, reading, music, and outdoor sports.',
+    description: 'Meet people who enjoy similar hobbies, activities and interests.',
   },
   {
-    value: 'FRIENDSHIP_SOCIAL',
-    label: 'Social Connections & Community',
-    icon: '🤝',
-    description: 'Meet like-minded people and expand your social and creative circle.',
+    value: 'COMMUNITY_LOCAL',
+    label: 'Community & Local Connections',
+    icon: '🏘️',
+    description: 'Build connections within a local community or professional group.',
   },
   {
-    value: 'CAREER_MENTORSHIP',
-    label: 'Career & Skills Mentorship',
-    icon: '🎯',
-    description: 'Connect with mentors, industry specialists, and career peers.',
-  },
-  {
-    value: 'EVENTS_MEETUPS',
-    label: 'Events & Workshops',
-    icon: '🎟️',
-    description: 'Discover and attend workshops, cultural sessions, and community roundtables.',
-  },
-  {
-    value: 'COFFEE_MEETUPS',
-    label: 'Coffee & Networking Catch-ups',
-    icon: '☕',
-    description: 'Casual coffee catch-ups and professional one-on-one discussions.',
+    value: 'MEANINGFUL_PERSONAL',
+    label: 'Meaningful Personal Connections',
+    icon: '✨',
+    description: 'Build genuine, mutually respectful personal connections.',
   },
 ];
 
 // Additional & Legacy Categories (for backward compatibility with existing accounts/data)
 export const LEGACY_INTENTIONS = [
-  { value: 'CAREER_MENTORSHIP', label: 'Career & Mentorship', icon: '🎯', description: 'Connect with professionals and mentors' },
-  { value: 'EVENTS_MEETUPS', label: 'Events & Meetups', icon: '🎟️', description: 'Find people to attend events with' },
   { value: 'BUSINESS_MEETINGS', label: 'Business Meetings', icon: '💼', description: 'Schedule and conduct business meetings' },
   { value: 'PROFESSIONAL_NETWORKING', label: 'Professional Networking', icon: '🤝', description: 'Grow your professional network' },
   { value: 'SOCIAL_CONNECTIONS', label: 'Social Connections', icon: '🌐', description: 'Meet new people and build friendships' },
@@ -67,9 +65,9 @@ export const LEGACY_INTENTIONS = [
   { value: 'STUDY_GROUPS', label: 'Study Groups', icon: '📚', description: 'Find study partners and groups' },
   { value: 'TRAVEL_BUDDIES', label: 'Travel Buddies', icon: '✈️', description: 'Find companions for trips and adventures' },
   { value: 'FITNESS_PARTNERS', label: 'Fitness Partners', icon: '🏋️', description: 'Workout together, stay motivated' },
-  { value: 'MARRIAGE', label: 'Family & Life Partner Focus', icon: '🤝', description: 'Family and life partnership focus' },
-  { value: 'COMMITTED_RELATIONSHIP', label: 'Meaningful Personal Connection', icon: '✨', description: 'Meaningful personal connections' },
-  { value: 'CASUAL', label: 'Casual Community Catch-up', icon: '☕', description: 'Casual community catch-ups' },
+  { value: 'MARRIAGE', label: 'Marriage', icon: '💍', description: 'Seeking marriage' },
+  { value: 'COMMITTED_RELATIONSHIP', label: 'Committed Relationship', icon: '❤️', description: 'Seeking a committed relationship' },
+  { value: 'CASUAL', label: 'Casual', icon: '🤙', description: 'Casual connections' },
 ];
 
 /**

@@ -6,12 +6,12 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 
-// Register and immediately update Service Worker in production
+// Register PWA Service Worker in production only
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').then((reg) => {
-      reg.update();
-    }).catch(() => {});
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Offline shell registration fallback
+    });
   });
 }
 

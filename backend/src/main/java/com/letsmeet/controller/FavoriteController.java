@@ -63,6 +63,7 @@ public class FavoriteController {
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(ApiResponse.success(Page.empty(pageable)));
+        Page<UserProfileResponse> favorites = favoriteService.getFavorites(userDetails.getId(), pageable);
+        return ResponseEntity.ok(ApiResponse.success(favorites));
     }
 }

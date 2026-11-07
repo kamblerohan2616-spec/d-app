@@ -13,7 +13,6 @@ import {
   Building,
   Mail,
   User,
-  Phone,
   FileText
 } from 'lucide-react';
 import { PrimaryButton } from '../../components/ui/Buttons';
@@ -145,25 +144,22 @@ export const GrievancePage = () => {
                 <Building size={14} /> Entity & Registered Seat
               </div>
               <div style={{ fontWeight: '700', color: 'var(--color-text-primary)' }}>
-                {metadata?.operatorLegalName || "Let's Meet Technologies Private Limited"}
+                {metadata?.operatorLegalName || "Let's Meet Technologies LLP / Private Limited"}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                {metadata?.registeredAddress || 'B-402, Spectrum Tower, Mindspace, Malad West, Mumbai, Maharashtra 400064, India'}
+                {metadata?.registeredAddress || 'Registered Office, Corporate Hub, Maharashtra, India'}
               </div>
             </div>
 
             <div style={{ padding: '14px', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-surface-subtle)', border: '1px solid var(--color-border)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-text-tertiary)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', marginBottom: '4px' }}>
-                <Mail size={14} /> Direct Contacts & Phone
+                <Mail size={14} /> Contact & Portal
               </div>
               <div style={{ fontWeight: '700', color: 'var(--color-primary)' }}>
-                <a href="tel:+917710836333" style={{ color: 'var(--color-primary)', textDecoration: 'none' }}>+91 77108 36333</a>
+                {metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                Grievance: {metadata?.grievanceOfficerEmail || 'grievance@letsmeet.in'}
-              </div>
-              <div style={{ fontSize: '12px', color: 'var(--color-text-secondary)' }}>
-                Support: {metadata?.supportEmail || 'support@letsmeet.in'}
+                Support Desk: {metadata?.supportEmail || 'support@letsmeet.in'}
               </div>
             </div>
           </div>

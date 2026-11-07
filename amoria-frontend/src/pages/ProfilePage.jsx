@@ -27,7 +27,6 @@ import { useToast } from '../context/ToastContext';
 import { useTranslation } from '../i18n/LanguageContext';
 import { PrimaryButton, SecondaryButton, IconButton } from '../components/ui/Buttons';
 import { VerificationBadge, Badge } from '../components/ui/Badges';
-
 import { SkeletonLoader } from '../components/ui/Feedback';
 import { ConfirmationDialog, Modal } from '../components/ui/Overlays';
 import { Input, Textarea, Toggle, ChipSelector } from '../components/ui/FormControls';
@@ -548,6 +547,172 @@ export const ProfilePage = () => {
 
         {/* Profile Details Edit Form */}
         <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+          {/* Section: Second-Chance & Remarriage Preferences */}
+          <div
+            style={{
+              backgroundColor: "#FFFFFF",
+              borderRadius: "var(--radius-xl)",
+              border: "1px solid var(--color-border)",
+              boxShadow: "var(--shadow-card)",
+              padding: "28px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "20px",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Heart size={18} color="var(--color-primary)" />
+                  <h2 style={{ fontSize: "18px", fontWeight: "700", color: "var(--color-text-primary)" }}>
+                    Second-Chance & Family Dynamics
+                  </h2>
+                </div>
+                <p style={{ fontSize: "13px", color: "var(--color-text-secondary)", marginTop: "2px" }}>
+                  Thoughtful information for remarriage, blended families, and clear personal expectations. All fields optional.
+                </p>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Eye size={14} color="var(--color-text-tertiary)" />
+                <select
+                  value={editForm.secondChancePrivacy}
+                  onChange={(e) => setEditForm((p) => ({ ...p, secondChancePrivacy: e.target.value }))}
+                  style={{
+                    padding: "6px 10px",
+                    borderRadius: "var(--radius-md)",
+                    border: "1px solid var(--color-border)",
+                    fontSize: "12px",
+                    fontWeight: "600",
+                    color: "var(--color-text-primary)",
+                    backgroundColor: "var(--color-canvas)",
+                  }}
+                  title="Control visibility of this section"
+                >
+                  <option value="PUBLIC">Public to Verified Members</option>
+                  <option value="MATCHES_ONLY">Mutual Matches Only</option>
+                  <option value="PRIVATE">Private / Confidential</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Marital History</label>
+                <select
+                  value={editForm.maritalStatus}
+                  onChange={(e) => setEditForm((p) => ({ ...p, maritalStatus: e.target.value }))}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", fontSize: "13px", backgroundColor: "#FFFFFF" }}
+                >
+                  <option value="">Select marital history...</option>
+                  <option value="NEVER_MARRIED">Never Married</option>
+                  <option value="DIVORCED">Divorced</option>
+                  <option value="WIDOWED">Widowed</option>
+                  <option value="SEPARATED">Separated</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Children Status</label>
+                <select
+                  value={editForm.childrenStatus}
+                  onChange={(e) => setEditForm((p) => ({ ...p, childrenStatus: e.target.value }))}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", fontSize: "13px", backgroundColor: "#FFFFFF" }}
+                >
+                  <option value="">Select children status...</option>
+                  <option value="NO_CHILDREN">No Children</option>
+                  <option value="HAS_CHILDREN">Has Children</option>
+                  <option value="PREFER_NOT_TO_SAY">Prefer Not To Say</option>
+                </select>
+              </div>
+            </div>
+
+            {editForm.childrenStatus === "HAS_CHILDREN" && (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+                <Input
+                  label="Number of Children"
+                  type="number"
+                  min="1"
+                  max="10"
+                  value={editForm.childrenCount}
+                  onChange={(e) => setEditForm((p) => ({ ...p, childrenCount: e.target.value }))}
+                />
+                <div>
+                  <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Living Arrangement</label>
+                  <select
+                    value={editForm.childrenLivingArrangement}
+                    onChange={(e) => setEditForm((p) => ({ ...p, childrenLivingArrangement: e.target.value }))}
+                    style={{ width: "100%", padding: "10px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", fontSize: "13px", backgroundColor: "#FFFFFF" }}
+                  >
+                    <option value="">Select arrangement...</option>
+                    <option value="WITH_ME">Children Live With Me</option>
+                    <option value="WITH_OTHER_PARENT">Live With Other Parent</option>
+                    <option value="SHARED">Shared Arrangement</option>
+                    <option value="OTHER">Other Arrangement</option>
+                    <option value="PRIVATE">Private / Disclose in Conversation</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Future Children Preference</label>
+                <select
+                  value={editForm.futureChildrenPreference}
+                  onChange={(e) => setEditForm((p) => ({ ...p, futureChildrenPreference: e.target.value }))}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", fontSize: "13px", backgroundColor: "#FFFFFF" }}
+                >
+                  <option value="">Select preference...</option>
+                  <option value="WANT">Want Future Children</option>
+                  <option value="MAYBE">Open / Maybe</option>
+                  <option value="DO_NOT_WANT">Do Not Want Children</option>
+                  <option value="UNDECIDED">Undecided</option>
+                  <option value="PRIVATE">Private</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Remarriage / Partnership Timeline</label>
+                <select
+                  value={editForm.remarriageTimeline}
+                  onChange={(e) => setEditForm((p) => ({ ...p, remarriageTimeline: e.target.value }))}
+                  style={{ width: "100%", padding: "10px 12px", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", fontSize: "13px", backgroundColor: "#FFFFFF" }}
+                >
+                  <option value="">Select timeline...</option>
+                  <option value="ASAP">Ready Now</option>
+                  <option value="WITHIN_1_YEAR">Within 1 Year</option>
+                  <option value="WITHIN_2_YEARS">Within 2 Years</option>
+                  <option value="OPEN_TO_IT">Open / Natural Pace</option>
+                  <option value="NOT_SURE">Taking Time to Align</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+              <Input
+                label="Religion / Spiritual Orientation"
+                value={editForm.religion}
+                onChange={(e) => setEditForm((p) => ({ ...p, religion: e.target.value }))}
+                placeholder="e.g. Hindu / Spiritual, Jain, Sikh..."
+              />
+              <Input
+                label="Community / Background (Optional)"
+                value={editForm.community}
+                onChange={(e) => setEditForm((p) => ({ ...p, community: e.target.value }))}
+                placeholder="e.g. Cosmopolitan, Maratha, Punjabi..."
+              />
+            </div>
+
+            <Input
+              label="Blended Family Readiness & Perspectives"
+              value={editForm.blendedFamilyReadiness}
+              onChange={(e) => setEditForm((p) => ({ ...p, blendedFamilyReadiness: e.target.value }))}
+              placeholder="e.g. Warmly welcoming / experienced with blended family dynamics."
+            />
+          </div>
+
+
           <div
             style={{
               backgroundColor: '#FFFFFF',
@@ -562,10 +727,10 @@ export const ProfilePage = () => {
           >
             <div>
               <h2 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--color-text-primary)' }}>
-                Member Profile & Professional Details
+                Personal Credentials & Intentional Details
               </h2>
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
-                Keep your profile details up to date for in-person community meetups and networking events.
+                Keep your profile authentic and up to date for better mutual resonance.
               </p>
             </div>
 
@@ -615,10 +780,10 @@ export const ProfilePage = () => {
               />
             </div>
 
-            {/* Community & Networking Interests */}
+            {/* Relationship / Connection Intention */}
             <div>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '8px' }}>
-                Community & Networking Focus
+                Relationship Intention
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '10px' }}>
                 {CONNECTION_CATEGORIES.map((item) => {
@@ -653,11 +818,11 @@ export const ProfilePage = () => {
 
             {/* Bio */}
             <Textarea
-              label="Member Bio & Background"
+              label="Personal Bio & Core Values"
               value={editForm.bio}
               onChange={(e) => setEditForm((p) => ({ ...p, bio: e.target.value }))}
               rows={4}
-              helperText="Share a brief introduction about yourself, your professional background, and the meetups you enjoy attending."
+              helperText="Share what makes you feel alive, what you cherish in partnership, and how you spend intentional weekends."
             />
 
             {/* Interests Chips */}

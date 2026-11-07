@@ -1,14 +1,30 @@
-// Let's Meet Progressive Web App Service Worker (Network-First for instant updates)
-const CACHE_NAME = 'letsmeet-shell-v4';
+﻿// Let's Meet Progressive Web App Service Worker
+const CACHE_NAME = 'letsmeet-shell-v1';
+const STATIC_ASSETS = [
+  '/',
+  '/index.html',
+  '/favicon.svg',
+  '/manifest.json'
+];
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(STATIC_ASSETS);
+    }).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
-      return Promise.all(keys.map((key) => caches.delete(key)));
+      return Promise.all(
+        keys.map((key) => {
+          if (key !== CACHE_NAME) {
+            return caches.delete(key);
+          }
+        })
+      );
     }).then(() => self.clients.claim())
   );
 });
@@ -21,7 +37,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Strictly NEVER cache API calls, WebSocket, private photos, verification, or external routes
+  // Strictly NEVER cache API calls, WebSocket, private photos, verification, or sensitive routes
   if (
     requestUrl.pathname.startsWith('/api') ||
     requestUrl.pathname.startsWith('/ws') ||
@@ -32,23 +48,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests: NETWORK-FIRST to ensure users always receive the latest deployed build
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request)
-        .catch(() => caches.match('/index.html'))
-    );
-    return;
-  }
-
-  // Static hashed assets (.js, .css): fetch and fallback to cache
   event.respondWith(
-    fetch(event.request)
-      .then((networkResponse) => {
+    caches.match(event.request).then((cachedResponse) => {
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      return fetch(event.request).then((networkResponse) => {
+        // Only cache valid same-origin static assets
         if (
           networkResponse &&
           networkResponse.status === 200 &&
-          (requestUrl.pathname.includes('/assets/') ||
+          (requestUrl.pathname.endsWith('.js') ||
+           requestUrl.pathname.endsWith('.css') ||
            requestUrl.pathname.endsWith('.svg') ||
            requestUrl.pathname.endsWith('.png') ||
            requestUrl.pathname.endsWith('.woff2'))
@@ -59,7 +70,12 @@ self.addEventListener('fetch', (event) => {
           });
         }
         return networkResponse;
-      })
-      .catch(() => caches.match(event.request))
+      }).catch(() => {
+        // Fallback to app shell for navigation requests
+        if (event.request.mode === 'navigate') {
+          return caches.match('/index.html');
+        }
+      });
+    })
   );
 });

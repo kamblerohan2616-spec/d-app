@@ -22,18 +22,18 @@ import { EmptyState, ErrorState, SkeletonLoader } from '../components/ui/Feedbac
 import { formatRelativeTime } from '../utils/formatters';
 
 const CATEGORY_MAP = {
-  MATCH: { label: 'Connection', icon: Bell, color: '#B8324F', path: '/meetups' },
-  CONNECTION_REQUEST: { label: 'Community Request', icon: Bell, color: '#B8324F', path: '/meetups' },
-  SPECIAL_INTEREST: { label: 'Event Update', icon: Sparkles, color: '#C5A059', path: '/meetups' },
-  LIKE: { label: 'Community Note', icon: Sparkles, color: '#C5A059', path: '/meetups' },
-  MESSAGE: { label: 'Event Message', icon: MessageCircle, color: '#2D8A66', path: '/meetups' },
-  DATE_PROPOSAL: { label: 'Meetup Invitation', icon: Calendar, color: '#B8324F', path: '/meetups' },
-  DATE_ACCEPTED: { label: 'Meetup Confirmed', icon: Calendar, color: '#2D8A66', path: '/meetups' },
-  DATE_CANCELLED: { label: 'Meetup Update', icon: Calendar, color: '#E03131', path: '/meetups' },
+  MATCH: { label: 'Mutual Match', icon: Heart, color: '#B8324F', path: '/matches' },
+  CONNECTION_REQUEST: { label: 'Connection Request', icon: Heart, color: '#B8324F', path: '/discover' },
+  SPECIAL_INTEREST: { label: 'Special Interest', icon: Sparkles, color: '#C5A059', path: '/discover' },
+  LIKE: { label: 'New Admirer', icon: Sparkles, color: '#C5A059', path: '/discover' },
+  MESSAGE: { label: 'New Message', icon: MessageCircle, color: '#2D8A66', path: '/messages' },
+  DATE_PROPOSAL: { label: 'Date Invitation', icon: CalendarHeart, color: '#B8324F', path: '/dates' },
+  DATE_ACCEPTED: { label: 'Date Accepted', icon: CalendarHeart, color: '#2D8A66', path: '/dates' },
+  DATE_CANCELLED: { label: 'Date Cancelled', icon: CalendarHeart, color: '#E03131', path: '/dates' },
   MEETUP_BOOKING: { label: 'Ticket Confirmed', icon: Ticket, color: '#2D8A66', path: '/my-tickets' },
   MEETUP_CANCELLED: { label: 'Meetup Update', icon: Calendar, color: '#E03131', path: '/my-tickets' },
   MEETUP_REMINDER: { label: 'Meetup Reminder', icon: Calendar, color: '#C5A059', path: '/my-tickets' },
-  PROFILE_VIEW: { label: 'Profile Activity', icon: Eye, color: '#6A5ACD', path: '/profile' },
+  PROFILE_VIEW: { label: 'Profile Visitor', icon: Eye, color: '#6A5ACD', path: '/visitors' },
   VERIFICATION_APPROVED: { label: 'Verification Approved', icon: ShieldCheck, color: '#2D8A66', path: '/verification' },
   VERIFICATION_REJECTED: { label: 'Verification Update', icon: AlertTriangle, color: '#E03131', path: '/verification' },
   SAFETY: { label: 'Safety Alert', icon: ShieldCheck, color: '#C5A059', path: '/safety' },
@@ -219,9 +219,9 @@ export const NotificationsPage = () => {
         <EmptyState
           icon={Bell}
           title="All caught up"
-          description="When you book a meetup, receive event reminders, or your verification updates, it will appear here in real-time."
-          actionLabel="Explore Meetups"
-          onAction={() => navigate('/meetups')}
+          description="When someone connects with you, proposes a date, or updates your verification, it will appear here in real-time."
+          actionLabel="Discover Introductions"
+          onAction={() => navigate('/discover')}
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

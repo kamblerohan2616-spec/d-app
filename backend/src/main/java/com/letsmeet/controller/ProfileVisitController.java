@@ -38,11 +38,12 @@ public class ProfileVisitController {
     }
 
     @GetMapping
-    @Operation(summary = "Get paginated list of visitors")
+    @Operation(summary = "Get paginated list of members who viewed my profile")
     public ResponseEntity<ApiResponse<Page<ProfileVisitorResponse>>> getMyVisitors(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PageableDefault(size = 20, sort = "visitedAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
-        return ResponseEntity.ok(ApiResponse.success(Page.empty(pageable)));
+        Page<ProfileVisitorResponse> visitors = profileVisitService.getVisitors(userDetails.getId(), pageable);
+        return ResponseEntity.ok(ApiResponse.success(visitors));
     }
 }

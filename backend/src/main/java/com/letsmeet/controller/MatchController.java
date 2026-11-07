@@ -27,11 +27,12 @@ public class MatchController {
     }
 
     @GetMapping
-    @Operation(summary = "Get list of active connections for authenticated member")
+    @Operation(summary = "Get list of active mutual matches for authenticated member")
     public ResponseEntity<ApiResponse<List<MatchResponse>>> getMyMatches(
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        return ResponseEntity.ok(ApiResponse.success(java.util.Collections.emptyList()));
+        List<MatchResponse> matches = matchService.getUserMatches(userDetails.getId());
+        return ResponseEntity.ok(ApiResponse.success(matches));
     }
 
     @GetMapping("/{matchId}")

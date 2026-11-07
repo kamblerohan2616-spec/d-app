@@ -126,14 +126,14 @@ public class SubscriptionPlan {
     public void setAnnualPrice(BigDecimal annualPrice) { this.annualPrice = annualPrice; }
 
     public BigDecimal getFemaleMonthlyPrice() {
-        return monthlyPrice != null ? monthlyPrice : (femaleMonthlyPrice != null ? femaleMonthlyPrice : new BigDecimal("499.00"));
+        return femaleMonthlyPrice != null ? femaleMonthlyPrice : new BigDecimal("99.00");
     }
     public void setFemaleMonthlyPrice(BigDecimal femaleMonthlyPrice) {
         this.femaleMonthlyPrice = femaleMonthlyPrice;
     }
 
     public BigDecimal getFemaleAnnualPrice() {
-        return annualPrice != null ? annualPrice : (femaleAnnualPrice != null ? femaleAnnualPrice : new BigDecimal("4990.00"));
+        return femaleAnnualPrice != null ? femaleAnnualPrice : new BigDecimal("990.00");
     }
     public void setFemaleAnnualPrice(BigDecimal femaleAnnualPrice) {
         this.femaleAnnualPrice = femaleAnnualPrice;
@@ -142,6 +142,11 @@ public class SubscriptionPlan {
     public BigDecimal getEffectivePriceForGender(com.letsmeet.entity.enums.Gender gender, boolean isAnnual) {
         if (BigDecimal.ZERO.compareTo(monthlyPrice != null ? monthlyPrice : BigDecimal.ZERO) == 0) {
             return BigDecimal.ZERO;
+        }
+        if (gender == com.letsmeet.entity.enums.Gender.FEMALE) {
+            return isAnnual && femaleAnnualPrice != null && femaleAnnualPrice.compareTo(BigDecimal.ZERO) > 0
+                    ? femaleAnnualPrice
+                    : (femaleMonthlyPrice != null ? femaleMonthlyPrice : new BigDecimal("99.00"));
         }
         return isAnnual && annualPrice != null && annualPrice.compareTo(BigDecimal.ZERO) > 0
                 ? annualPrice

@@ -18,7 +18,7 @@ export const LoginPage = () => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const from = location.state?.from?.pathname || '/meetups';
+  const from = location.state?.from?.pathname || '/discover';
   const [authMode, setAuthMode] = useState('email'); // 'email' | 'otp'
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
@@ -82,7 +82,7 @@ export const LoginPage = () => {
         if (isUserAdmin) {
           navigate(from.startsWith('/admin') ? from : '/admin');
         } else {
-          navigate(from.startsWith('/admin') ? '/meetups' : from);
+          navigate(from.startsWith('/admin') ? '/discover' : from);
         }
       } else {
         setErrorMsg(res.message || 'Invalid or expired verification code.');
@@ -120,7 +120,7 @@ export const LoginPage = () => {
         if (isUserAdmin) {
           navigate(from.startsWith('/admin') ? from : '/admin');
         } else {
-          navigate(from.startsWith('/admin') ? '/meetups' : from);
+          navigate(from.startsWith('/admin') ? '/discover' : from);
         }
       } else {
         setErrorMsg(res.message || 'Invalid email or password.');
@@ -136,10 +136,10 @@ export const LoginPage = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div style={{ textAlign: 'center', marginBottom: '8px' }}>
         <h2 style={{ fontSize: '24px', fontWeight: '700', marginBottom: '6px' }}>
-          Sign In
+          Member Sign In
         </h2>
         <p style={{ fontSize: '14px', color: 'var(--color-text-secondary)' }}>
-          Enter your credentials to access your account.
+          Enter your authenticated credentials to access your intentional introductions.
         </p>
       </div>
 
@@ -410,7 +410,7 @@ export const LoginPage = () => {
       <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--color-text-secondary)', marginTop: '4px' }}>
         Don’t have an account?{' '}
         <NavLink to="/register" style={{ color: 'var(--color-primary)', fontWeight: '600' }}>
-          Sign Up
+          Apply for Membership
         </NavLink>
       </div>
     </div>

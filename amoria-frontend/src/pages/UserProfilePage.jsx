@@ -43,10 +43,6 @@ export const UserProfilePage = () => {
   const toast = useToast();
   const { t } = useTranslation();
 
-  useEffect(() => {
-    navigate('/meetups', { replace: true });
-  }, [navigate]);
-
   const [profile, setProfile] = useState(null);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -299,10 +295,10 @@ export const UserProfilePage = () => {
   const score = compatibility?.overallScore ?? profile?.compatibilityScore ?? null;
 
   const pillars = [
-    { label: t('compatibility.intentions', 'Community Alignment'), weight: '30%', score: compatibility?.relationshipIntentions ?? compatibility?.intentionsScore ?? profile?.relationshipIntentions ?? null },
-    { label: t('compatibility.family', 'Shared Principles & Focus'), weight: '25%', score: compatibility?.coreValuesFamily ?? compatibility?.valuesScore ?? profile?.coreValuesFamily ?? null },
-    { label: t('compatibility.lifestyle', 'Schedule & Collaboration'), weight: '20%', score: compatibility?.lifestyle ?? compatibility?.lifestyleScore ?? profile?.lifestylePillar ?? null },
-    { label: t('compatibility.interests', 'Shared Skills & Passions'), weight: '15%', score: compatibility?.interests ?? compatibility?.interestsScore ?? profile?.interestsScore ?? null },
+    { label: t('compatibility.intentions', 'Relationship Intentions'), weight: '30%', score: compatibility?.relationshipIntentions ?? compatibility?.intentionsScore ?? profile?.relationshipIntentions ?? null },
+    { label: t('compatibility.family', 'Core Values & Family'), weight: '25%', score: compatibility?.coreValuesFamily ?? compatibility?.valuesScore ?? profile?.coreValuesFamily ?? null },
+    { label: t('compatibility.lifestyle', 'Lifestyle Rhythms'), weight: '20%', score: compatibility?.lifestyle ?? compatibility?.lifestyleScore ?? profile?.lifestylePillar ?? null },
+    { label: t('compatibility.interests', 'Passions & Shared Interests'), weight: '15%', score: compatibility?.interests ?? compatibility?.interestsScore ?? profile?.interestsScore ?? null },
     { label: t('compatibility.proximity', 'Local Proximity'), weight: '10%', score: compatibility?.proximity ?? compatibility?.proximityScore ?? profile?.proximityScore ?? null },
   ];
 
@@ -516,10 +512,10 @@ export const UserProfilePage = () => {
               </div>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <span style={{ fontSize: '10.5px', textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: '700', color: 'var(--color-primary)', display: 'block', fontFamily: 'var(--font-family-brand)' }}>
-                  Community &amp; Networking Focus
+                  Connection Purpose
                 </span>
                 <span style={{ fontSize: '14.5px', fontWeight: '600', color: 'var(--color-text-primary)', fontFamily: 'var(--font-family-serif)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
-                  {getIntentionLabel(profile.relationshipIntention)}
+                  Seeking {getIntentionLabel(profile.relationshipIntention)}
                 </span>
               </div>
             </div>

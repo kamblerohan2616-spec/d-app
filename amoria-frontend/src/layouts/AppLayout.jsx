@@ -25,6 +25,7 @@ import { useToast } from '../context/ToastContext';
 import wsService from '../api/websocket';
 import notificationApi from '../api/notificationApi';
 import chatApi from '../api/chatApi';
+import datePlanApi from '../api/datePlanApi';
 import { VerificationBadge } from '../components/ui/Badges';
 
 export const AppLayout = () => {
@@ -38,6 +39,7 @@ export const AppLayout = () => {
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [unreadMsgCount, setUnreadMsgCount] = useState(0);
+  const [unreadDatesCount, setUnreadDatesCount] = useState(0);
 
   // Poll unread counts periodically
   useEffect(() => {
@@ -45,9 +47,10 @@ export const AppLayout = () => {
 
     const fetchCounts = async () => {
       try {
-        const [notifRes, chatRes] = await Promise.allSettled([
+        const [notifRes, chatRes, datesRes] = await Promise.allSettled([
           notificationApi.getUnreadCount(),
           chatApi.getUnreadCount(),
+          datePlanApi.getMyDates(),
         ]);
 
         if (!isMounted) return;
@@ -57,6 +60,11 @@ export const AppLayout = () => {
         }
         if (chatRes.status === 'fulfilled' && chatRes.value?.success) {
           setUnreadMsgCount(chatRes.value.data || 0);
+        }
+        if (datesRes.status === 'fulfilled' && datesRes.value?.data) {
+          // Count pending dates
+          const pending = datesRes.value.data.filter((d) => d.status === 'PENDING').length;
+          setUnreadDatesCount(pending);
         }
       } catch {
         // Non-critical background count sync
@@ -146,46 +154,40 @@ export const AppLayout = () => {
   };
 
   const navLinks = [
+    { to: '/discover', label: t('nav.discover', 'Discover'), icon: Compass },
+    { to: '/matches', label: t('nav.matches', 'Matches'), icon: Users },
+    {
+      to: '/messages',
+      label: t('nav.messages', 'Messages'),
+      icon: MessageCircle,
+      badge: unreadMsgCount,
+    },
     {
       to: '/meetups',
       label: t('nav.meetups', 'Meetups'),
       icon: Calendar,
     },
-    {
-      to: '/my-tickets',
-      label: t('nav.myTickets', 'My Tickets'),
-      icon: Ticket,
-    },
-    {
-      to: '/membership',
-      label: t('nav.membership', 'Membership'),
-      icon: CreditCard,
-    },
-    {
-      to: '/safety',
-      label: t('nav.safety', 'Community Standards'),
-      icon: Shield,
-    },
+    { to: '/visitors', label: t('nav.visitors', 'Visitors'), icon: Eye },
+    { to: '/favorites', label: t('nav.favorites', 'Favorites'), icon: Bookmark },
+    { to: '/matchmaker', label: t('nav.matchmaker', 'Matchmaker'), icon: Sparkles },
     ...(isAdmin ? [{ to: '/admin', label: 'Admin Console', icon: Shield }] : []),
   ];
 
   const mobileNavTabs = [
+    { to: '/discover', label: t('nav.discover', 'Discover'), icon: Compass },
+    { to: '/matches', label: t('nav.matches', 'Matches'), icon: Users },
+    {
+      to: '/messages',
+      label: t('nav.messages', 'Messages'),
+      icon: MessageCircle,
+      badge: unreadMsgCount,
+    },
     {
       to: '/meetups',
       label: t('nav.meetups', 'Meetups'),
       icon: Calendar,
     },
-    {
-      to: '/my-tickets',
-      label: t('nav.myTickets', 'Tickets'),
-      icon: Ticket,
-    },
-    {
-      to: '/membership',
-      label: t('nav.membership', 'Passes'),
-      icon: CreditCard,
-    },
-    { to: '/profile', label: t('nav.profile', 'Account'), icon: User },
+    { to: '/profile', label: t('nav.profile', 'Profile'), icon: User },
   ];
 
   return (
@@ -216,7 +218,7 @@ export const AppLayout = () => {
           className="header-inner"
         >
           {/* Brand Logo */}
-          <NavLink to="/meetups" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, minWidth: 0, textDecoration: 'none' }}>
+          <NavLink to="/discover" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, minWidth: 0, textDecoration: 'none' }}>
             <img src="/favicon.svg" alt="Let's Meet" style={{ height: '32px', width: '32px', flexShrink: 0 }} />
             <span
               style={{
@@ -556,12 +558,36 @@ export const AppLayout = () => {
                       type="button"
                       onClick={() => {
                         setUserMenuOpen(false);
+                        navigate('/matchmaker');
+                      }}
+                      className="menu-btn"
+                    >
+                      <Sparkles size={16} />
+                      <span>{t('nav.matchmaker', 'Matchmaker Services')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(false);
                         navigate('/questionnaire');
                       }}
                       className="menu-btn"
                     >
                       <Sparkles size={16} />
-                      <span>{t('nav.questionnaire', 'Community Preferences')}</span>
+                      <span>{t('nav.questionnaire', '5-Pillar Questionnaire')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        navigate('/meetups');
+                      }}
+                      className="menu-btn"
+                    >
+                      <Calendar size={16} />
+                      <span>{t('nav.meetups', 'Meetups & Events')}</span>
                     </button>
 
                     <button

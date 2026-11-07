@@ -9,7 +9,7 @@ export const UnauthorizedPage = () => {
   const navigate = useNavigate();
 
   const handleReturnToMember = () => {
-    navigate('/meetups');
+    navigate('/discover');
   };
 
   const handleSwitchToAdmin = async () => {
