@@ -114,6 +114,13 @@
             <version>10.6.0</version>
         </dependency>
 
+        <!-- PhonePe Payment Gateway Java SDK (Standard Checkout V2) -->
+        <dependency>
+            <groupId>com.phonepe</groupId>
+            <artifactId>pg-sdk-java</artifactId>
+            <version>2.2.3</version>
+        </dependency>
+
         <!-- Spring Boot Test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

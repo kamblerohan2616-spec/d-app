@@ -130,6 +130,29 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
   }, [pollingActive, paymentRequest, toast, onSuccess, onClose]);
 
   const [initiatingRazorpay, setInitiatingRazorpay] = useState(false);
+  const [initiatingPhonePe, setInitiatingPhonePe] = useState(false);
+
+  const handlePhonePeCheckout = async () => {
+    if (initiatingPhonePe) return;
+    setInitiatingPhonePe(true);
+    toast.info('Connecting to PhonePe Secure Gateway...');
+    try {
+      const res = await subscriptionApi.initiatePhonePePayment({
+        planCode: 'PREMIUM',
+        billingCycle: 'MONTHLY'
+      });
+      if (res?.success && res?.data?.redirectUrl) {
+        toast.success('Redirecting to PhonePe checkout...');
+        window.location.href = res.data.redirectUrl;
+      } else {
+        toast.error(res?.message || 'Unable to initialize PhonePe payment.');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Error connecting to PhonePe.');
+    } finally {
+      setInitiatingPhonePe(false);
+    }
+  };
 
   const handleRazorpayCheckout = async () => {
     setInitiatingRazorpay(true);
@@ -560,7 +583,40 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
             </div>
           ) : !showQr ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {/* Option 1: Razorpay Instant Online Payment (Cards, UPI, Netbanking) */}
+              {/* Option 1: PhonePe Standard Checkout Gateway */}
+              <button
+                type="button"
+                onClick={handlePhonePeCheckout}
+                disabled={initiatingPhonePe || initiatingRazorpay || initiatingPayment}
+                style={{
+                  width: '100%',
+                  padding: '14px 20px',
+                  borderRadius: 'var(--radius-full)',
+                  background: 'linear-gradient(135deg, #5F259F 0%, #3B1566 100%)',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  fontSize: '14px',
+                  fontWeight: '800',
+                  cursor: initiatingPhonePe ? 'wait' : 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 8px 24px rgba(95, 37, 159, 0.3)',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <span style={{ fontSize: '17px', fontWeight: '900', lineHeight: 1 }}>पे</span>
+                <span>
+                  {initiatingPhonePe ? 'Opening PhonePe Checkout...' : `Pay via PhonePe Gateway (₹${price})`}
+                </span>
+                <ArrowRight size={16} />
+              </button>
+              <div style={{ textAlign: 'center', fontSize: '11px', color: '#5F259F', marginTop: '-4px', fontWeight: '600' }}>
+                ⚡ Recommended • PhonePe UPI, Cards, NetBanking & Wallets
+              </div>
+
+              {/* Option 2: Razorpay Online Payment */}
               <button
                 type="button"
                 onClick={handleRazorpayCheckout}

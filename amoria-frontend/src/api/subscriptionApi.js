@@ -67,6 +67,21 @@ export const subscriptionApi = {
     return api.post(`/memberships/payment-requests/${referenceId}/confirm`, { customerReference });
   },
 
+  /**
+   * PhonePe Standard Checkout V2: Initiate payment order.
+   * Redirects customer to PhonePe hosted checkout.
+   */
+  initiatePhonePePayment: async (params = {}) => {
+    return api.post('/payments/phonepe/initiate', params);
+  },
+
+  /**
+   * PhonePe Standard Checkout V2: Retrieve live status of an order.
+   */
+  getPhonePePaymentStatus: async (orderId) => {
+    return api.get(`/payments/phonepe/status/${orderId}`);
+  },
+
   applyBoost: async (boostType = 'STANDARD', durationHours = 24) => {
     return api.post('/boosts', { boostType, durationHours });
   },

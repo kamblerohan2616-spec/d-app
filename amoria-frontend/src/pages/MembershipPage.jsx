@@ -73,6 +73,7 @@ export const MembershipPage = () => {
   const [referenceText, setReferenceText] = useState('');
   const [submittingRef, setSubmittingRef] = useState(false);
   const [subscribingId, setSubscribingId] = useState(null);
+  const [initiatingPhonePe, setInitiatingPhonePe] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
@@ -104,6 +105,35 @@ export const MembershipPage = () => {
 
   useEffect(() => {
     fetchData();
+
+    // Verify returning redirect from PhonePe checkout
+    const params = new URLSearchParams(window.location.search);
+    const orderId = params.get('orderId') || params.get('phonepe_order_id');
+    const paymentSource = params.get('payment');
+
+    if (orderId && (paymentSource === 'phonepe' || orderId.startsWith('LTM'))) {
+      toast.info('Verifying PhonePe payment status with server...');
+      subscriptionApi.getPhonePePaymentStatus(orderId)
+        .then((res) => {
+          if (res?.success && res?.data) {
+            if (res.data.status === 'SUCCESS' || res.data.status === 'VERIFIED' || res.data.isMembershipActive) {
+              toast.success("🎉 Payment verified! Your Let's Meet Premium membership is active!");
+              fetchData();
+            } else if (res.data.status === 'FAILED') {
+              toast.error('Payment was not completed or failed on PhonePe.');
+            } else {
+              toast.info('Payment is pending confirmation from PhonePe. Refreshing...');
+              setTimeout(fetchData, 4000);
+            }
+          }
+        })
+        .catch((err) => {
+          console.warn('PhonePe status check:', err);
+        })
+        .finally(() => {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        });
+    }
   }, []);
 
   // Poll for payment verification status if user submitted payment
@@ -178,6 +208,40 @@ export const MembershipPage = () => {
         toast.error(`Checkout incomplete: ${err.description || err.message || 'Payment failed'}`);
       },
     });
+  };
+
+  // Official PhonePe Standard Checkout V2 Initiation
+  const handlePayViaPhonePe = async (plan) => {
+    if (initiatingPhonePe) return;
+
+    const targetPlan = plan || selectedPlanForPayment || plans.find((p) => p.code === 'PREMIUM') || plans[0];
+    if (!targetPlan) {
+      toast.error('Please select a membership plan to proceed.');
+      return;
+    }
+
+    setInitiatingPhonePe(true);
+    toast.info('Connecting to PhonePe Secure Gateway...');
+
+    try {
+      const res = await subscriptionApi.initiatePhonePePayment({
+        planId: targetPlan.id,
+        planCode: targetPlan.code || 'PREMIUM',
+        billingCycle: 'MONTHLY',
+      });
+
+      if (res.success && res.data?.redirectUrl) {
+        toast.success('Redirecting to PhonePe checkout...');
+        window.location.href = res.data.redirectUrl;
+      } else {
+        toast.error(res.message || 'PhonePe gateway is not configured or in sandbox. Please check credentials.');
+      }
+    } catch (err) {
+      const errorMsg = err?.response?.data?.message || err?.message || 'Failed to connect to PhonePe gateway.';
+      toast.error(errorMsg);
+    } finally {
+      setInitiatingPhonePe(false);
+    }
   };
 
   // Membership Selection Interaction (Section 2)
@@ -666,6 +730,35 @@ export const MembershipPage = () => {
                                     ? `Choose Let's Meet Premium (₹${effectivePrice})`
                                     : `Continue with ${plan.name}`}
                               </PrimaryButton>
+                              {isPaid && (
+                                <button
+                                  type="button"
+                                  onClick={() => handlePayViaPhonePe(plan)}
+                                  disabled={initiatingPhonePe}
+                                  style={{
+                                    width: '100%',
+                                    marginTop: '8px',
+                                    background: 'linear-gradient(135deg, #5F259F 0%, #431572 100%)',
+                                    color: '#FFFFFF',
+                                    border: 'none',
+                                    borderRadius: 'var(--radius-lg)',
+                                    fontSize: '13.5px',
+                                    fontWeight: '700',
+                                    padding: '11px',
+                                    cursor: initiatingPhonePe ? 'not-allowed' : 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '7px',
+                                    boxShadow: '0 3px 10px rgba(95, 37, 159, 0.22)',
+                                    transition: 'all 0.15s ease'
+                                  }}
+                                >
+                                  <span style={{ fontSize: '15px', fontWeight: '900', lineHeight: 1 }}>पे</span>
+                                  <span>{initiatingPhonePe ? 'Connecting...' : `Pay via PhonePe (₹${effectivePrice})`}</span>
+                                  <ArrowRight size={14} />
+                                </button>
+                              )}
                               <p style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', textAlign: 'center', marginTop: '8px', lineHeight: 1.4 }}>
                                 Instant UPI QR & Card Checkout. Subject to our{' '}
                                 <NavLink to="/refund-policy" target="_blank" rel="noreferrer" style={{ color: '#B8324F', fontWeight: '600', textDecoration: 'underline' }}>
@@ -844,6 +937,99 @@ export const MembershipPage = () => {
                   </div>
                 </div>
               )}
+
+              {/* PhonePe Standard Checkout Gateway Card */}
+              <div style={{
+                background: 'linear-gradient(135deg, #5F259F 0%, #3B1566 100%)',
+                color: '#FFFFFF',
+                borderRadius: 'var(--radius-xl)',
+                padding: '22px 26px',
+                marginBottom: '26px',
+                boxShadow: '0 8px 26px rgba(95, 37, 159, 0.25)',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '16px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', maxWidth: '480px' }}>
+                  <div style={{
+                    width: '46px',
+                    height: '46px',
+                    borderRadius: '12px',
+                    backgroundColor: '#FFFFFF',
+                    color: '#5F259F',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: '900',
+                    fontSize: '24px',
+                    flexShrink: 0,
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.12)'
+                  }}>
+                    पे
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <h3 style={{ margin: 0, fontSize: '17.5px', fontWeight: '700', color: '#FFFFFF' }}>
+                        Pay via PhonePe Payment Gateway
+                      </h3>
+                      <span style={{
+                        backgroundColor: '#10B981',
+                        color: '#FFFFFF',
+                        padding: '2px 8px',
+                        borderRadius: 'var(--radius-full)',
+                        fontSize: '10.5px',
+                        fontWeight: '700',
+                        textTransform: 'uppercase'
+                      }}>
+                        Instant Unlock
+                      </span>
+                    </div>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: 'rgba(255, 255, 255, 0.88)', lineHeight: 1.4 }}>
+                      Standard Checkout V2: UPI, Debit/Credit Cards, NetBanking & PhonePe Wallet with zero waiting time.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handlePayViaPhonePe(selectedPlanForPayment)}
+                  disabled={initiatingPhonePe}
+                  style={{
+                    backgroundColor: '#FFFFFF',
+                    color: '#5F259F',
+                    border: 'none',
+                    borderRadius: 'var(--radius-full)',
+                    padding: '13px 26px',
+                    fontSize: '14.5px',
+                    fontWeight: '800',
+                    cursor: initiatingPhonePe ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 4px 14px rgba(0,0,0,0.18)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  {initiatingPhonePe ? 'Connecting to PhonePe...' : `Pay ₹${paymentRequest?.amount != null ? paymentRequest.amount : (isFemale ? 99 : 499)} with PhonePe`}
+                  <ArrowRight size={16} />
+                </button>
+              </div>
+
+              {/* Or Divider */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                margin: '0 0 24px 0',
+                gap: '14px'
+              }}>
+                <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--color-border)' }} />
+                <span style={{ fontSize: '11px', color: 'var(--color-text-tertiary)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.07em' }}>
+                  Or Pay Directly via UPI QR & Manual UTR Verification
+                </span>
+                <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--color-border)' }} />
+              </div>
 
               {/* Main Payment Content Grid: QR Card on Left, Instructions & Details on Right */}
               <div style={{

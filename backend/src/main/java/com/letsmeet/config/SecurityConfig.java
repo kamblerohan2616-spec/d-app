@@ -88,6 +88,8 @@ public class SecurityConfig {
                                 "/api/profile/photos/view/**",
                                 "/uploads/**",
                                 "/api/webhooks/**",
+                                "/api/payments/phonepe/callback",
+                                "/api/payments/phonepe/status/**",
                                 "/ws/**",
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**",
