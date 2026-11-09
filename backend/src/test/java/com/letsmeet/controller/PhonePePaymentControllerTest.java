@@ -152,6 +152,7 @@ class PhonePePaymentControllerTest {
         payment.setProviderPaymentId("PHPE_ORD_123456");
 
         when(paymentRepository.findByProviderOrderId("LTM1731195600000ABCD1234")).thenReturn(Optional.of(payment));
+        when(paymentRepository.transitionPaymentStatus(any(), any(), any(), any(), any(), any())).thenReturn(1);
 
         OrderStatusResponse mockStatus = new OrderStatusResponse();
         mockStatus.setOrderId("PHPE_ORD_123456");
@@ -175,7 +176,7 @@ class PhonePePaymentControllerTest {
         assertEquals("ACTIVE", sub.getStatus());
         assertTrue(sub.getCurrentPeriodEnd().isAfter(LocalDateTime.now()));
 
-        verify(paymentRepository).save(payment);
+        verify(paymentRepository).transitionPaymentStatus(eq(501L), any(), any(), eq(PaymentStatus.SUCCESS), any(), any());
         verify(subscriptionRepository).save(sub);
         verify(notificationRepository).save(any(Notification.class));
         verify(auditLogRepository).save(any(AuditLog.class));
@@ -222,6 +223,7 @@ class PhonePePaymentControllerTest {
         payment.setProviderOrderId("LTM_WEBHOOK_001");
 
         when(paymentRepository.findByProviderOrderId("LTM_WEBHOOK_001")).thenReturn(Optional.of(payment));
+        when(paymentRepository.transitionPaymentStatus(any(), any(), any(), any(), any(), any())).thenReturn(1);
 
         CallbackData callbackData = new CallbackData();
         callbackData.setOriginalMerchantOrderId("LTM_WEBHOOK_001");
@@ -314,4 +316,45 @@ class PhonePePaymentControllerTest {
         assertEquals(PaymentStatus.FAILED, payment.getStatus());
         assertEquals("FAILED", sub.getStatus());
     }
+
+    @Test
+    @DisplayName("7. Concurrency Lock: Atomic DB transition prevents duplicate activation under simultaneous race condition")
+    void testHandleCallback_ConcurrentRaceCondition_AtomicDbLocking() {
+        Subscription sub = new Subscription(sampleUser, samplePlan, LocalDateTime.now(), LocalDateTime.now().plusDays(30));
+        sub.setStatus("PENDING");
+
+        Payment payment = new Payment(sampleUser, sub, BigDecimal.valueOf(499.00), "INR", PaymentStatus.PENDING);
+        payment.setId(506L);
+        payment.setProvider("PHONEPE");
+        payment.setProviderOrderId("LTM_RACE_001");
+
+        when(paymentRepository.findByProviderOrderId("LTM_RACE_001")).thenReturn(Optional.of(payment));
+
+        CallbackData callbackData = new CallbackData();
+        callbackData.setOriginalMerchantOrderId("LTM_RACE_001");
+        callbackData.setState("COMPLETED");
+        CallbackResponse callbackResponse = new CallbackResponse("checkout.order.completed", callbackData);
+        when(phonePeGatewayService.validateCallback(any(), anyString())).thenReturn(callbackResponse);
+
+        OrderStatusResponse liveStatus = new OrderStatusResponse();
+        liveStatus.setOrderId("PHPE_TXN_RACE_1");
+        liveStatus.setMerchantOrderId("LTM_RACE_001");
+        liveStatus.setState("COMPLETED");
+        when(phonePeGatewayService.getOrderStatus("LTM_RACE_001")).thenReturn(liveStatus);
+
+        // Simulate concurrent process having ALREADY updated the row in DB -> returns 0
+        when(paymentRepository.transitionPaymentStatus(any(), any(), any(), any(), any(), any())).thenReturn(0);
+
+        String rawJson = "{\"event\":\"checkout.order.completed\",\"payload\":{\"originalMerchantOrderId\":\"LTM_RACE_001\"}}";
+        ResponseEntity<Map<String, Object>> response = controller.handleCallback("Basic dXNlcjpwYXNz", rawJson);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("SUCCESS", response.getBody().get("status"));
+
+        // Subscription save and notification MUST NOT be called because another thread won the transition
+        verify(subscriptionRepository, never()).save(sub);
+        verify(notificationRepository, never()).save(any(Notification.class));
+    }
 }
+

@@ -25,4 +25,16 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     BigDecimal calculateTotalSuccessfulRevenue();
 
     long countByStatus(PaymentStatus status);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query("UPDATE Payment p SET p.status = :newStatus, p.completedAt = :now, p.transactionId = :txnId, p.updatedAt = :now WHERE p.id = :id AND (p.status = :expectedStatus1 OR p.status = :expectedStatus2)")
+    int transitionPaymentStatus(
+            @org.springframework.data.repository.query.Param("id") Long id,
+            @org.springframework.data.repository.query.Param("expectedStatus1") PaymentStatus expectedStatus1,
+            @org.springframework.data.repository.query.Param("expectedStatus2") PaymentStatus expectedStatus2,
+            @org.springframework.data.repository.query.Param("newStatus") PaymentStatus newStatus,
+            @org.springframework.data.repository.query.Param("txnId") String txnId,
+            @org.springframework.data.repository.query.Param("now") java.time.LocalDateTime now
+    );
 }

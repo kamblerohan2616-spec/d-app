@@ -331,22 +331,38 @@ public class PhonePePaymentController {
 
     /**
      * Idempotently activates the user's membership and transitions payment to SUCCESS.
+     * Uses both synchronized JVM locking and atomic DB-level conditional transition
+     * to eliminate race conditions across concurrent webhook/status requests.
      */
     private synchronized void activateMembershipForPayment(Payment payment, String phonePeTxnId) {
         if (payment.getStatus() == PaymentStatus.SUCCESS || payment.getStatus() == PaymentStatus.VERIFIED) {
             return;
         }
 
-        // 1. Update Payment Entity
-        payment.setStatus(PaymentStatus.SUCCESS);
-        if (phonePeTxnId != null && !phonePeTxnId.isBlank()) {
-            payment.setTransactionId(phonePeTxnId);
-        } else if (payment.getTransactionId() == null) {
-            payment.setTransactionId(payment.getProviderOrderId());
+        String effectiveTxnId = (phonePeTxnId != null && !phonePeTxnId.isBlank())
+                ? phonePeTxnId
+                : (payment.getTransactionId() != null ? payment.getTransactionId() : payment.getProviderOrderId());
+
+        // Atomic DB-level transition: only 1 concurrent process can transition from PENDING/UNDER_REVIEW -> SUCCESS
+        int rowsUpdated = paymentRepository.transitionPaymentStatus(
+                payment.getId(),
+                PaymentStatus.PENDING,
+                PaymentStatus.UNDER_REVIEW,
+                PaymentStatus.SUCCESS,
+                effectiveTxnId,
+                LocalDateTime.now()
+        );
+
+        if (rowsUpdated == 0) {
+            log.info("Payment ID={} already transitioned by a concurrent thread. Skipping duplicate activation.", payment.getId());
+            return;
         }
+
+        // 1. Update Payment Entity state in memory
+        payment.setStatus(PaymentStatus.SUCCESS);
+        payment.setTransactionId(effectiveTxnId);
         payment.setCompletedAt(LocalDateTime.now());
         payment.setUpdatedAt(LocalDateTime.now());
-        paymentRepository.save(payment);
 
         // 2. Activate Linked Subscription
         Subscription sub = payment.getSubscription();
