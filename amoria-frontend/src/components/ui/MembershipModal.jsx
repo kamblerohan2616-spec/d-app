@@ -78,6 +78,30 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
     }
   }, [isOpen]);
 
+  const handleClose = (e) => {
+    if (e) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopPropagation === 'function') e.stopPropagation();
+    }
+    if (typeof onClose === 'function') {
+      onClose();
+    }
+  };
+
+  // Close on Escape key press
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        handleClose(e);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
   // Polling for admin verification
   useEffect(() => {
     if (!pollingActive || !paymentRequest?.referenceId) return;
@@ -296,7 +320,7 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
         overflowY: 'auto',
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose(e);
       }}
     >
       <div
@@ -324,25 +348,35 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
         >
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
+            onTouchEnd={handleClose}
+            aria-label="Close modal"
             style={{
               position: 'absolute',
-              top: '20px',
-              right: '20px',
-              width: '32px',
-              height: '32px',
+              top: '18px',
+              right: '18px',
+              width: '36px',
+              height: '36px',
               borderRadius: 'var(--radius-full)',
-              border: 'none',
-              backgroundColor: 'rgba(255, 255, 255, 0.12)',
+              border: '1px solid rgba(255, 255, 255, 0.25)',
+              backgroundColor: 'rgba(255, 255, 255, 0.16)',
               color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              transition: 'background 0.2s',
+              zIndex: 50,
+              touchAction: 'manipulation',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.3)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.16)';
             }}
           >
-            <X size={18} />
+            <X size={20} style={{ pointerEvents: 'none' }} />
           </button>
 
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: 'var(--radius-full)', backgroundColor: 'rgba(197, 160, 89, 0.2)', border: '1px solid rgba(197, 160, 89, 0.4)', color: '#E5C07B', fontSize: '11px', fontWeight: '800', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '12px' }}>
@@ -924,6 +958,32 @@ export const MembershipModal = ({ isOpen, onClose, onSuccess }) => {
               )}
             </div>
           )}
+          {/* Maybe Later Dismiss Link */}
+          <div style={{ textAlign: 'center', paddingTop: '8px', paddingBottom: '4px' }}>
+            <button
+              type="button"
+              onClick={handleClose}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#8C827A',
+                fontSize: '13px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                padding: '8px 16px',
+                textDecoration: 'underline',
+                transition: 'color 0.2s',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = '#1A1817';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = '#8C827A';
+              }}
+            >
+              Maybe Later, Return to Discover
+            </button>
+          </div>
         </div>
       </div>
     </div>
