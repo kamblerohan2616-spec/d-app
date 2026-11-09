@@ -50,3 +50,4 @@ else:
     print("\n--> MAVEN COMPILE SUCCEEDED! EXIT CODE: 0")
 
 ssh.close()
+
