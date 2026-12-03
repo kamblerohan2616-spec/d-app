@@ -121,12 +121,12 @@ public class PhonePePaymentController {
         Gender gender = profile != null ? profile.getGender() : null;
 
         boolean isAnnual = request != null && "ANNUAL".equalsIgnoreCase(request.getBillingCycle());
-        BigDecimal price = plan.getEffectivePriceForGender(gender, isAnnual);
-        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
-            price = (gender == Gender.FEMALE) ? BigDecimal.valueOf(99.00) : BigDecimal.valueOf(499.00);
+        BigDecimal price = BigDecimal.valueOf(199.00);
+        if (request != null && request.getAmount() != null && request.getAmount().compareTo(BigDecimal.ZERO) > 0) {
+            price = request.getAmount();
         }
 
-        // Amount in paise (PhonePe expects paise: ₹499 = 49900)
+        // Amount in paise (PhonePe expects paise: ₹199 = 19900)
         long amountInPaise = price.multiply(BigDecimal.valueOf(100)).longValue();
 
         // Unique Merchant Order ID (Alphanumeric, max 36 chars)
@@ -148,7 +148,7 @@ public class PhonePePaymentController {
         payment.setCustomerReference("PhonePe Standard Checkout V2");
         Payment savedPayment = paymentRepository.save(payment);
 
-        log.info("Initialized local Payment ID={} for user={}, merchantOrderId={}, amount=₹{}",
+        log.info("Initialized local Payment ID={} for user={}, merchaRntOrderId={}, amount=₹{}",
                 savedPayment.getId(), user.getId(), merchantOrderId, price);
 
         // Return URL where user will be redirected by PhonePe

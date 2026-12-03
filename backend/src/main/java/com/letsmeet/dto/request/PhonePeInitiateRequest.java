@@ -1,9 +1,12 @@
 package com.letsmeet.dto.request;
 
+import java.math.BigDecimal;
+
 public class PhonePeInitiateRequest {
     private Long planId;
     private String planCode;
     private String billingCycle;
+    private BigDecimal amount;
 
     public PhonePeInitiateRequest() {}
 
@@ -11,6 +14,13 @@ public class PhonePeInitiateRequest {
         this.planId = planId;
         this.planCode = planCode;
         this.billingCycle = billingCycle;
+    }
+
+    public PhonePeInitiateRequest(Long planId, String planCode, String billingCycle, BigDecimal amount) {
+        this.planId = planId;
+        this.planCode = planCode;
+        this.billingCycle = billingCycle;
+        this.amount = amount;
     }
 
     public Long getPlanId() {
@@ -36,5 +46,12 @@ public class PhonePeInitiateRequest {
     public void setBillingCycle(String billingCycle) {
         this.billingCycle = billingCycle;
     }
-}
 
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public void setAmount(BigDecimal amount) {
+        this.amount = amount;
+    }
+}

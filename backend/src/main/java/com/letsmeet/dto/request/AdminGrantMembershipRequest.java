@@ -1,17 +1,24 @@
 package com.letsmeet.dto.request;
 
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import java.math.BigDecimal;
 
 public class AdminGrantMembershipRequest {
 
-    @NotNull(message = "Plan ID is required")
     private Long planId;
 
     @Positive(message = "Duration days must be greater than 0")
     private Integer durationDays = 30;
 
     private String reason;
+
+    private BigDecimal amount;
+
+    private String paymentMethod;
+
+    private String paymentReference;
+
+    private Boolean recordOfflinePayment;
 
     public AdminGrantMembershipRequest() {}
 
@@ -29,4 +36,16 @@ public class AdminGrantMembershipRequest {
 
     public String getReason() { return reason; }
     public void setReason(String reason) { this.reason = reason; }
+
+    public BigDecimal getAmount() { return amount; }
+    public void setAmount(BigDecimal amount) { this.amount = amount; }
+
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+
+    public String getPaymentReference() { return paymentReference; }
+    public void setPaymentReference(String paymentReference) { this.paymentReference = paymentReference; }
+
+    public Boolean getRecordOfflinePayment() { return recordOfflinePayment; }
+    public void setRecordOfflinePayment(Boolean recordOfflinePayment) { this.recordOfflinePayment = recordOfflinePayment; }
 }

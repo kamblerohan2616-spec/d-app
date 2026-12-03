@@ -18,6 +18,7 @@ import {
   Globe,
   Check,
   Ticket,
+  Crown,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from '../i18n/LanguageContext';
@@ -297,8 +298,32 @@ export const AppLayout = () => {
             })}
           </nav>
 
-          {/* Right Controls: Notifications, Language, Profile */}
+          {/* Right Controls: Buy Now, Notifications, Language, Profile */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }} className="header-right-controls">
+            {/* Instant Buy Now Button linking to /membership */}
+            <NavLink
+              to="/membership"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 14px',
+                borderRadius: 'var(--radius-full)',
+                background: 'linear-gradient(135deg, #B8324F 0%, #D43D61 100%)',
+                color: '#FFFFFF',
+                fontWeight: '700',
+                fontSize: '13px',
+                textDecoration: 'none',
+                boxShadow: '0 2px 10px rgba(184, 50, 79, 0.35)',
+                transition: 'all 0.2s ease',
+                whiteSpace: 'nowrap',
+              }}
+              title="Buy Premium Membership (₹199)"
+            >
+              <Crown size={15} />
+              <span>Buy Now (₹199)</span>
+            </NavLink>
+
             {/* Notification Bell */}
             <NavLink
               to="/notifications"

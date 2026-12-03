@@ -118,7 +118,7 @@ class PhonePePaymentControllerTest {
                 "https://mercury-uat.phonepe.com/transact/checkout?token=mock_token_abc"
         );
 
-        when(phonePeGatewayService.initiatePayment(anyString(), eq(49900L), anyString(), anyString()))
+        when(phonePeGatewayService.initiatePayment(anyString(), eq(19900L), anyString(), anyString()))
                 .thenReturn(mockPayResponse);
 
         PhonePeInitiateRequest req = new PhonePeInitiateRequest(1L, "PREMIUM", "MONTHLY");
@@ -132,7 +132,7 @@ class PhonePePaymentControllerTest {
         assertNotNull(data);
         assertEquals("PHPE_ORD_123456", data.getOrderId());
         assertEquals("https://mercury-uat.phonepe.com/transact/checkout?token=mock_token_abc", data.getRedirectUrl());
-        assertEquals(BigDecimal.valueOf(499.00), data.getAmount());
+        assertEquals(BigDecimal.valueOf(199.00), data.getAmount());
         assertEquals("INR", data.getCurrency());
 
         verify(paymentRepository, atLeastOnce()).save(any(Payment.class));

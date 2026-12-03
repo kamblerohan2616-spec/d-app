@@ -21,6 +21,7 @@ import {
   Rocket,
   Shield,
   Award,
+  Crown,
 } from 'lucide-react';
 import { PrimaryButton, SecondaryButton } from '../components/ui/Buttons';
 import { VerificationBadge } from '../components/ui/Badges';
@@ -182,6 +183,29 @@ export const LandingPage = () => {
               )}
             </div>
 
+            <NavLink
+              to="/membership"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 16px',
+                borderRadius: 'var(--radius-full)',
+                background: 'linear-gradient(135deg, #B8324F 0%, #E11D48 100%)',
+                color: '#FFFFFF',
+                fontWeight: '700',
+                fontSize: '13px',
+                textDecoration: 'none',
+                boxShadow: '0 2px 10px rgba(184, 50, 79, 0.35)',
+                transition: 'all 0.2s ease',
+                whiteSpace: 'nowrap',
+              }}
+              title="Buy Premium Membership (₹199)"
+            >
+              <Crown size={15} />
+              <span>Buy Now (₹199)</span>
+            </NavLink>
+
             <NavLink to="/login">
               <SecondaryButton size="sm">{t('landing.ctaSignIn', 'Member Sign In')}</SecondaryButton>
             </NavLink>
@@ -190,8 +214,27 @@ export const LandingPage = () => {
             </NavLink>
           </div>
 
-          {/* Mobile Header Actions (Sign In + Hamburger Toggle) */}
-          <div className="landing-header-mobile-actions">
+          {/* Mobile Header Actions (Buy Now + Sign In + Hamburger Toggle) */}
+          <div className="landing-header-mobile-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <NavLink
+              to="/membership"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '6px 12px',
+                borderRadius: 'var(--radius-full)',
+                background: 'linear-gradient(135deg, #B8324F 0%, #E11D48 100%)',
+                color: '#FFFFFF',
+                fontWeight: '700',
+                fontSize: '12px',
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Crown size={13} />
+              <span>Buy Now</span>
+            </NavLink>
             <NavLink to="/login" className="landing-mobile-signin-btn">
               {t('landing.ctaSignIn', 'Member Sign In')}
             </NavLink>
@@ -220,6 +263,27 @@ export const LandingPage = () => {
               </div>
 
               {/* Primary Mobile CTAs */}
+              <NavLink to="/membership" onClick={() => setMobileMenuOpen(false)} style={{ textDecoration: 'none' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    padding: '12px 16px',
+                    borderRadius: 'var(--radius-lg)',
+                    background: 'linear-gradient(135deg, #B8324F 0%, #E11D48 100%)',
+                    color: '#FFFFFF',
+                    fontWeight: '700',
+                    fontSize: '14px',
+                    boxShadow: '0 4px 14px rgba(184, 50, 79, 0.35)',
+                  }}
+                >
+                  <Crown size={18} />
+                  <span>Buy Now — ₹199</span>
+                </div>
+              </NavLink>
+
               <NavLink to="/register" onClick={() => setMobileMenuOpen(false)}>
                 <PrimaryButton fullWidth size="lg" icon={ArrowRight}>
                   {t('landing.ctaPrimary', 'Discover Your Community')}
@@ -314,6 +378,33 @@ export const LandingPage = () => {
           </p>
 
           <div className="landing-hero-ctas">
+            <NavLink to="/membership" style={{ textDecoration: 'none' }}>
+              <button
+                type="button"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  padding: '12px 24px',
+                  borderRadius: 'var(--radius-full)',
+                  background: 'linear-gradient(135deg, #5f259f 0%, #B8324F 100%)',
+                  color: '#FFFFFF',
+                  fontWeight: '700',
+                  fontSize: '15px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 16px rgba(184, 50, 79, 0.35)',
+                  transition: 'all 0.2s ease',
+                  whiteSpace: 'nowrap',
+                  height: '48px',
+                }}
+              >
+                <Crown size={18} />
+                <span>Buy Now (₹199)</span>
+                <ArrowRight size={16} />
+              </button>
+            </NavLink>
             <NavLink to="/register">
               <PrimaryButton size="lg" icon={ArrowRight}>
                 {t('landing.ctaPrimary', 'Discover Your Community')}

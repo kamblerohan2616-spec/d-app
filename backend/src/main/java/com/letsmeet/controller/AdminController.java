@@ -481,8 +481,8 @@ public class AdminController {
     // ─────────────────────────────────────────────────────────────────────────
 
     @PostMapping("/users/{userId}/membership/grant")
-    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
-    @Operation(summary = "Manually grant complimentary or VIP membership tier to a user")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
+    @Operation(summary = "Manually grant Premium/Unlimited Connects membership to a user (supports offline QR/WhatsApp payment)")
     public ResponseEntity<ApiResponse<SubscriptionResponse>> grantUserMembership(
             @AuthenticationPrincipal CustomUserDetails adminDetails,
             @PathVariable Long userId,
@@ -493,7 +493,7 @@ public class AdminController {
     }
 
     @PostMapping("/users/{userId}/membership/revoke")
-    @PreAuthorize("hasAuthority('ROLE_SUPER_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
     @Operation(summary = "Manually cancel or revoke an active membership for a user")
     public ResponseEntity<ApiResponse<Void>> revokeUserMembership(
             @AuthenticationPrincipal CustomUserDetails adminDetails,

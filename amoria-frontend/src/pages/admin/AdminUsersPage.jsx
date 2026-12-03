@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Search, CheckCircle, Download } from 'lucide-react';
+import { Search, CheckCircle, Download, Crown, Infinity as InfinityIcon, XCircle } from 'lucide-react';
 import adminApi from '../../api/adminApi';
 import { useToast } from '../../context/ToastContext';
-import { SecondaryButton } from '../../components/ui/Buttons';
+import { PrimaryButton, SecondaryButton } from '../../components/ui/Buttons';
+import { Modal } from '../../components/ui/Overlays';
 import { SkeletonLoader, ErrorState } from '../../components/ui/Feedback';
 
 export const AdminUsersPage = () => {
@@ -15,6 +16,16 @@ export const AdminUsersPage = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
+
+  // Offline Payment / Grant Unlimited Connects modal state
+  const [grantModalOpen, setGrantModalOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [paymentMode, setPaymentMode] = useState('OFFLINE_QR_WHATSAPP');
+  const [offlineAmount, setOfflineAmount] = useState('199');
+  const [paymentReference, setPaymentReference] = useState('');
+  const [durationDays, setDurationDays] = useState('30');
+  const [grantReason, setGrantReason] = useState('Offline QR payment verified via WhatsApp');
+  const [granting, setGranting] = useState(false);
 
   const fetchUsers = async (pageIdx = page, searchQuery = search) => {
     setLoading(true);
@@ -66,6 +77,78 @@ export const AdminUsersPage = () => {
       }
     } catch {
       toast.error('Network error.');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const openGrantModal = (userItem) => {
+    setSelectedUser(userItem);
+    setPaymentMode('OFFLINE_QR_WHATSAPP');
+    setOfflineAmount('199');
+    setPaymentReference('');
+    setDurationDays('30');
+    setGrantReason('Offline QR payment verified via WhatsApp');
+    setGrantModalOpen(true);
+  };
+
+  const handleGrantUnlimitedConnects = async (e) => {
+    e.preventDefault();
+    if (!selectedUser) return;
+    const userId = selectedUser.id || selectedUser.userId;
+    const isOfflinePaid = paymentMode === 'OFFLINE_QR_WHATSAPP';
+
+    setGranting(true);
+    try {
+      const res = await adminApi.grantUserMembership(userId, {
+        durationDays: Number(durationDays) || 30,
+        recordOfflinePayment: isOfflinePaid,
+        amount: isOfflinePaid ? Number(offlineAmount) || 199 : 0,
+        paymentMethod: paymentMode,
+        paymentReference: paymentReference.trim() || undefined,
+        reason: grantReason.trim() || 'Offline QR payment verified by admin',
+      });
+
+      if (res.success) {
+        toast.success(`Unlimited Connects activated for ${selectedUser.firstName || selectedUser.email}!`);
+        setUsers((prev) =>
+          prev.map((u) =>
+            (u.id || u.userId) === userId
+              ? { ...u, isPremium: true, membershipPlan: res.data?.planName || "Let's Meet Premium" }
+              : u
+          )
+        );
+        setGrantModalOpen(false);
+      } else {
+        toast.error(res.message || 'Failed to grant Unlimited Connects.');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Error activating Unlimited Connects.');
+    } finally {
+      setGranting(false);
+    }
+  };
+
+  const handleRevokeMembership = async (userItem) => {
+    const userId = userItem.id || userItem.userId;
+    const name = userItem.firstName ? `${userItem.firstName} ${userItem.lastName || ''}`.trim() : userItem.email;
+    if (!window.confirm(`Revoke Unlimited Connects / Premium membership for ${name}?`)) return;
+
+    setUpdatingId(userId);
+    try {
+      const res = await adminApi.revokeUserMembership(userId, 'Revoked by admin from Member Directory');
+      if (res.success) {
+        toast.success(`Premium membership revoked for ${name}.`);
+        setUsers((prev) =>
+          prev.map((u) =>
+            (u.id || u.userId) === userId ? { ...u, isPremium: false, membershipPlan: null } : u
+          )
+        );
+      } else {
+        toast.error(res.message || 'Failed to revoke membership.');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Error revoking membership.');
     } finally {
       setUpdatingId(null);
     }
@@ -139,6 +222,7 @@ export const AdminUsersPage = () => {
                   <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Member</th>
                   <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Role</th>
                   <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Status</th>
+                  <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Connects / Plan</th>
                   <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Verification</th>
                   <th style={{ padding: '12px 16px', fontWeight: '700', color: 'var(--color-text-secondary)' }}>Actions</th>
                 </tr>
@@ -146,7 +230,7 @@ export const AdminUsersPage = () => {
               <tbody>
                 {users.length === 0 ? (
                   <tr>
-                    <td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: 'var(--color-text-tertiary)' }}>
+                    <td colSpan={6} style={{ padding: '32px', textAlign: 'center', color: 'var(--color-text-tertiary)' }}>
                       No members matched criteria.
                     </td>
                   </tr>
@@ -155,6 +239,7 @@ export const AdminUsersPage = () => {
                     const userId = u.id || u.userId;
                     const name = u.firstName ? `${u.firstName} ${u.lastName || ''}`.trim() : u.email;
                     const isActive = u.status === 'ACTIVE';
+                    const isPremium = Boolean(u.isPremium);
 
                     return (
                       <tr key={userId} style={{ borderBottom: '1px solid var(--color-border)' }}>
@@ -182,6 +267,30 @@ export const AdminUsersPage = () => {
                           </span>
                         </td>
                         <td style={{ padding: '12px 16px' }}>
+                          {isPremium ? (
+                            <span
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '5px',
+                                fontSize: '11px',
+                                fontWeight: '700',
+                                padding: '3px 10px',
+                                borderRadius: 'var(--radius-full)',
+                                backgroundColor: 'rgba(197, 160, 89, 0.16)',
+                                color: '#8F6B2A',
+                                border: '1px solid rgba(197, 160, 89, 0.4)',
+                              }}
+                            >
+                              <Crown size={12} /> Unlimited Connects
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: '12px', color: 'var(--color-text-tertiary)' }}>
+                              Free (5 Limit)
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ padding: '12px 16px' }}>
                           {u.isVerified ? (
                             <span style={{ color: 'var(--color-accent-gold)', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                               <CheckCircle size={14} /> Verified
@@ -191,14 +300,48 @@ export const AdminUsersPage = () => {
                           )}
                         </td>
                         <td style={{ padding: '12px 16px' }}>
-                          <SecondaryButton
-                            onClick={() => handleToggleStatus(u)}
-                            disabled={updatingId === userId}
-                            size="sm"
-                            style={isActive ? { color: 'var(--color-danger)' } : { color: 'var(--color-success)' }}
-                          >
-                            {isActive ? 'Suspend' : 'Activate'}
-                          </SecondaryButton>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            {!isPremium ? (
+                              <button
+                                type="button"
+                                onClick={() => openGrantModal(u)}
+                                disabled={updatingId === userId}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  padding: '6px 12px',
+                                  borderRadius: 'var(--radius-md)',
+                                  border: 'none',
+                                  background: 'linear-gradient(135deg, #B8324F 0%, #D43D61 100%)',
+                                  color: '#FFFFFF',
+                                  fontSize: '12px',
+                                  fontWeight: '700',
+                                  cursor: 'pointer',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                <InfinityIcon size={14} /> Grant Unlimited
+                              </button>
+                            ) : (
+                              <SecondaryButton
+                                onClick={() => handleRevokeMembership(u)}
+                                disabled={updatingId === userId}
+                                size="sm"
+                                style={{ color: 'var(--color-danger)' }}
+                              >
+                                <XCircle size={13} style={{ marginRight: '4px' }} /> Revoke
+                              </SecondaryButton>
+                            )}
+                            <SecondaryButton
+                              onClick={() => handleToggleStatus(u)}
+                              disabled={updatingId === userId}
+                              size="sm"
+                              style={isActive ? { color: 'var(--color-danger)' } : { color: 'var(--color-success)' }}
+                            >
+                              {isActive ? 'Suspend' : 'Activate'}
+                            </SecondaryButton>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -265,7 +408,40 @@ export const AdminUsersPage = () => {
                       </span>
                     </div>
 
-                    <div style={{ marginTop: '6px' }}>
+                    <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {!u.isPremium ? (
+                        <button
+                          type="button"
+                          onClick={() => openGrantModal(u)}
+                          disabled={updatingId === userId}
+                          style={{
+                            width: '100%',
+                            padding: '8px 12px',
+                            borderRadius: 'var(--radius-md)',
+                            border: 'none',
+                            background: 'linear-gradient(135deg, #B8324F 0%, #D43D61 100%)',
+                            color: '#FFFFFF',
+                            fontSize: '12.5px',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '6px',
+                          }}
+                        >
+                          <InfinityIcon size={15} /> Grant Unlimited Connects
+                        </button>
+                      ) : (
+                        <SecondaryButton
+                          onClick={() => handleRevokeMembership(u)}
+                          disabled={updatingId === userId}
+                          size="sm"
+                          style={{ width: '100%', color: 'var(--color-danger)' }}
+                        >
+                          Revoke Unlimited Connects
+                        </SecondaryButton>
+                      )}
                       <SecondaryButton
                         onClick={() => handleToggleStatus(u)}
                         disabled={updatingId === userId}
@@ -312,6 +488,164 @@ export const AdminUsersPage = () => {
           )}
         </div>
       )}
+      {/* Grant Unlimited Connects / Offline Payment Modal */}
+      <Modal
+        isOpen={grantModalOpen}
+        onClose={() => !granting && setGrantModalOpen(false)}
+        title="Grant Unlimited Connects (Offline / Manual)"
+        subtitle={
+          selectedUser
+            ? `Activate Premium Unlimited Connects for ${selectedUser.firstName ? `${selectedUser.firstName} ${selectedUser.lastName || ''}`.trim() : selectedUser.email}`
+            : ''
+        }
+      >
+        <form onSubmit={handleGrantUnlimitedConnects} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div>
+            <label style={{ display: 'block', fontSize: '12.5px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
+              Payment Method
+            </label>
+            <select
+              value={paymentMode}
+              onChange={(e) => setPaymentMode(e.target.value)}
+              style={{
+                width: '100%',
+                height: '42px',
+                padding: '0 12px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border)',
+                fontSize: '13.5px',
+                backgroundColor: '#FFFFFF',
+              }}
+            >
+              <option value="OFFLINE_QR_WHATSAPP">Offline QR / WhatsApp Payment (Verified)</option>
+              <option value="COMPLIMENTARY">Complimentary / Free Admin Grant</option>
+            </select>
+          </div>
+
+          {paymentMode === 'OFFLINE_QR_WHATSAPP' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
+                  Amount Received (₹)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={offlineAmount}
+                  onChange={(e) => setOfflineAmount(e.target.value)}
+                  required
+                  style={{
+                    width: '100%',
+                    height: '42px',
+                    padding: '0 12px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--color-border)',
+                    fontSize: '13.5px',
+                  }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '12.5px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
+                  Duration
+                </label>
+                <select
+                  value={durationDays}
+                  onChange={(e) => setDurationDays(e.target.value)}
+                  style={{
+                    width: '100%',
+                    height: '42px',
+                    padding: '0 12px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--color-border)',
+                    fontSize: '13.5px',
+                    backgroundColor: '#FFFFFF',
+                  }}
+                >
+                  <option value="30">30 Days (1 Month)</option>
+                  <option value="90">90 Days (3 Months)</option>
+                  <option value="180">180 Days (6 Months)</option>
+                  <option value="365">365 Days (1 Year)</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {paymentMode !== 'OFFLINE_QR_WHATSAPP' && (
+            <div>
+              <label style={{ display: 'block', fontSize: '12.5px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
+                Duration
+              </label>
+              <select
+                value={durationDays}
+                onChange={(e) => setDurationDays(e.target.value)}
+                style={{
+                  width: '100%',
+                  height: '42px',
+                  padding: '0 12px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--color-border)',
+                  fontSize: '13.5px',
+                  backgroundColor: '#FFFFFF',
+                }}
+              >
+                <option value="30">30 Days (1 Month)</option>
+                <option value="90">90 Days (3 Months)</option>
+                <option value="180">180 Days (6 Months)</option>
+                <option value="365">365 Days (1 Year)</option>
+              </select>
+            </div>
+          )}
+
+          <div>
+            <label style={{ display: 'block', fontSize: '12.5px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
+              UTR / WhatsApp Payment Reference (Optional)
+            </label>
+            <input
+              type="text"
+              value={paymentReference}
+              onChange={(e) => setPaymentReference(e.target.value)}
+              placeholder="e.g. UTR 432198765432 or WhatsApp screenshot verified"
+              style={{
+                width: '100%',
+                height: '42px',
+                padding: '0 12px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border)',
+                fontSize: '13.5px',
+              }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: 'block', fontSize: '12.5px', fontWeight: '700', marginBottom: '6px', color: 'var(--color-text-primary)' }}>
+              Admin Note / Reason
+            </label>
+            <input
+              type="text"
+              value={grantReason}
+              onChange={(e) => setGrantReason(e.target.value)}
+              placeholder="Offline QR payment verified via WhatsApp"
+              style={{
+                width: '100%',
+                height: '42px',
+                padding: '0 12px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--color-border)',
+                fontSize: '13.5px',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+            <SecondaryButton type="button" onClick={() => setGrantModalOpen(false)} disabled={granting}>
+              Cancel
+            </SecondaryButton>
+            <PrimaryButton type="submit" disabled={granting}>
+              {granting ? 'Activating...' : 'Activate Unlimited Connects'}
+            </PrimaryButton>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

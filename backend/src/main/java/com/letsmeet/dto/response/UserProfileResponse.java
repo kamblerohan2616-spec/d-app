@@ -46,6 +46,9 @@ public class UserProfileResponse {
     private List<PhotoResponse> photos;
     private PreferenceResponse preferences;
     private List<String> roles;
+    @com.fasterxml.jackson.annotation.JsonProperty("isPremium")
+    private boolean isPremium;
+    private String membershipPlan;
     private LocalDateTime createdAt;
 
     // Second-Chance / Remarriage Profile Fields
@@ -283,6 +286,13 @@ public class UserProfileResponse {
     }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty("isPremium")
+    public boolean isPremium() { return isPremium; }
+    @com.fasterxml.jackson.annotation.JsonProperty("isPremium")
+    public void setPremium(boolean premium) { isPremium = premium; }
+    public String getMembershipPlan() { return membershipPlan; }
+    public void setMembershipPlan(String membershipPlan) { this.membershipPlan = membershipPlan; }
 
     // Second-Chance / Remarriage Getters & Setters
     public String getMaritalStatus() { return maritalStatus; }

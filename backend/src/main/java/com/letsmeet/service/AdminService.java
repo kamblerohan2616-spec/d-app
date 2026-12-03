@@ -137,13 +137,22 @@ public class AdminService {
         );
     }
 
+    private UserProfileResponse mapAndEnrichUser(User user) {
+        UserProfile profile = profileRepository.findByUserId(user.getId()).orElse(null);
+        UserPreference preference = preferenceRepository.findByUserId(user.getId()).orElse(null);
+        UserProfileResponse res = authService.mapToUserProfileResponse(user, profile, preference);
+        subscriptionRepository.findActiveSubscription(user.getId(), LocalDateTime.now()).ifPresent(sub -> {
+            if (sub.getPlan() != null && !"FREE".equalsIgnoreCase(sub.getPlan().getCode())) {
+                res.setPremium(true);
+                res.setMembershipPlan(sub.getPlan().getName());
+            }
+        });
+        return res;
+    }
+
     @Transactional(readOnly = true)
     public Page<UserProfileResponse> getUsers(Pageable pageable) {
-        return userRepository.findAll(pageable).map(user -> {
-            UserProfile profile = profileRepository.findByUserId(user.getId()).orElse(null);
-            UserPreference preference = preferenceRepository.findByUserId(user.getId()).orElse(null);
-            return authService.mapToUserProfileResponse(user, profile, preference);
-        });
+        return userRepository.findAll(pageable).map(this::mapAndEnrichUser);
     }
 
     @Transactional(readOnly = true)
@@ -152,20 +161,14 @@ public class AdminService {
             return getUsers(pageable);
         }
         Page<User> usersPage = userRepository.searchUsers(search.trim(), pageable);
-        return usersPage.map(user -> {
-            UserProfile profile = profileRepository.findByUserId(user.getId()).orElse(null);
-            UserPreference preference = preferenceRepository.findByUserId(user.getId()).orElse(null);
-            return authService.mapToUserProfileResponse(user, profile, preference);
-        });
+        return usersPage.map(this::mapAndEnrichUser);
     }
 
     @Transactional(readOnly = true)
     public UserProfileResponse getUserById(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
-        UserProfile profile = profileRepository.findByUserId(userId).orElse(null);
-        UserPreference preference = preferenceRepository.findByUserId(userId).orElse(null);
-        return authService.mapToUserProfileResponse(user, profile, preference);
+        return mapAndEnrichUser(user);
     }
 
     @Transactional
@@ -480,8 +483,17 @@ public class AdminService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
         if (planRepository == null) throw new ResourceNotFoundException("Plan repository not available");
-        com.letsmeet.entity.SubscriptionPlan plan = planRepository.findById(request.getPlanId())
-                .orElseThrow(() -> new ResourceNotFoundException("Plan not found: " + request.getPlanId()));
+        com.letsmeet.entity.SubscriptionPlan plan;
+        if (request.getPlanId() != null) {
+            plan = planRepository.findById(request.getPlanId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Plan not found: " + request.getPlanId()));
+        } else {
+            plan = planRepository.findByCode("PREMIUM")
+                    .orElseGet(() -> planRepository.findAll().stream()
+                            .filter(p -> !"FREE".equalsIgnoreCase(p.getCode()) && !"FREE_TIER".equalsIgnoreCase(p.getCode()))
+                            .findFirst()
+                            .orElseThrow(() -> new ResourceNotFoundException("Default PREMIUM plan not found")));
+        }
 
         int days = (request.getDurationDays() != null && request.getDurationDays() > 0) ? request.getDurationDays() : 30;
 
@@ -498,15 +510,39 @@ public class AdminService {
         subscription.setStatus("ACTIVE");
         com.letsmeet.entity.Subscription saved = subscriptionRepository.save(subscription);
 
+        // Optionally record offline payment (e.g. QR / WhatsApp offline payment)
+        boolean shouldRecordPayment = Boolean.TRUE.equals(request.getRecordOfflinePayment())
+                || (request.getAmount() != null && request.getAmount().compareTo(BigDecimal.ZERO) > 0);
+        if (shouldRecordPayment) {
+            BigDecimal paidAmount = (request.getAmount() != null && request.getAmount().compareTo(BigDecimal.ZERO) > 0)
+                    ? request.getAmount()
+                    : (plan.getMonthlyPrice() != null ? plan.getMonthlyPrice() : BigDecimal.valueOf(199.00));
+            Payment offlinePayment = new Payment(user, saved, paidAmount, "INR", PaymentStatus.VERIFIED);
+            String method = (request.getPaymentMethod() != null && !request.getPaymentMethod().isBlank())
+                    ? request.getPaymentMethod().trim()
+                    : "OFFLINE_QR_WHATSAPP";
+            offlinePayment.setProvider(method);
+            String ref = (request.getPaymentReference() != null && !request.getPaymentReference().isBlank())
+                    ? request.getPaymentReference().trim()
+                    : "OFFLINE-WP-" + System.currentTimeMillis();
+            offlinePayment.setTransactionId(ref);
+            offlinePayment.setCustomerReference(ref);
+            offlinePayment.setCompletedAt(LocalDateTime.now());
+            paymentRepository.save(offlinePayment);
+        }
+
         auditLogRepository.save(new AuditLog(admin, "ADMIN_MEMBERSHIP_GRANTED", "Subscription", saved.getId(),
-                "Granted " + plan.getName() + " for " + days + " days to user " + user.getEmail() + ". Reason: " + request.getReason(), Severity.HIGH));
+                "Granted " + plan.getName() + " (Unlimited Connects) for " + days + " days to user " + user.getEmail()
+                        + (request.getPaymentReference() != null ? ". Ref: " + request.getPaymentReference() : "")
+                        + (request.getReason() != null ? ". Reason: " + request.getReason() : ""),
+                Severity.HIGH));
 
         if (notificationRepository != null) {
             Notification notif = new Notification();
             notif.setUser(user);
             notif.setType("MEMBERSHIP_ADMIN_GRANTED");
-            notif.setTitle("Complimentary Membership Granted");
-            notif.setMessage("Concierge has granted you " + days + " days of " + plan.getName() + " membership privileges.");
+            notif.setTitle("Premium Membership & Unlimited Connects Activated");
+            notif.setMessage("Your " + plan.getName() + " membership (" + days + " days, Unlimited Connects) has been activated!");
             notif.setLink("/membership");
             notif.setRead(false);
             notificationRepository.save(notif);

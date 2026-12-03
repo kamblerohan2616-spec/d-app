@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, NavLink } from 'react-router-dom';
 import {
   Heart,
   X,
@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Compass,
   RotateCcw,
+  Crown,
 } from 'lucide-react';
 import discoveryApi from '../api/discoveryApi';
 import safetyApi from '../api/safetyApi';
@@ -413,7 +414,7 @@ export const DiscoverPage = () => {
 
         {/* Free Connection Allowance Counter / Premium Status Pill */}
         {user && connectionUsage && (
-          <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'center' }}>
+          <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <div
               style={{
                 display: 'inline-flex',
@@ -432,18 +433,14 @@ export const DiscoverPage = () => {
                   ? '1px solid rgba(184, 50, 79, 0.35)'
                   : '1px solid rgba(232, 229, 221, 0.95)',
                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
-                cursor: connectionUsage.remaining === 0 && !connectionUsage.membership?.isPremium ? 'pointer' : 'default',
+                cursor: 'pointer',
                 transition: 'all 0.2s ease',
               }}
-              onClick={() => {
-                if (connectionUsage.remaining === 0 && !connectionUsage.membership?.isPremium) {
-                  setUpgradeModalOpen(true);
-                }
-              }}
+              onClick={() => navigate('/membership')}
               title={
                 connectionUsage.membership?.isPremium
                   ? 'Unlimited intentional connections with Premium'
-                  : `Free connections remaining: ${connectionUsage.remaining}/${connectionUsage.freeLimit}`
+                  : `Free connections remaining: ${connectionUsage.remaining}/${connectionUsage.freeLimit} • Click to upgrade`
               }
             >
               {connectionUsage.membership?.isPremium ? (
@@ -484,6 +481,32 @@ export const DiscoverPage = () => {
                 </>
               )}
             </div>
+
+            {/* Instant Buy Now Button directly on Discover main page */}
+            {(!connectionUsage.membership?.isPremium) && (
+              <NavLink
+                to="/membership"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 14px',
+                  borderRadius: 'var(--radius-full)',
+                  background: 'linear-gradient(135deg, #B8324F 0%, #D43D61 100%)',
+                  color: '#FFFFFF',
+                  fontWeight: '700',
+                  fontSize: '12.5px',
+                  textDecoration: 'none',
+                  boxShadow: '0 2px 10px rgba(184, 50, 79, 0.35)',
+                  transition: 'all 0.2s ease',
+                  whiteSpace: 'nowrap',
+                }}
+                title="Instant Upgrade to Premium"
+              >
+                <Crown size={14} />
+                <span>Buy Now (₹199)</span>
+              </NavLink>
+            )}
           </div>
         )}
       </div>
